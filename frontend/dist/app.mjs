@@ -3,6 +3,7 @@ import {
   officialItems, pages, publicationRecords, publicationWindow, researchNote, sources, windows
 } from "./data.mjs";
 import { featureCsv, featureRecord, sourcePages } from "./features.mjs";
+import { menuForRoute, navigation } from "./navigation.mjs";
 
 const paths = {
   layers: '<path d="m12 3 9 5-9 5-9-5zM3 12l9 5 9-5M3 16l9 5 9-5"/>',
@@ -20,7 +21,6 @@ const paths = {
   open: '<path d="M14 3h7v7m0-7-10 10m-1-8H5a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-5"/>',
   shield: '<path d="m12 22 2.7-1.4C18.6 18.6 21 15 21 11V5l-9-3-9 3v6c0 4 2.4 7.6 6.3 9.6Z"/><path d="m9 12 2 2 4-4"/>',
   lock: '<rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3m-4 4v2"/>',
-  menu: '<path d="M4 6h16M4 12h16M4 18h16"/>',
   close: '<path d="m6 6 12 12M6 18 18 6"/>',
   building: '<path d="M4 21h16m-14 0V7l6-4 6 4v14M10 10h4m-4 4h4m-4 4h4"/>',
   review: '<path d="M9 4H6a2 2 0 0 0-2 2v14h16V6a2 2 0 0 0-2-2h-3M9 3h6v4H9zM8 13l3 3 5-5"/>',
@@ -40,7 +40,7 @@ function safe(value) {
 }
 
 const topbar = document.querySelector("#topbar");
-const sidebar = document.querySelector("#sidebar");
+const workspaceMeta = document.querySelector("#workspace-meta");
 const header = document.querySelector("#page-header");
 const filters = document.querySelector("#filters");
 const content = document.querySelector("#content");
@@ -64,6 +64,7 @@ const reviewed = loadReview();
 let state;
 let trigger;
 let dialogRecord;
+let openMenu;
 
 function loadReview() {
   try {
@@ -84,33 +85,71 @@ function saveReview() {
 }
 
 function currentRoute() {
-  const [segment, view, window] = location.hash.slice(1).split("/");
+  const [segment, view, window, category] = location.hash.slice(1).split("/");
   const page = Object.hasOwn(pages, segment) ? segment : "news";
-  const defaultView = companyPages[page]?.initialView ?? "directory";
-  return { page, view: ["directory", "filings"].includes(view) && companyPages[page] ? view : defaultView, window: window === "session" ? window : "" };
-}
-
-function navLink(key) {
-  return `<a class="nav-link" href="#${key}" ${state.page === key ? 'aria-current="page"' : ""}>${icon(pages[key].icon)}${pages[key].name}</a>`;
+  const company = companyPages[page];
+  return {
+    page,
+    view: company && ["directory", "filings"].includes(view) ? view : company?.initialView ?? "directory",
+    window: windows.some(period => period.id === window) ? window : "",
+    category: company?.categories.includes(category) ? category : ""
+  };
 }
 
 function renderNavigation() {
-  const brand = `<a class="brand" href="#news"><span class="brand-mark">${icon("layers")}</span><span>SANKALAN <small>2.0</small></span></a>`;
-  sidebar.dataset.open = "false";
-  sidebar.innerHTML = `
-    ${brand}
-    <nav aria-label="Main navigation">
-      <div class="nav-group"><div class="nav-label">News</div>${["news", "official"].map(navLink).join("")}</div>
-      <div class="nav-group"><div class="nav-label">Companies</div>${["nifty", "sensex", "banks"].map(navLink).join("")}</div>
-      <div class="nav-group"><div class="nav-label">Research</div>${["review", "sources"].map(navLink).join("")}</div>
-    </nav>
-    <div class="rail-footer">${icon("lock")} Private workspace</div>`;
-
+  openMenu = undefined;
+  const active = menuForRoute(state);
   topbar.innerHTML = `
-    <button class="nav-toggle icon-btn" type="button" aria-controls="sidebar" aria-expanded="false" aria-label="Open navigation">${icon("menu")}</button>
-    <div class="mobile-brand">${brand}</div>
+    <div class="topbar-inner">
+      <a class="brand" href="#news"><span class="brand-mark">${icon("layers")}</span><span>SANKALAN <small>2.0</small></span></a>
+      <nav class="primary-nav" aria-label="Main navigation">
+        ${Object.entries(navigation).map(([key, menu]) => `
+          <button type="button" class="nav-trigger ${key === active ? "is-current" : ""}" data-menu="${key}" aria-controls="menu-panel" aria-expanded="false">${menu.label}</button>
+        `).join("")}
+        <div class="menu-panel" id="menu-panel" hidden></div>
+      </nav>
+    </div>`;
+  workspaceMeta.innerHTML = `
     <div class="breadcrumb"><span>Workspace</span>${icon("right")}<strong>${pages[state.page].name}</strong></div>
-    <div class="top-meta"><time datetime="${edition}">${icon("calendar")} ${editionLabel} · IST</time><span class="demo-badge"><i></i> Sample data</span></div>`;
+    <div class="top-meta"><time datetime="${edition}">${icon("calendar")} ${editionLabel} · IST</time><span class="demo-badge">Sample data</span></div>`;
+}
+
+function menuButton(key) {
+  return topbar.querySelector(`[data-menu="${key}"]`);
+}
+
+function setMenu(key) {
+  if (openMenu) menuButton(openMenu).setAttribute("aria-expanded", "false");
+  openMenu = key;
+  const panel = topbar.querySelector("#menu-panel");
+  panel.hidden = !key;
+  if (!key) return;
+
+  menuButton(key).setAttribute("aria-expanded", "true");
+  const { label, groups } = navigation[key];
+  panel.innerHTML = `
+    <div class="menu-rail" role="group" aria-label="${label} sections">
+      ${groups.map((group, index) => `
+        <button type="button" data-menu-section="${index}" aria-pressed="${index === 0}" aria-controls="menu-links">${group.label}</button>
+      `).join("")}
+    </div>
+    <section class="menu-links" id="menu-links" aria-labelledby="menu-title"></section>`;
+  renderMenuSection(0);
+  panel.scrollTop = 0;
+  panel.querySelector("[data-menu-section]").focus({ preventScroll: true });
+}
+
+function renderMenuSection(index) {
+  const group = navigation[openMenu].groups[index];
+  for (const button of topbar.querySelectorAll("[data-menu-section]")) {
+    button.setAttribute("aria-pressed", String(Number(button.dataset.menuSection) === index));
+  }
+  topbar.querySelector("#menu-links").innerHTML = `
+    <h2 id="menu-title">${group.label}</h2>
+    ${group.description ? `<p class="menu-intro">${group.description}</p><span class="menu-private">${icon("lock")} Private workspace</span>` : ""}
+    <ul class="menu-link-grid">${group.links.map(([title, href, description]) => `
+      <li><a href="${href}"><strong>${title}</strong>${description ? `<span>${description}</span>` : ""}</a></li>
+    `).join("")}</ul>`;
 }
 
 function renderHeader() {
@@ -499,17 +538,9 @@ function exportFeatures() {
   setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
 
-function setMobileNav(open) {
-  sidebar.dataset.open = String(open);
-  const toggle = topbar.querySelector(".nav-toggle");
-  toggle.setAttribute("aria-expanded", String(open));
-  toggle.setAttribute("aria-label", open ? "Close navigation" : "Open navigation");
-  toggle.innerHTML = icon(open ? "close" : "menu");
-}
-
 function renderPage(focus = false) {
   const previous = state;
-  state = { ...currentRoute(), category: "", term: "", source: "", topic: "", kind: "", status: "", selected: undefined };
+  state = { ...currentRoute(), term: "", source: "", topic: "", kind: "", status: "", selected: undefined };
   if (detail.open) detail.close();
   document.title = `SANKALAN 2.0 | ${pages[state.page].name}`;
   renderNavigation();
@@ -534,24 +565,36 @@ document.querySelector(".skip-link").addEventListener("click", event => {
 });
 
 document.addEventListener("keydown", event => {
-  if (event.key === "Escape" && sidebar.dataset.open === "true") {
-    setMobileNav(false);
-    topbar.querySelector(".nav-toggle").focus();
-  }
+  if (event.key !== "Escape" || !openMenu) return;
+  const button = menuButton(openMenu);
+  setMenu(undefined);
+  button.focus();
+});
+
+document.addEventListener("pointerdown", event => {
+  if (openMenu && !topbar.contains(event.target)) setMenu(undefined);
+});
+
+topbar.addEventListener("focusout", event => {
+  if (openMenu && event.relatedTarget && !topbar.contains(event.relatedTarget)) setMenu(undefined);
 });
 
 topbar.addEventListener("click", event => {
-  const toggle = event.target.closest(".nav-toggle");
-  if (!toggle) return;
-  const open = sidebar.dataset.open !== "true";
-  setMobileNav(open);
-  if (open) sidebar.querySelector('[aria-current="page"]').focus();
-});
-
-sidebar.addEventListener("click", event => {
-  if (event.target.closest("a") && sidebar.dataset.open === "true") {
-    setMobileNav(false);
-    main.focus({ preventScroll: true });
+  const button = event.target.closest("[data-menu]");
+  if (button) {
+    setMenu(openMenu === button.dataset.menu ? undefined : button.dataset.menu);
+    return;
+  }
+  const section = event.target.closest("[data-menu-section]");
+  if (section) {
+    renderMenuSection(Number(section.dataset.menuSection));
+    return;
+  }
+  const link = event.target.closest("a");
+  if (!link || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+  if (openMenu) setMenu(undefined);
+  if (link.hash === location.hash) {
+    renderPage(true);
   }
 });
 
