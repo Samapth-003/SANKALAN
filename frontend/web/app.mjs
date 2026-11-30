@@ -45,7 +45,7 @@ const heatStates = Object.fromEntries(["nifty500", "nifty50", "sensex30"].map(in
   snapshot: readStorage("sankalan_" + index + "_v1", null),
   order: "alphabetical", sector: "", query: "", error: false
 }]));
-const hover = window.matchMedia("(min-width: 736px) and (hover: hover) and (pointer: fine)");
+const hover = window.matchMedia("(min-width: 821px) and (hover: hover) and (pointer: fine)");
 
 function escape(value = "") {
   return String(value ?? "").replace(/[&<>"']/g, char => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[char]);
@@ -453,7 +453,7 @@ function renderRoute(focus = false) {
   if (heatStates[selectedHeatmap()]) fetchHeatmap();
   if (route.section !== "heatmap" && !updatedAt && !refreshing) refresh();
   if (!focus) return;
-  window.scrollTo(0, 0);
+  window.scrollTo({ top: 0, behavior: "instant" });
   const target = route.page === "india" ? document.getElementById(route.section) : main;
   target?.focus({ preventScroll: true });
   if (route.page === "india" && route.section === "rbi") target?.scrollIntoView({ block: "start" });

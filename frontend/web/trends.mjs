@@ -1,4 +1,4 @@
-const colors = ["#d6efa6", "#79d7de", "#efb780"];
+const colors = ["#79bfff", "#59d5df", "#c2aaff"];
 const widths = { wide: 600, height: 232, left: 56, right: 13, top: 15, bottom: 29 };
 const dayMs = 86_400_000;
 const dateFormat = new Intl.DateTimeFormat("en-GB", { month: "short", day: "numeric", timeZone: "UTC" });
