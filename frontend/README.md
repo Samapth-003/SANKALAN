@@ -1,13 +1,19 @@
-# SANKALAN 2.0 frontend
+# Sankalan
+
+A private market reference, news collector and trading journal for Indian markets.
 
 ## Run locally
 
-From this directory, run `python -m http.server 8000 --directory dist` (or use `py` on Windows), then open [http://localhost:8000](http://localhost:8000). No build step or dependencies are required. Run `node --test tests/frontend.test.mjs` to check publication windows, deduplication and CSV export.
+Run `npm run dev` with Node.js 22 or higher, then open [http://localhost:4173](http://localhost:4173). Run `npm test` for time, feed parser, index and calendar checks. The app has no package dependencies. `npm run build` embeds the browser files in the Sites Worker entrypoint.
 
-## Project phases
+## Source data
 
-1. **Frontend.** News Desk combines sample releases and filings. Use Indian News for official notices, the company pages for issuer and exchange links, and Feature Review for review status and filtered CSV export. Review status is browser-local. A filing shown on both exchanges has one record with both exchange links and their publication times. The combined desk uses the first publication time. The SENSEX register uses BSE’s publication time.
-2. **Backend and news extraction.** Connect official feeds or permitted source adapters. Capture publication timestamps, original document links and source identifiers. Deduplicate new filings and provide a feed API.
-3. **Training and testing.** Collect and label real records, then split them by date before training. Evaluate extraction and classification on held-out data.
+The market page shows observation dates from FRED or dated reference quotes. Its clocks use Asia/Kolkata and America/New_York. Refresh requests the latest public feed entries and quotes. Sources that only provide a publication date are shown separately from the timed sessions. The server briefly caches public feed results. The browser keeps a limited article archive across refreshes.
 
-The sample edition uses 27 November 2026 IST. The overnight window covers publications after 4:00 PM on the prior day and before 9:00 AM on the edition day. The day window includes 9:00 AM through 4:00 PM IST. Companies and size groups reflect curated demo coverage. Sample article links go to real publication portals. Exported rows include a sample flag and link type.
+The market-session categories use the publication date and time in IST. Pre-market covers midnight to 8:29 AM. Present market covers 8:30 AM through 3:30 PM. Post-market covers the time after 3:30 PM until midnight. These are research categories and apply to each selected calendar date.
+
+The three index views ship dated membership rosters and provide links to the index publishers. Mid-cap and small-cap lists are curated research coverage. Live items depend on what publishers return through their public feeds.
+
+## Profit & Loss Calendar
+
+Add gains as positive INR amounts and losses as negative amounts. You can record multiple entries per day and edit each entry. The app uses integer paise for monthly totals. Entries stay in the same browser profile and can be exported as CSV.

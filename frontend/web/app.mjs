@@ -1,0 +1,562 @@
+import { bankSymbols, capGroups, catalogue, feeds, indexes, macroLinks, quotes, seedArticles } from "./market-data.mjs";
+import { combineArticles, dateIsValid, dayArticles, inIndia, ledgerSummary, paise, sessions } from "./model.mjs";
+
+const top = document.querySelector("#top");
+const main = document.querySelector("#main");
+const article = document.querySelector("#article");
+const today = () => inIndia().day;
+const money = new Intl.NumberFormat("en-IN", { style: "currency", currency: "INR", maximumFractionDigits: 2 });
+const number = new Intl.NumberFormat("en-IN", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+const nav = [
+  ["foreign", "Foreign", [["all", "All foreign news"], ["us", "U.S. news"], ["world", "International news"]]],
+  ["india", "India", [["government", "Government bodies"], ["rbi", "RBI"], ["channels", "Indian news channels"]]],
+  ["banks", "Bank Nifty", [["index", "Bank Nifty companies"], ["public", "Public-sector banks"], ["other", "Other listed banks"], ["news", "Bank news"]]],
+  ["nifty", "NIFTY", [["index", "NIFTY 50"], ...capGroups, ["news", "NIFTY news"]]],
+  ["sensex", "SENSEX", [["index", "SENSEX 30"], ...capGroups, ["news", "SENSEX news"]]],
+  ["other", "Other", [["pnl", "Profit & Loss Calendar"], ["sources", "Source Directory"]]]
+];
+
+const ledgerKey = "sankalan_demo_pl_v2";
+const archiveKey = "sankalan_market_archive_v1";
+let ledger = loadLedger();
+let displayedMonth = today().slice(0, 7);
+let selectedDay = today();
+const savedArticles = readStorage(archiveKey, []);
+let stories = combineArticles([...seedArticles, ...(Array.isArray(savedArticles) ? savedArticles : [])]);
+let observed = readStorage("sankalan_observations_v1", {});
+let statuses = [];
+let updatedAt = "";
+let refreshing;
+let refreshMessage = "";
+let route;
+let day = today();
+let session = "";
+let term = "";
+let dialogTrigger;
+let expanding = false;
+const hover = window.matchMedia("(min-width: 736px) and (hover: hover) and (pointer: fine)");
+
+function escape(value = "") {
+  return String(value ?? "").replace(/[&<>"']/g, char => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[char]);
+}
+
+function readStorage(key, fallback) {
+  try { return JSON.parse(localStorage.getItem(key)) ?? fallback; }
+  catch { return fallback; }
+}
+
+function store(key, data) {
+  try { localStorage.setItem(key, JSON.stringify(data)); return true; }
+  catch { return false; }
+}
+
+function loadLedger() {
+  const rows = readStorage(ledgerKey, []);
+  if (!Array.isArray(rows)) return [];
+  return rows.flatMap(row => {
+    const amount = paise(row?.amount);
+    return row && dateIsValid(row.date) && amount !== null
+      ? [{ id: String(row.id || crypto.randomUUID()), date: row.date, amount, note: String(row.note ?? "") }]
+      : [];
+  });
+}
+
+function persistLedger(entries) {
+  return store(ledgerKey, entries.map(entry => ({ ...entry, amount: entry.amount / 100 })));
+}
+
+function readRoute() {
+  const [page, section] = location.hash.slice(1).toLowerCase().split("/");
+  if (page === "official") return { page: "india", section: "government" };
+  if (page === "sources" || page === "review") return { page: "other", section: "sources" };
+  if (page === "news") return { page: "foreign", section: "us" };
+  const match = nav.find(([key]) => key === page);
+  if (!match) return { page: "home", section: "" };
+  const selected = match[2].some(([key]) => key === section) ? section : section === "filings" ? "news" : match[2][0][0];
+  return { page, section: selected };
+}
+
+function header() {
+  top.innerHTML = `
+    <div class="nav-wrap">
+      <a href="#home" class="brand" aria-label="Sankalan home"><img src="./mark.svg" alt="" width="30" height="30">SANKALAN</a>
+      <button type="button" class="mobile-menu" aria-expanded="false" aria-controls="site-nav" aria-label="Toggle navigation">Menu</button>
+      <nav id="site-nav" aria-label="Main navigation">${nav.map(([key, label, list]) => `
+        <div class="nav-entry">
+          <a href="#${key}" ${route.page === key ? 'aria-current="page"' : ""}>${label}</a>
+          <button type="button" class="nav-toggle" aria-label="${label} sections" aria-expanded="false" aria-controls="submenu-${key}"><span></span></button>
+          <ul class="flyout" id="submenu-${key}" hidden>${list.map(([slug, name]) => `
+            <li><a href="#${key}/${slug}" ${route.page === key && route.section === slug ? 'aria-current="location"' : ""}>${name}</a></li>`).join("")}</ul>
+        </div>`).join("")}</nav>
+    </div>`;
+}
+
+function sectionLinks() {
+  const menu = nav.find(([page]) => page === route.page);
+  return `<nav class="section-tabs" aria-label="${menu[1]} sections">${menu[2].map(([key, label]) => `
+    <a href="#${route.page}/${key}" ${route.section === key ? 'aria-current="location"' : ""}>${label}</a>`).join("")}</nav>`;
+}
+
+function headline(title, subtitle = "", extra = "") {
+  return `<div class="page-head"><div><h1>${title}</h1>${subtitle ? `<p>${subtitle}</p>` : ""}</div>${extra}</div>`;
+}
+
+function refreshControl() {
+  return `<button class="button refresh" type="button" data-refresh ${refreshing ? "disabled" : ""}><span aria-hidden="true">↻</span> ${refreshing ? "Refreshing…" : "Refresh"}</button>`;
+}
+
+function displayDay(date) {
+  if (!dateIsValid(date)) return "";
+  return new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" }).format(new Date(date));
+}
+
+function clock(zone) {
+  const date = new Date();
+  return {
+    time: new Intl.DateTimeFormat("en-IN", { timeZone: zone, hour: "numeric", minute: "2-digit", second: "2-digit", hour12: true }).format(date).toUpperCase(),
+    date: new Intl.DateTimeFormat("en-GB", { timeZone: zone, weekday: "short", day: "numeric", month: "short" }).format(date)
+  };
+}
+
+function updateClocks() {
+  for (const box of main.querySelectorAll("[data-clock]")) {
+    const local = clock(box.dataset.clock);
+    box.querySelector("time").textContent = local.time;
+    box.querySelector(".clock-date").textContent = local.date;
+  }
+}
+
+function renderHome() {
+  main.className = "home";
+  main.innerHTML = `<div class="market-board">
+    <div class="board-heading">
+      <h1>Sankalan</h1>
+      ${refreshControl()}
+    </div>
+    <div class="market-grid">
+      ${quotes.map(([id, label, unit, prefix, suffix, fallback, date, source], index) => {
+        const latest = observed[id];
+        const record = latest?.date >= date ? latest : { value: fallback, date, url: source || "https://fred.stlouisfed.org/series/" + id };
+        return `<div class="quote ${index === 0 ? "primary-quote" : ""}">
+          <h2>${label}</h2><div class="quote-value">${prefix}${number.format(record.value)}${suffix}</div>
+          <p>${unit}</p>
+          <a class="observation" href="${escape(record.url)}" target="_blank" rel="noopener noreferrer">${displayDay(record.date)}</a>
+        </div>`;
+      }).join("")}
+    </div>
+    <div class="clock-grid">
+      <div class="clock" data-clock="Asia/Kolkata"><h2>India <small>IST</small></h2><time></time><p class="clock-date"></p></div>
+      <div class="clock" data-clock="America/New_York"><h2>U.S. <small>New York · ET</small></h2><time></time><p class="clock-date"></p></div>
+    </div>
+    <p class="board-status" role="status">${escape(refreshMessage)}</p>
+  </div>`;
+  updateClocks();
+}
+
+function newsControls() {
+  return `<div class="story-toolbar">
+    <label>Publication date <input id="feed-date" type="date" value="${day}" max="${today()}"></label>
+    <div class="session-tabs" role="group" aria-label="Market session">${[["", "All sessions"], ...sessions].map(([id, label, range]) => `
+      <button type="button" data-session="${id}" title="${range ?? "All publication times"}" aria-pressed="${id === session}">${label}</button>`).join("")}</div>
+    <span class="time-zone">IST</span>
+  </div>`;
+}
+
+function sourcePanel(group) {
+  return `<div class="source-strip">${feeds.filter(feed => feed.group === group).map(feed => `
+    <a href="${feed.page}" target="_blank" rel="noopener noreferrer">${feed.name}</a>`).join("")}</div>`;
+}
+
+function stamp(item) {
+  if (!item.publishedAt) return item.dateOnly ? displayDay(item.dateOnly) + " · Time unavailable" : "Publication time unavailable";
+  const time = new Intl.DateTimeFormat("en-IN", { timeZone: "Asia/Kolkata", hour: "numeric", minute: "2-digit", hour12: true }).format(new Date(item.publishedAt)).toUpperCase();
+  return time + " IST";
+}
+
+function storyCard(item) {
+  return `<article class="story-card">
+    <div class="story-meta"><span>${escape(item.source)}</span><time ${item.publishedAt ? `datetime="${item.publishedAt}"` : ""}>${escape(item.timeLabel === "Updated" ? "Updated " + stamp(item) : stamp(item))}</time></div>
+    <h3><button class="story-title" type="button" data-story="${escape(item.url)}">${escape(item.title)}</button></h3>
+    ${item.summary ? `<p>${escape(item.summary)}</p>` : ""}
+    ${item.symbols.length ? `<p class="tickers">${escape(item.symbols.join(" · "))}</p>` : ""}
+    <a class="article-link" href="${escape(item.url)}" target="_blank" rel="noopener noreferrer">Read source</a>
+  </article>`;
+}
+
+function sessionArticles(items) {
+  const daily = dayArticles(items, day, "");
+  const withoutTime = daily.filter(item => !item.publishedAt);
+  const visible = session ? sessions.filter(([id]) => id === session) : sessions;
+  return `<div class="sessions">
+    ${visible.map(([id, label, range]) => {
+      const entries = dayArticles(daily, day, id);
+      return `<section class="session-column"><div class="session-label ${id}"><div><h2>${label}</h2><p>${range} IST</p></div><span>${entries.length}</span></div>
+        ${entries.length ? entries.map(storyCard).join("") : '<p class="empty">No sourced articles for this window.</p>'}
+      </section>`;
+    }).join("")}
+  </div>
+  ${!session && withoutTime.length ? `<section class="unknown"><h2>Publication time unavailable</h2>${withoutTime.map(storyCard).join("")}</section>` : ""}`;
+}
+
+function sourceStatus(groups) {
+  if (!updatedAt && !refreshMessage) return "";
+  const relevant = statuses.filter(result => groups.includes(result.group));
+  const available = relevant.filter(result => result.available).length;
+  const count = relevant.length ? ` · ${available} of ${relevant.length} feeds responded` : "";
+  const time = updatedAt ? ` Last checked ${stamp({ publishedAt: updatedAt })}${count}.` : "";
+  return `<p class="feed-status" role="status">${escape(refreshMessage + time)}</p>`;
+}
+
+function foreign() {
+  const group = route.section;
+  const title = group === "world" ? "International news" : group === "us" ? "U.S. news" : "Latest foreign news";
+  const groups = group === "all" ? ["us", "world"] : [group];
+  main.innerHTML = headline("Foreign", "U.S. and international developments relevant to Indian markets.", refreshControl()) + sectionLinks() +
+    `<div class="resource-row">${group !== "world" ? `<div class="source-strip macro">${macroLinks.map(([label, url]) => `<a href="${url}" target="_blank" rel="noopener noreferrer">${label}</a>`).join("")}</div>` : ""}</div>
+    <div class="feed-heading"><h2>${title}</h2>${groups.map(sourcePanel).join("")}</div>${newsControls()}
+    ${sessionArticles(stories.filter(item => groups.includes(item.group)))}
+    ${sourceStatus(groups)}`;
+}
+
+function india() {
+  const showChannels = route.section === "channels";
+  const group = showChannels ? "channels" : "government";
+  const showRbi = route.section === "rbi";
+  main.innerHTML = headline("India", "Indian government releases and market news channels.", refreshControl()) +
+    sectionLinks() + `<section id="${showChannels ? "channels" : showRbi ? "rbi" : "government"}" tabindex="-1">
+    <div class="feed-heading"><h2>${showChannels ? "Indian news channels" : showRbi ? "RBI press releases" : "Government bodies"}</h2>${sourcePanel(group)}</div>${newsControls()}
+    ${sessionArticles(stories.filter(item => item.group === group && (!showRbi || item.source === "RBI")))}
+    ${sourceStatus([group])}</section>`;
+}
+
+function indexNews(page, symbol) {
+  const index = indexes[page];
+  const symbols = new Set(page === "banks" ? bankSymbols : catalogue.filter(c => c.exchange === page).map(c => c.symbol));
+  index.symbols.forEach(value => symbols.add(value));
+  return stories.filter(item => symbol
+    ? item.symbols.includes(symbol)
+    : item.indexes?.includes(page) || item.symbols.some(value => symbols.has(value)) || (page === "banks" && item.source === "RBI"));
+}
+
+function exchangeUrl(symbol) {
+  const url = new URL(feeds.find(source => source.name === "NSE").page);
+  url.searchParams.set("symbol", symbol);
+  url.searchParams.set("tabIndex", "equity");
+  return url.href;
+}
+
+function companies() {
+  const { page, section } = route;
+  const index = indexes[page];
+  const name = page === "nifty" ? "NIFTY" : page === "sensex" ? "SENSEX" : "Bank Nifty";
+  const matching = catalogue.filter(company => {
+    if (section === "index") return index.symbols.includes(company.symbol);
+    if (page === "banks") return company.bank === section;
+    if (section === "large") return index.symbols.includes(company.symbol) || company.exchange === page && company.cap === "large";
+    return company.exchange === page && company.cap === section && !bankSymbols.has(company.symbol);
+  }).filter(company => (company.name + " " + company.symbol).toLowerCase().includes(term.toLowerCase())).sort((a, b) => a.name.localeCompare(b.name));
+  const label = nav.find(([key]) => key === page)[2].find(([key]) => key === section)[1];
+  main.innerHTML = headline(name, "Company directory, official disclosures and market news.", refreshControl()) + sectionLinks() +
+    (section === "news" ? `<div class="feed-heading"><h2>${label}</h2></div>${newsControls()}${sessionArticles(indexNews(page))}${sourceStatus(["filings"])}` :
+    `<div class="directory-top"><div><h2>${label}</h2><p id="company-count">${matching.length} companies · ${section === "index" ? index.date : "Tracked coverage"}</p></div>
+      <label class="directory-search">Search companies <input type="search" id="company-search" placeholder="Name or symbol" value="${escape(term)}"></label>
+      <a class="button" href="${index.reference}" target="_blank" rel="noopener noreferrer">Index source</a></div>
+      <div id="company-results">${companyList(matching)}</div>`);
+}
+
+function companyList(matching) {
+  return matching.length ? `<ul class="company-list">${matching.map(company => `
+    <li><button type="button" class="company-button" data-company="${escape(company.symbol)}">
+      <span class="symbol">${escape(company.symbol)}</span><strong>${escape(company.name)}</strong><span class="company-action">View company</span>
+    </button></li>`).join("")}</ul>` : '<p class="empty">No companies match this search.</p>';
+}
+
+function sourceDirectory() {
+  main.innerHTML = headline("Other") + sectionLinks() + '<h2 class="subhead">Source Directory</h2>' +
+    `<div class="source-list">${[["government", "Indian government bodies"], ["channels", "Indian news channels"], ["filings", "Exchanges"], ["us", "U.S. sources"], ["world", "International sources"]].map(([key, label]) =>
+      `<section><h3>${label}</h3>${sourcePanel(key)}</section>`).join("")}</div>`;
+}
+
+function ledgerAmount(amount) {
+  return money.format(amount / 100);
+}
+
+function moneyClass(amount) {
+  return amount > 0 ? "positive" : amount < 0 ? "negative" : "";
+}
+
+function calendar() {
+  const entries = ledger.filter(row => row.date.startsWith(displayedMonth + "-"));
+  const totals = ledgerSummary(entries);
+  const [year, month] = displayedMonth.split("-").map(Number);
+  const first = new Date(Date.UTC(year, month - 1, 1));
+  const days = new Date(Date.UTC(year, month, 0)).getUTCDate();
+  const offset = (first.getUTCDay() + 6) % 7;
+  const daily = entries.filter(row => row.date === selectedDay);
+  main.innerHTML = headline("Other") + sectionLinks() + `<div class="feed-heading"><div><h2>Profit &amp; Loss Calendar</h2><p class="muted">Entries are saved in this browser.</p></div>
+    <button class="button" data-export type="button" ${ledger.length ? "" : "disabled"}>Export CSV</button></div>
+    <div class="pnl-totals">${[["Profit", totals.profit], ["Loss", totals.loss], ["Net P&amp;L", totals.net]].map(([label, value]) =>
+      `<div><span>${label}</span><strong class="${moneyClass(value)}">${ledgerAmount(value)}</strong></div>`).join("")}</div>
+    <div class="calendar-layout">
+      <section class="calendar"><div class="calendar-header">
+        <button type="button" class="button" data-month="-1" aria-label="Previous month">‹</button>
+        <h3>${new Intl.DateTimeFormat("en-GB", { month: "long", year: "numeric", timeZone: "UTC" }).format(first)}</h3>
+        <button type="button" class="button" data-month="1" aria-label="Next month">›</button>
+      </div><div class="calendar-grid">
+        ${["Mon","Tue","Wed","Thu","Fri","Sat","Sun"].map(label => `<span class="weekday">${label}</span>`).join("")}
+        ${'<span class="calendar-blank"></span>'.repeat(offset)}
+        ${Array.from({ length: days }, (_, n) => {
+          const iso = displayedMonth + "-" + String(n + 1).padStart(2, "0");
+          const rows = entries.filter(entry => entry.date === iso);
+          const net = ledgerSummary(rows).net;
+          return `<button type="button" class="day ${moneyClass(net)}" aria-pressed="${iso === selectedDay}" data-day="${iso}" aria-label="${displayDay(iso)}${rows.length ? ", net " + ledgerAmount(net) : ""}"><span>${n + 1}</span>${rows.length ? `<small>${ledgerAmount(net)}</small>` : ""}</button>`;
+        }).join("")}</div></section>
+      <section class="ledger"><h3>${displayDay(selectedDay)}</h3>
+        ${daily.length ? `<ul class="ledger-items">${daily.map(row => `<li><div><strong class="${moneyClass(row.amount)}">${ledgerAmount(row.amount)}</strong><p>${escape(row.note)}</p></div><button type="button" class="text-button" data-edit="${escape(row.id)}">Edit</button></li>`).join("")}</ul>` : '<p class="muted">No entries for this day.</p>'}
+        <form id="ledger-form"><input type="hidden" name="id">
+          <label>Date<input type="date" name="date" required value="${selectedDay}"></label>
+          <label>P&amp;L in INR<input name="amount" inputmode="decimal" required placeholder="e.g. 1250 or -500"></label>
+          <label>Note <span class="muted">(optional)</span><input name="note" maxlength="180" placeholder="Trade or reason"></label>
+          <button type="submit" class="button primary">Save entry</button><p role="status" id="ledger-status"></p>
+        </form>
+      </section>
+    </div>`;
+}
+
+function renderBody() {
+  main.className = "content";
+  if (route.page === "home") renderHome();
+  else if (route.page === "foreign") foreign();
+  else if (route.page === "india") india();
+  else if (route.page === "other") route.section === "sources" ? sourceDirectory() : calendar();
+  else companies();
+}
+
+function renderRoute(focus = false) {
+  route = readRoute();
+  term = "";
+  session = "";
+  header();
+  renderBody();
+  if (!focus) return;
+  window.scrollTo(0, 0);
+  const target = route.page === "india" ? document.getElementById(route.section) : main;
+  target?.focus({ preventScroll: true });
+  if (route.page === "india" && route.section === "rbi") target?.scrollIntoView({ block: "start" });
+}
+
+function rerenderKeepingFocus(selector) {
+  renderBody();
+  if (selector) main.querySelector(selector)?.focus({ preventScroll: true });
+}
+
+async function refresh(manual = false) {
+  if (refreshing) return refreshing;
+  refreshing = (async () => {
+    try {
+      const response = await fetch(manual ? "./api/market?refresh=1" : "./api/market", { cache: manual ? "no-store" : "default" });
+      if (!response.ok) throw new Error("Refresh unavailable");
+      const payload = await response.json();
+      for (const [id, quote] of Object.entries(payload.observed)) {
+        if (!observed[id] || quote.date >= observed[id].date) observed[id] = quote;
+      }
+      store("sankalan_observations_v1", observed);
+      statuses = payload.statuses;
+      stories = combineArticles([...stories, ...payload.articles]);
+      store(archiveKey, stories.filter(item => !seedArticles.some(seed => seed.url === item.url)).slice(0, 1200));
+      updatedAt = payload.refreshedAt;
+      refreshMessage = route.page === "home"
+        ? Object.keys(payload.observed).length ? "Sources checked. Observation dates are shown on each quote." : "Showing the latest saved observations. The quote feed is unavailable."
+        : statuses.some(status => status.available) ? "" : "The live feeds are unavailable. Saved articles are shown.";
+    } catch {
+      refreshMessage = "Refresh unavailable. Showing saved data.";
+    } finally {
+      refreshing = undefined;
+      if (route.page !== "other" && !main.contains(document.activeElement)) renderBody();
+      else if (route.page !== "other" && document.activeElement?.matches("[data-refresh]")) rerenderKeepingFocus("[data-refresh]");
+    }
+  })();
+  const control = main.querySelector("[data-refresh]");
+  if (control && manual) {
+    control.disabled = true;
+    control.textContent = "Refreshing…";
+  }
+  return refreshing;
+}
+
+function openStory(url, trigger) {
+  const item = stories.find(record => record.url === url || record.links.some(link => link.url === url));
+  if (item) openArticle(item, trigger);
+}
+
+function openArticle(item, trigger) {
+  openDialog(`<div class="story-meta"><span>${escape(item.source)}</span><time>${escape(stamp(item))}</time></div>
+    <h2 id="article-title">${escape(item.title)}</h2><p>${escape(item.summary)}</p>
+    <dl><dt>Publication date</dt><dd>${displayDay(item.publishedAt ? inIndia(item.publishedAt).day : item.dateOnly) || "Unavailable"}</dd>
+    ${item.collectedAt ? `<dt>Collected</dt><dd>${displayDay(inIndia(item.collectedAt).day)} · ${stamp({ publishedAt: item.collectedAt })}</dd>` : ""}</dl>
+    <div class="source-strip">${item.links.map(link => `<a href="${escape(link.url)}" target="_blank" rel="noopener noreferrer">Read at ${escape(link.name)}</a>`).join("")}</div>`, trigger);
+}
+
+function openCompany(company, trigger) {
+  const list = indexNews(route.page, company.symbol);
+  openDialog(`<p class="symbol">${escape(company.symbol)}</p><h2 id="article-title">${escape(company.name)}</h2>
+    <div class="source-strip">
+      ${company.website ? `<a href="${escape(company.website)}" target="_blank" rel="noopener noreferrer">Company website</a>` : ""}
+      <a href="${escape(exchangeUrl(company.symbol))}" target="_blank" rel="noopener noreferrer">NSE filings</a>
+      <a href="https://www.bseindia.com/corporates/ann.html" target="_blank" rel="noopener noreferrer">BSE announcements</a>
+    </div>
+    <h3>Recent articles and disclosures</h3>
+    ${list.length ? list.slice(0, 12).map(storyCard).join("") : '<p class="muted">No collected articles for this company yet.</p>'}`, trigger);
+}
+
+function openDialog(content, trigger) {
+  if (!article.open) dialogTrigger = trigger;
+  article.innerHTML = `<div class="dialog-inner"><button type="button" class="button dialog-close" aria-label="Close details" autofocus>×</button>${content}</div>`;
+  if (!article.open) article.showModal();
+  else article.querySelector(".dialog-close").focus();
+}
+
+function navigateMonth(delta) {
+  const [year, month] = displayedMonth.split("-").map(Number);
+  displayedMonth = new Date(Date.UTC(year, month - 1 + delta, 1)).toISOString().slice(0, 7);
+  selectedDay = displayedMonth + "-01";
+  rerenderKeepingFocus(`[data-month="${delta}"]`);
+}
+
+function exportLedger() {
+  const cell = value => '"' + String(value).replaceAll('"', '""') + '"';
+  const safeNote = value => /^[=+@\-\t\r]/.test(value) ? "'" + value : value;
+  const rows = ledger.map(row => [row.date, (row.amount / 100).toFixed(2), safeNote(row.note)].map(cell).join(","));
+  const url = URL.createObjectURL(new Blob(["\uFEFFDate,Net P&L INR,Note\r\n" + rows.join("\r\n")], { type: "text/csv;charset=utf-8" }));
+  const link = document.createElement("a");
+  link.download = "sankalan-pnl.csv";
+  link.href = url;
+  link.click();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
+
+function setFlyout(entry, open) {
+  for (const item of top.querySelectorAll(".nav-entry")) {
+    const visible = item === entry && open;
+    item.querySelector(".flyout").hidden = !visible;
+    item.querySelector(".nav-toggle").setAttribute("aria-expanded", String(visible));
+  }
+}
+
+top.addEventListener("click", event => {
+  const button = event.target.closest(".nav-toggle");
+  if (button) setFlyout(button.closest(".nav-entry"), button.getAttribute("aria-expanded") !== "true");
+  const menu = event.target.closest(".mobile-menu");
+  if (menu) {
+    expanding = !expanding;
+    menu.setAttribute("aria-expanded", String(expanding));
+    top.querySelector("#site-nav").classList.toggle("expanded", expanding);
+    if (!expanding) setFlyout(null, false);
+  }
+  const link = event.target.closest("a");
+  if (link && link.hash === location.hash) {
+    expanding = false;
+    renderRoute(true);
+  }
+});
+
+top.addEventListener("pointerover", event => {
+  const entry = event.target.closest(".nav-entry");
+  if (hover.matches && entry && !event.target.closest(".nav-toggle") && !entry.contains(event.relatedTarget)) setFlyout(entry, true);
+});
+top.addEventListener("pointerout", event => {
+  const entry = event.target.closest(".nav-entry");
+  if (hover.matches && entry && !entry.contains(event.relatedTarget) && !entry.contains(document.activeElement)) setFlyout(null, false);
+});
+document.addEventListener("pointerdown", event => {
+  if (!top.contains(event.target)) setFlyout(null, false);
+});
+top.addEventListener("focusout", event => {
+  if (event.relatedTarget && !top.contains(event.relatedTarget)) setFlyout(null, false);
+});
+top.addEventListener("keydown", event => {
+  if (event.key !== "Escape") return;
+  const active = top.querySelector('.nav-toggle[aria-expanded="true"]');
+  setFlyout(null, false);
+  active?.focus();
+});
+
+window.addEventListener("hashchange", () => { expanding = false; renderRoute(true); });
+document.querySelector(".skip").addEventListener("click", event => { event.preventDefault(); main.focus(); });
+
+main.addEventListener("click", event => {
+  const button = event.target.closest("button");
+  if (!button) return;
+  const data = button.dataset;
+  if ("refresh" in data) {
+    refresh(true).then(() => { if (main.contains(button)) rerenderKeepingFocus("[data-refresh]"); });
+  } else if ("session" in data) {
+    session = data.session;
+    rerenderKeepingFocus(`[data-session="${session}"]`);
+  } else if ("story" in data) openStory(data.story, button);
+  else if ("company" in data) openCompany(catalogue.find(company => company.symbol === data.company), button);
+  else if ("month" in data) navigateMonth(Number(data.month));
+  else if ("day" in data) {
+    selectedDay = data.day;
+    rerenderKeepingFocus(`[data-day="${selectedDay}"]`);
+  } else if ("edit" in data) {
+    const row = ledger.find(entry => entry.id === data.edit);
+    const form = main.querySelector("#ledger-form");
+    form.elements.id.value = row.id;
+    form.elements.amount.value = (row.amount / 100).toFixed(2);
+    form.elements.note.value = row.note;
+    form.elements.amount.focus();
+  } else if ("export" in data) exportLedger();
+});
+
+main.addEventListener("change", event => {
+  if (event.target.id === "feed-date" && dateIsValid(event.target.value)) {
+    day = event.target.value;
+    rerenderKeepingFocus("#feed-date");
+  }
+});
+
+main.addEventListener("input", event => {
+  if (event.target.id !== "company-search") return;
+  const position = event.target.selectionStart;
+  term = event.target.value;
+  rerenderKeepingFocus("#company-search");
+  main.querySelector("#company-search").setSelectionRange(position, position);
+});
+
+main.addEventListener("submit", event => {
+  if (!event.target.matches("#ledger-form")) return;
+  event.preventDefault();
+  const fields = new FormData(event.target);
+  const date = fields.get("date");
+  const amount = paise(fields.get("amount"));
+  const note = String(fields.get("note")).trim().slice(0, 180);
+  const status = main.querySelector("#ledger-status");
+  if (!dateIsValid(date) || amount === null) {
+    status.textContent = "Enter a valid date and an amount with up to two decimal places.";
+    return;
+  }
+  const id = fields.get("id") || crypto.randomUUID();
+  const next = [...loadLedger().filter(entry => entry.id !== id), { id, date, amount, note }];
+  if (!persistLedger(next)) {
+    status.textContent = "This browser could not save the entry.";
+    return;
+  }
+  ledger = next;
+  displayedMonth = date.slice(0, 7);
+  selectedDay = date;
+  calendar();
+  main.querySelector("#ledger-status").textContent = "Entry saved.";
+  main.querySelector("#ledger-form button").focus();
+});
+
+article.addEventListener("click", event => {
+  if (event.target === article || event.target.closest(".dialog-close")) article.close();
+  const story = event.target.closest("[data-story]");
+  if (story) openStory(story.dataset.story, story);
+});
+article.addEventListener("close", () => { if (dialogTrigger?.isConnected) dialogTrigger.focus(); });
+
+renderRoute();
+setInterval(updateClocks, 1000);
+refresh();
