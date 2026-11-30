@@ -114,6 +114,56 @@ export function readFred(csv) {
   return values;
 }
 
+const treasuryPage = "https://home.treasury.gov/resource-center/data-chart-center/interest-rates/TextView?type=daily_treasury_yield_curve";
+const eiaPage = "https://www.eia.gov/dnav/pet/hist/RBRTED.htm";
+const ecbPage = "https://www.ecb.europa.eu/stats/eurofxref/eurofxref-daily.xml";
+const months = "jan feb mar apr may jun jul aug sep oct nov dec".split(" ");
+
+export function readTreasury(csv) {
+  const [header, ...rows] = csv.trim().split(/\r?\n/);
+  const columns = header.replaceAll('"', "").split(",");
+  const values = {};
+  for (const row of rows) {
+    const cells = row.split(",");
+    const [month, day, year] = cells[0].split("/");
+    const date = year + "-" + month.padStart(2, "0") + "-" + day?.padStart(2, "0");
+    if (!dateIsValid(date)) continue;
+    for (const term of [1, 5, 10]) {
+      const value = cells[columns.indexOf(term + " Yr")];
+      const id = "DGS" + term;
+      if (value && Number.isFinite(Number(value)) && (!values[id] || values[id].date < date)) {
+        values[id] = { value: Number(value), date, url: treasuryPage };
+      }
+    }
+  }
+  return values;
+}
+
+export function readEia(html) {
+  let record;
+  for (const [, year, month, day, values] of html.slice(-24_000).matchAll(/<td class=['"]B6['"]>[^\d]*(\d{4}) ([A-Za-z]{3})-\s*(\d{1,2})[^<]*<\/td>([\s\S]*?)<\/tr>/g)) {
+    const first = Date.UTC(Number(year), months.indexOf(month.toLowerCase()), Number(day));
+    const cells = [...values.matchAll(/<td class=['"]B3['"]>\s*([^<]*)<\/td>/g)];
+    cells.forEach(([, value], index) => {
+      if (!value.trim() || !Number.isFinite(Number(value))) return;
+      const date = new Date(first + index * 86_400_000).toISOString().slice(0, 10);
+      if (!record || record.date < date) record = { value: Number(value), date, url: eiaPage };
+    });
+  }
+  return record ? { DCOILBRENTEU: record } : {};
+}
+
+export function readEcb(xml) {
+  const date = xml.match(/\btime=['"](\d{4}-\d{2}-\d{2})['"]/)?.[1];
+  const usd = Number(xml.match(/currency=['"]USD['"]\s+rate=['"]([0-9.]+)['"]/)?.[1]);
+  const inr = Number(xml.match(/currency=['"]INR['"]\s+rate=['"]([0-9.]+)['"]/)?.[1]);
+  return dateIsValid(date) && usd > 0 && inr > 0 ? { DEXINUS: { value: inr / usd, date, url: ecbPage } } : {};
+}
+
+function checkedQuote(url, parse) {
+  return fetchText(url).then(parse).catch(() => ({}));
+}
+
 export async function collectData(now = new Date()) {
   const collectedAt = now.toISOString();
   const cutoff = new Date(+now - 35 * 86_400_000).toISOString().slice(0, 10);
@@ -126,9 +176,22 @@ export async function collectData(now = new Date()) {
       return { source: source.name, group: source.group, available: false, articles: [] };
     }
   });
-  const fredJob = fetchText("https://fred.stlouisfed.org/graph/fredgraph.csv?id=" + quotes.map(([id]) => id).join(",") + "&cosd=" + cutoff)
-    .then(readFred).catch(() => ({}));
-  const [results, observed] = await Promise.all([Promise.all(feedJobs), fredJob]);
+  const year = now.getUTCFullYear();
+  const treasuryCsv = "https://home.treasury.gov/resource-center/data-chart-center/interest-rates/daily-treasury-rates.csv/" + year + "/all?type=daily_treasury_yield_curve&field_tdr_date_value=" + year + "&_format=csv";
+  const fredCsv = "https://fred.stlouisfed.org/graph/fredgraph.csv?id=" + quotes.map(([id]) => id).join(",") + "&cosd=" + cutoff;
+  const [results, snapshots] = await Promise.all([
+    Promise.all(feedJobs),
+    Promise.all([
+      checkedQuote(fredCsv, readFred), checkedQuote(treasuryCsv, readTreasury),
+      checkedQuote(eiaPage, readEia), checkedQuote(ecbPage, readEcb)
+    ])
+  ]);
+  const observed = {};
+  for (const snapshot of snapshots) {
+    for (const [id, record] of Object.entries(snapshot)) {
+      if (!observed[id] || record.date >= observed[id].date) observed[id] = record;
+    }
+  }
   return {
     refreshedAt: collectedAt,
     observed,

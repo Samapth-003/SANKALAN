@@ -2,9 +2,9 @@ import { directoryRows } from "./directory.mjs";
 
 export const quotes = [
   ["DCOILBRENTEU", "Brent crude", "USD / barrel · spot", "$", "", 91.8, "2026-11-24", "https://www.eia.gov/dnav/pet/hist/RBRTED.htm"],
-  ["DGS1", "U.S. Treasury 1Y", "Constant maturity", "", "%", 4.56, "2026-11-25"],
-  ["DGS5", "U.S. Treasury 5Y", "Constant maturity", "", "%", 4.65, "2026-11-25"],
-  ["DGS10", "U.S. Treasury 10Y", "Constant maturity", "", "%", 4.85, "2026-11-25"],
+  ["DGS1", "U.S. Treasury 1Y", "Constant maturity", "", "%", 4.61, "2026-11-27", "https://home.treasury.gov/resource-center/data-chart-center/interest-rates/TextView?type=daily_treasury_yield_curve"],
+  ["DGS5", "U.S. Treasury 5Y", "Constant maturity", "", "%", 4.74, "2026-11-27", "https://home.treasury.gov/resource-center/data-chart-center/interest-rates/TextView?type=daily_treasury_yield_curve"],
+  ["DGS10", "U.S. Treasury 10Y", "Constant maturity", "", "%", 4.94, "2026-11-27", "https://home.treasury.gov/resource-center/data-chart-center/interest-rates/TextView?type=daily_treasury_yield_curve"],
   ["DEXINUS", "USD/INR", "Rupees per U.S. dollar", "₹", "", 92.99, "2026-11-27", "https://www.reuters.com/world/india/rupee-rally-faces-oil-test-inflows-positive-sentiment-provide-cushion-2026-11-27/"]
 ];
 

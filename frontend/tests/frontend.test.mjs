@@ -2,7 +2,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { catalogue, indexes, seedArticles } from "../web/market-data.mjs";
 import { combineArticles, dateIsValid, dayArticles, inIndia, ledgerSummary, paise } from "../web/model.mjs";
-import { readFeed, readFred } from "../worker/collect.mjs";
+import { readEcb, readEia, readFeed, readFred, readTreasury } from "../worker/collect.mjs";
 
 test("publication windows use IST across both boundaries and midnight", () => {
   assert.equal(inIndia("2026-11-30T08:29:59+05:30").session, "pre");
@@ -49,4 +49,15 @@ test("P&L uses paise, validates dates, and totals gains and losses independently
   assert.equal(dateIsValid("2026-02-29"), false);
   assert.deepEqual(ledgerSummary([{ amount: paise("100.11") }, { amount: paise("-25.99") }]),
     { profit: 10011, loss: -2599, net: 7412 });
+});
+
+test("independent publishers supply yields, Brent and the ECB cross-rate", () => {
+  const yields = readTreasury('Date,"1 Yr","5 Yr","10 Yr"\n11/27/2026,4.61,4.74,4.94\n');
+  assert.equal(yields.DGS5.value, 4.74);
+  assert.equal(yields.DGS10.date, "2026-11-27");
+  const oil = readEia("<tr><td class='B6'>&nbsp;2026 Nov-23 to Nov-27</td><td class='B3'>91.20</td><td class='B3'>91.80</td><td class='B3'></td></tr>");
+  assert.equal(oil.DCOILBRENTEU.date, "2026-11-24");
+  assert.equal(oil.DCOILBRENTEU.value, 91.8);
+  const fx = readEcb("<Cube time='2026-11-27'><Cube currency='USD' rate='1.2'/><Cube currency='INR' rate='108'/></Cube>");
+  assert.equal(fx.DEXINUS.value, 90);
 });

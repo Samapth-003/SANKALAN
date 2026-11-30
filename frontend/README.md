@@ -8,7 +8,7 @@ Run `npm run dev` with Node.js 22 or higher, then open [http://localhost:4173](h
 
 ## Source data
 
-The market page shows observation dates from FRED or dated reference quotes. Its clocks use Asia/Kolkata and America/New_York. Refresh requests the latest public feed entries and quotes. Sources that only provide a publication date are shown separately from the timed sessions. The server briefly caches public feed results. The browser keeps a limited article archive across refreshes.
+The market page shows dated observations from the U.S. Treasury, EIA, ECB or FRED. USD/INR is calculated from the ECB’s published USD and INR reference rates when those observations are more recent. Its clocks use Asia/Kolkata and America/New_York. Refresh requests the latest public feed entries and quotes. Sources that only provide a publication date are shown separately from the timed sessions. The server briefly caches public feed results. The browser keeps a limited article archive across refreshes.
 
 The market-session categories use the publication date and time in IST. Pre-market covers midnight to 8:29 AM. Present market covers 8:30 AM through 3:30 PM. Post-market covers the time after 3:30 PM until midnight. These are research categories and apply to each selected calendar date.
 
