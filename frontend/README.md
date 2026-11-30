@@ -17,3 +17,9 @@ The three index views ship dated membership rosters and provide links to the ind
 ## Profit & Loss Calendar
 
 Add gains as positive INR amounts and losses as negative amounts. You can record multiple entries per day and edit each entry. The app uses integer paise for monthly totals. Entries stay in the same browser profile and can be exported as CSV.
+
+## Market trends and heatmap
+
+The homepage charts daily EIA Brent spot prices and U.S. Treasury 1-, 2-, and 3-year par yields. The range selector changes the comparison interval. Hover over the chart or use the date slider to inspect published values. Changes are shown as percentages for Brent and basis points for yields.
+
+Open **Other → EEP Factor Heap** to view the official TradingView S&P 500 widget or the NIFTY 500 map. The NIFTY 500 map combines NSE Indices membership and NSE's final equity closing report. Tiles show the percentage change from the prior close by industry. If NSE is unavailable, the app labels the date of the saved closing snapshot.

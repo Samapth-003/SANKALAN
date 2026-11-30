@@ -7,9 +7,13 @@ for (const name of await readdir("web")) {
   if (type) contents["/" + name] = [type, await readFile("web/" + name, "utf8")];
 }
 // Bundle application modules and assets into the standard single Worker entrypoint.
-const chunks = (await Promise.all(["web/model.mjs", "web/directory.mjs", "web/market-data.mjs", "worker/collect.mjs", "worker/index.mjs"].map(path => readFile(path, "utf8"))))
+const chunks = (await Promise.all(["web/model.mjs", "web/directory.mjs", "web/market-data.mjs", "worker/collect.mjs", "worker/heatmap.mjs", "worker/index.mjs"].map(path => readFile(path, "utf8"))))
   .map(source => source.replace(/^import[^;]+;\n/gm, ""));
 await mkdir("dist/server", { recursive: true });
 await mkdir("dist/.openai", { recursive: true });
 await copyFile(".openai/hosting.json", "dist/.openai/hosting.json");
-await writeFile("dist/server/index.js", "const assets = " + JSON.stringify(contents) + ";\n" + chunks.join("\n"));
+const archivedNifty = JSON.parse(await readFile("worker/nifty-snapshot.json", "utf8"));
+const archivedTrends = JSON.parse(await readFile("worker/trend-snapshot.json", "utf8"));
+await writeFile("dist/server/index.js", "const assets = " + JSON.stringify(contents) +
+  ";\nconst archivedNifty = " + JSON.stringify(archivedNifty) +
+  ";\nconst archivedTrends = " + JSON.stringify(archivedTrends) + ";\n" + chunks.join("\n"));

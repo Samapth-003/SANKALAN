@@ -1,4 +1,6 @@
 import { bankSymbols, capGroups, catalogue, feeds, indexes, macroLinks, quotes, seedArticles } from "./market-data.mjs";
+import { drawTrends, trendsMarkup } from "./trends.mjs";
+import { heatmapMarkup, renderHeatTiles } from "./heat-view.mjs";
 import { combineArticles, dateIsValid, dayArticles, inIndia, ledgerSummary, paise, sessions } from "./model.mjs";
 
 const top = document.querySelector("#top");
@@ -13,7 +15,7 @@ const nav = [
   ["banks", "Bank Nifty", [["index", "Bank Nifty companies"], ["public", "Public-sector banks"], ["other", "Other listed banks"], ["news", "Bank news"]]],
   ["nifty", "NIFTY", [["index", "NIFTY 50"], ...capGroups, ["news", "NIFTY news"]]],
   ["sensex", "SENSEX", [["index", "SENSEX 30"], ...capGroups, ["news", "SENSEX news"]]],
-  ["other", "Other", [["pnl", "Profit & Loss Calendar"], ["sources", "Source Directory"]]]
+  ["other", "Other", [["pnl", "Profit & Loss Calendar"], ["heatmap", "EEP Factor Heap"], ["sources", "Source Directory"]]]
 ];
 
 const ledgerKey = "sankalan_demo_pl_v2";
@@ -34,6 +36,15 @@ let session = "";
 let term = "";
 let dialogTrigger;
 let expanding = false;
+let chartRange = "3M";
+let trendData = readStorage("sankalan_trends_v1", null);
+let chartPending;
+let chartError = false;
+let heatSnapshot = readStorage("sankalan_nifty500_v1", null);
+let heatPending;
+let heatError = false;
+let heatSector = "";
+let heatQuery = "";
 const hover = window.matchMedia("(min-width: 736px) and (hover: hover) and (pointer: fine)");
 
 function escape(value = "") {
@@ -66,14 +77,14 @@ function persistLedger(entries) {
 }
 
 function readRoute() {
-  const [page, section] = location.hash.slice(1).toLowerCase().split("/");
+  const [page, section, market] = location.hash.slice(1).toLowerCase().split("/");
   if (page === "official") return { page: "india", section: "government" };
   if (page === "sources" || page === "review") return { page: "other", section: "sources" };
   if (page === "news") return { page: "foreign", section: "us" };
   const match = nav.find(([key]) => key === page);
   if (!match) return { page: "home", section: "" };
   const selected = match[2].some(([key]) => key === section) ? section : section === "filings" ? "news" : match[2][0][0];
-  return { page, section: selected };
+  return { page, section: selected, market: market === "nifty500" ? market : "sp500" };
 }
 
 function header() {
@@ -148,9 +159,11 @@ function renderHome() {
       <div class="clock" data-clock="Asia/Kolkata"><h2>India <small>IST</small></h2><time></time><p class="clock-date"></p></div>
       <div class="clock" data-clock="America/New_York"><h2>U.S. <small>New York · ET</small></h2><time></time><p class="clock-date"></p></div>
     </div>
+    ${trendsMarkup(chartRange)}
     <p class="board-status" role="status">${escape(refreshMessage)}</p>
   </div>`;
   updateClocks();
+  drawTrends(main, trendData, chartRange, chartError);
 }
 
 function newsControls() {
@@ -323,12 +336,81 @@ function calendar() {
     </div>`;
 }
 
+function heatmap() {
+  main.innerHTML = headline("Other") + sectionLinks() +
+    '<h2 class="subhead">EEP Factor Heap</h2>' +
+    heatmapMarkup(route.market, heatSnapshot, heatPending, heatError, heatSector, heatQuery);
+  updateHeatTiles();
+}
+
+function updateHeatTiles() {
+  const host = main.querySelector("#heat-results");
+  if (host) renderHeatTiles(host, heatSnapshot, heatSector, heatQuery);
+}
+
+function isNiftyHeatmap() {
+  return route.page === "other" && route.section === "heatmap" && route.market === "nifty500";
+}
+
+function fetchHistory(force = false) {
+  if (chartPending) return chartPending;
+  chartPending = (async () => {
+    try {
+      const response = await fetch("./api/history" + (force ? "?refresh=1" : ""), { cache: force ? "no-store" : "default" });
+      if (!response.ok) throw new Error("History unavailable");
+      const data = await response.json();
+      const saved = trendData;
+      trendData = {
+        brent: data.brent.length ? data.brent : saved?.brent ?? [],
+        treasury: Object.fromEntries([1, 2, 3].map(term => [term, data.treasury[term].length ? data.treasury[term] : saved?.treasury[term] ?? []]))
+      };
+      chartError = !trendData.brent.length && !Object.values(trendData.treasury).some(series => series.length);
+      store("sankalan_trends_v1", trendData);
+    } catch {
+      chartError = true;
+    } finally {
+      chartPending = undefined;
+      if (route.page === "home") drawTrends(main, trendData, chartRange, chartError);
+    }
+  })();
+  return chartPending;
+}
+
+function fetchHeatmap(force = false) {
+  if (heatPending) return heatPending;
+  heatPending = (async () => {
+    try {
+      const response = await fetch("./api/heatmap/nifty500" + (force ? "?refresh=1" : ""), { cache: "no-store" });
+      if (!response.ok) throw new Error("NSE data unavailable");
+      const snapshot = await response.json();
+      if (!heatSnapshot || snapshot.date >= heatSnapshot.date) heatSnapshot = snapshot;
+      store("sankalan_nifty500_v1", heatSnapshot);
+      heatError = false;
+    } catch {
+      heatError = true;
+    } finally {
+      heatPending = undefined;
+      if (isNiftyHeatmap()) {
+        const focused = document.activeElement?.id;
+        const restore = force ? "[data-heat-refresh]" : focused === "heat-sector" || focused === "heat-query" ? "#" + focused : "";
+        rerenderKeepingFocus(restore);
+      }
+    }
+  })();
+  if (force && isNiftyHeatmap()) heatmap();
+  return heatPending;
+}
+
 function renderBody() {
   main.className = "content";
   if (route.page === "home") renderHome();
   else if (route.page === "foreign") foreign();
   else if (route.page === "india") india();
-  else if (route.page === "other") route.section === "sources" ? sourceDirectory() : calendar();
+  else if (route.page === "other") {
+    if (route.section === "sources") sourceDirectory();
+    else if (route.section === "heatmap") heatmap();
+    else calendar();
+  }
   else companies();
 }
 
@@ -338,6 +420,8 @@ function renderRoute(focus = false) {
   session = "";
   header();
   renderBody();
+  if (route.page === "home") fetchHistory();
+  if (isNiftyHeatmap()) fetchHeatmap();
   if (!focus) return;
   window.scrollTo(0, 0);
   const target = route.page === "india" ? document.getElementById(route.section) : main;
@@ -489,7 +573,14 @@ main.addEventListener("click", event => {
   if (!button) return;
   const data = button.dataset;
   if ("refresh" in data) {
+    if (route.page === "home") fetchHistory(true);
     refresh(true).then(() => { if (main.contains(button)) rerenderKeepingFocus("[data-refresh]"); });
+  } else if ("range" in data) {
+    chartRange = data.range;
+    for (const control of main.querySelectorAll("[data-range]")) control.setAttribute("aria-pressed", String(control === button));
+    drawTrends(main, trendData, chartRange, chartError);
+  } else if ("heatRefresh" in data) {
+    fetchHeatmap(true);
   } else if ("session" in data) {
     session = data.session;
     rerenderKeepingFocus(`[data-session="${session}"]`);
@@ -510,6 +601,10 @@ main.addEventListener("click", event => {
 });
 
 main.addEventListener("change", event => {
+  if (event.target.id === "heat-sector") {
+    heatSector = event.target.value;
+    updateHeatTiles();
+  }
   if (event.target.id === "feed-date" && dateIsValid(event.target.value)) {
     day = event.target.value;
     rerenderKeepingFocus("#feed-date");
@@ -517,6 +612,10 @@ main.addEventListener("change", event => {
 });
 
 main.addEventListener("input", event => {
+  if (event.target.id === "heat-query") {
+    heatQuery = event.target.value;
+    updateHeatTiles();
+  }
   if (event.target.id !== "company-search") return;
   const position = event.target.selectionStart;
   term = event.target.value;

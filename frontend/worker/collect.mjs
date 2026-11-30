@@ -119,38 +119,70 @@ const eiaPage = "https://www.eia.gov/dnav/pet/hist/RBRTED.htm";
 const ecbPage = "https://www.ecb.europa.eu/stats/eurofxref/eurofxref-daily.xml";
 const months = "jan feb mar apr may jun jul aug sep oct nov dec".split(" ");
 
-export function readTreasury(csv) {
+export function readTreasuryHistory(csv, terms = [1, 2, 3, 5, 10]) {
   const [header, ...rows] = csv.trim().split(/\r?\n/);
   const columns = header.replaceAll('"', "").split(",");
-  const values = {};
+  const values = Object.fromEntries(terms.map(term => ["DGS" + term, []]));
   for (const row of rows) {
     const cells = row.split(",");
     const [month, day, year] = cells[0].split("/");
     const date = year + "-" + month.padStart(2, "0") + "-" + day?.padStart(2, "0");
     if (!dateIsValid(date)) continue;
-    for (const term of [1, 5, 10]) {
-      const value = cells[columns.indexOf(term + " Yr")];
-      const id = "DGS" + term;
-      if (value && Number.isFinite(Number(value)) && (!values[id] || values[id].date < date)) {
-        values[id] = { value: Number(value), date, url: treasuryPage };
+    for (const term of terms) {
+      const value = cells[columns.indexOf(term + " Yr")]?.trim();
+      if (value && Number.isFinite(Number(value))) {
+        values["DGS" + term].push({ value: Number(value), date, url: treasuryPage });
       }
     }
   }
+  for (const series of Object.values(values)) series.sort((a, b) => a.date.localeCompare(b.date));
   return values;
 }
 
-export function readEia(html) {
-  let record;
-  for (const [, year, month, day, values] of html.slice(-24_000).matchAll(/<td class=['"]B6['"]>[^\d]*(\d{4}) ([A-Za-z]{3})-\s*(\d{1,2})[^<]*<\/td>([\s\S]*?)<\/tr>/g)) {
-    const first = Date.UTC(Number(year), months.indexOf(month.toLowerCase()), Number(day));
+export function readTreasury(csv) {
+  return Object.fromEntries(Object.entries(readTreasuryHistory(csv, [1, 5, 10])).flatMap(([id, rows]) =>
+    rows.length ? [[id, rows.at(-1)]] : []));
+}
+
+export function readEiaHistory(html) {
+  const series = [];
+  for (const [, year, month, day, values] of html.slice(-100_000).matchAll(/<td class=['"]B6['"]>[^\d]*(\d{4}) ([A-Za-z]{3})-\s*(\d{1,2})[^<]*<\/td>([\s\S]*?)<\/tr>/g)) {
+    const monthIndex = months.indexOf(month.toLowerCase());
+    if (monthIndex < 0) continue;
+    const first = Date.UTC(Number(year), monthIndex, Number(day));
     const cells = [...values.matchAll(/<td class=['"]B3['"]>\s*([^<]*)<\/td>/g)];
     cells.forEach(([, value], index) => {
       if (!value.trim() || !Number.isFinite(Number(value))) return;
       const date = new Date(first + index * 86_400_000).toISOString().slice(0, 10);
-      if (!record || record.date < date) record = { value: Number(value), date, url: eiaPage };
+      series.push({ value: Number(value), date, url: eiaPage });
     });
   }
+  return series.sort((a, b) => a.date.localeCompare(b.date));
+}
+
+export function readEia(html) {
+  const record = readEiaHistory(html).at(-1);
   return record ? { DCOILBRENTEU: record } : {};
+}
+
+function treasuryCsvUrl(year) {
+  return "https://home.treasury.gov/resource-center/data-chart-center/interest-rates/daily-treasury-rates.csv/" + year + "/all?type=daily_treasury_yield_curve&field_tdr_date_value=" + year + "&_format=csv";
+}
+
+export async function collectHistory(now = new Date()) {
+  const cutoff = new Date(+now - 370 * 86_400_000).toISOString().slice(0, 10);
+  const years = [...new Set([Number(cutoff.slice(0, 4)), now.getUTCFullYear()])];
+  const [brent, yields] = await Promise.all([
+    fetchText(eiaPage).then(readEiaHistory).catch(() => []),
+    Promise.all(years.map(year => checkedQuote(treasuryCsvUrl(year), csv => readTreasuryHistory(csv, [1, 2, 3]))))
+  ]);
+  return {
+    brent: brent.filter(row => row.date >= cutoff),
+    treasury: Object.fromEntries([1, 2, 3].map(term => {
+      const series = yields.flatMap(result => result["DGS" + term] ?? []).filter(row => row.date >= cutoff);
+      return [term, series.sort((a, b) => a.date.localeCompare(b.date))];
+    }))
+  };
 }
 
 export function readEcb(xml) {
@@ -177,7 +209,7 @@ export async function collectData(now = new Date()) {
     }
   });
   const year = now.getUTCFullYear();
-  const treasuryCsv = "https://home.treasury.gov/resource-center/data-chart-center/interest-rates/daily-treasury-rates.csv/" + year + "/all?type=daily_treasury_yield_curve&field_tdr_date_value=" + year + "&_format=csv";
+  const treasuryCsv = treasuryCsvUrl(year);
   const fredCsv = "https://fred.stlouisfed.org/graph/fredgraph.csv?id=" + quotes.map(([id]) => id).join(",") + "&cosd=" + cutoff;
   const [results, snapshots] = await Promise.all([
     Promise.all(feedJobs),

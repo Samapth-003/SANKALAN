@@ -61,3 +61,31 @@ test("independent publishers supply yields, Brent and the ECB cross-rate", () =>
   const fx = readEcb("<Cube time='2026-11-27'><Cube currency='USD' rate='1.2'/><Cube currency='INR' rate='108'/></Cube>");
   assert.equal(fx.DEXINUS.value, 90);
 });
+
+test("trend ranges use the latest observation and keep the term series distinct", async () => {
+  const { trendWindow } = await import("../web/trends.mjs");
+  const old = { date: "2026-09-28", value: 4 };
+  const latest = { date: "2026-11-27", value: 4.65 };
+  const input = [{ name: "1Y", points: [old, latest] }, { name: "2Y", points: [latest] }];
+  assert.deepEqual(trendWindow(input, 30).map(line => line.points), [[latest], [latest]]);
+  assert.deepEqual(trendWindow(input, 90)[0].points, [old, latest]);
+});
+
+test("NSE heatmap joins by symbol and series, preserves missing prices and supports quoted companies", async () => {
+  const { readNiftyHeatmap } = await import("../worker/heatmap.mjs");
+  const members = 'Company Name,Industry,Symbol,Series\n"Example, Inc.",Power,EX,EQ\nOther,Services,OT,EQ';
+  const prices = "TckrSymb,SctySrs,ClsPric,PrvsClsgPric,TradDt\nEX,EQ,90,100,2026-11-27\nEX,BE,105,100,2026-11-27";
+  const { companies, date } = readNiftyHeatmap(members, prices);
+  assert.equal(date, "2026-11-27");
+  assert.equal(companies[0].name, "Example, Inc.");
+  assert.equal(Math.round(companies[0].change), -10);
+  assert.equal(companies[1].change, undefined);
+});
+
+test("yield history includes 1-, 2-, and 3-year observations", async () => {
+  const { readTreasuryHistory } = await import("../worker/collect.mjs");
+  const values = readTreasuryHistory('Date,"1 Yr","2 Yr","3 Yr"\n11/27/2026,4.61,,4.72\n11/25/2026,4.56,4.61,4.64', [1, 2, 3]);
+  assert.equal(values.DGS1.at(-1).value, 4.61);
+  assert.equal(values.DGS2.length, 1);
+  assert.equal(values.DGS3.at(-1).value, 4.72);
+});
