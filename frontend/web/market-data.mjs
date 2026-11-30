@@ -16,7 +16,7 @@ export const feeds = [
   { name: "U.S. BLS", group: "us", url: "https://www.bls.gov/feed/bls_latest.rss", page: "https://www.bls.gov/bls/newsrels.htm" },
   { name: "U.S. BEA", group: "us", page: "https://www.bea.gov/news" },
   { name: "ECB", group: "world", url: "https://www.ecb.europa.eu/rss/press.html", page: "https://www.ecb.europa.eu/press/pr/date/html/index.en.html" },
-  { name: "RBI", group: "government", url: "https://rbi.org.in/pressreleases_rss.xml", page: "https://www.rbi.org.in/scripts/FS_PressRelease.aspx" },
+  { name: "RBI", group: "government", publicationZone: "IST", url: "https://rbi.org.in/pressreleases_rss.xml", page: "https://www.rbi.org.in/scripts/FS_PressRelease.aspx" },
   { name: "Economic Times", group: "channels", url: "https://economictimes.indiatimes.com/markets/rssfeeds/1977021501.cms", page: "https://economictimes.indiatimes.com/markets" },
   { name: "Business Standard", group: "channels", url: "https://www.business-standard.com/rss/markets-106.rss", page: "https://www.business-standard.com/markets" },
   { name: "Moneycontrol", group: "channels", url: "https://www.moneycontrol.com/rss/latestnews.xml", page: "https://www.moneycontrol.com/news/business/markets/" },
@@ -37,7 +37,11 @@ export const seedArticles = [
   ["Business Standard", "channels", "2026-11-30T10:25:00+05:30", "Bank buying helps lift the Sensex and NIFTY 50", "The report attributes the intraday rebound to buying in major bank stocks and foreign inflows.", "https://www.business-standard.com/markets/news/sensex-zooms-900pts-intraday-as-bank-stocks-record-fii-inflows-drive-gains-126113000227_1.html", [], ["nifty", "sensex", "banks"], "Updated"],
   ["PIB", "government", "2026-11-27T11:54:00+05:30", "MoSPI schedules GDP, IIP and services data briefing", "The official invitation schedules the briefing for 30 November at 4:30 PM IST. The invitation itself was published on 27 November.", "https://www.pib.gov.in/MediaInvitationShare.aspx?InvitationID=159438&lang=2&reg=48"]
 ].map(([source, group, stamp, title, summary, url, symbols = [], indexes = [], timeLabel = "Published"]) => ({
-  source, group, publishedAt: new Date(stamp).toISOString(), title, summary, url, symbols, indexes, timeLabel
+  source, group, title, summary, url, symbols, indexes,
+  publisher: source === "PIB" ? "Ministry of Statistics & Programme Implementation (MoSPI)" : source,
+  ...(timeLabel === "Updated"
+    ? { updatedAt: new Date(stamp).toISOString() }
+    : { publishedAt: new Date(stamp).toISOString(), publicationRaw: stamp, publicationPrecision: source === "Reuters" ? "second" : "minute" })
 }));
 
 const extraBanks = [

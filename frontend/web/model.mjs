@@ -47,27 +47,62 @@ function storyUrl(raw) {
   return link.href.replace(/\/$/, "");
 }
 
+function normalizePublication(record) {
+  if (record.timeLabel === "Updated") {
+    return { ...record, publishedAt: undefined, updatedAt: record.updatedAt || record.publishedAt, timeLabel: undefined };
+  }
+  // An earlier NSE collector saved the exchange receipt as publication.
+  if (record.group === "filings" && record.source === "NSE" && record.publishedAt && !record.publicationRaw) {
+    return { ...record, receivedAt: record.publishedAt, publishedAt: undefined };
+  }
+  return record;
+}
+
+function mergePublicationLinks(prior, record) {
+  const primary = {
+    name: record.source, url: record.url, publisher: record.publisher,
+    publishedAt: record.publishedAt, publicationRaw: record.publicationRaw,
+    publicationPrecision: record.publicationPrecision, timeLabel: record.timeLabel
+  };
+  const links = new Map();
+  for (const link of [...(prior?.links ?? []), ...(record.links ?? []), primary]) {
+    const key = (link.name ?? "") + ":" + storyUrl(link.url);
+    if (!links.has(key) || link.publishedAt) links.set(key, link);
+  }
+  return [...links.values()];
+}
+
 export function combineArticles(records) {
   const stories = new Map();
-  for (const record of records) {
-    if (!record.url || !record.title) continue;
-    const day = record.publishedAt ? inIndia(record.publishedAt)?.day : record.dateOnly ?? "";
+  const urlKeys = new Map();
+  for (const raw of records) {
+    if (!raw.url || !raw.title) continue;
+    const record = normalizePublication(raw);
+    const reference = record.publishedAt || record.receivedAt;
+    const day = reference ? inIndia(reference)?.day : record.dateOnly;
     const filing = record.group === "filings" && record.symbols.length === 1;
-    const key = filing
+    const url = storyUrl(record.url);
+    const key = urlKeys.get(url) ?? (filing && day
       ? "filing:" + day + ":" + record.symbols[0] + ":" + record.title.toLowerCase().replace(/[^a-z0-9]+/g, " ").trim()
-      : storyUrl(record.url);
+      : url);
+    urlKeys.set(url, key);
     const prior = stories.get(key);
-    const links = [...(prior?.links ?? []), ...(record.links ?? [{ name: record.source, url: record.url }])];
-    const first = !prior || (record.publishedAt && (!prior.publishedAt || record.publishedAt < prior.publishedAt)) ? record : prior;
-    stories.set(key, { ...first, links: [...new Map(links.map(link => [link.url, link])).values()] });
+    const earlier = !prior || (record.publishedAt && (!prior.publishedAt || record.publishedAt < prior.publishedAt));
+    const wellSourced = prior && record.publishedAt === prior.publishedAt
+      && ((record.publicationRaw && !prior.publicationRaw) || (record.publisher && !prior.publisher));
+    const basis = earlier || wellSourced ? record : prior;
+    const newestUpdate = [prior?.updatedAt, record.updatedAt].filter(Boolean).sort().at(-1);
+    stories.set(key, { ...basis, updatedAt: newestUpdate, links: mergePublicationLinks(prior, record) });
   }
   return [...stories.values()].sort((left, right) =>
-    (right.publishedAt ?? right.dateOnly ?? "").localeCompare(left.publishedAt ?? left.dateOnly ?? ""));
+    (right.publishedAt ?? right.dateOnly ?? right.updatedAt ?? "").localeCompare(left.publishedAt ?? left.dateOnly ?? left.updatedAt ?? ""));
 }
 
 export function dayArticles(rows, date, session) {
   return rows.filter(item => {
     const stamp = item.publishedAt && inIndia(item.publishedAt);
-    return (stamp?.day ?? item.dateOnly) === date && (!session || stamp?.session === session);
+    if (session) return stamp?.day === date && stamp.session === session;
+    const observed = item.receivedAt || item.updatedAt || item.collectedAt;
+    return (stamp?.day ?? item.dateOnly ?? (observed ? inIndia(observed)?.day : undefined)) === date;
   });
 }

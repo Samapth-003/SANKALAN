@@ -1,5 +1,5 @@
 import { collectData, collectHistory } from "./collect.mjs";
-import { collectNiftyHeatmap } from "./heatmap.mjs";
+import { collectNiftyHeatmap, indexHeatmap } from "./heatmap.mjs";
 import { assets } from "./assets.mjs";
 
 let recent;
@@ -28,7 +28,7 @@ async function history(force) {
 }
 
 async function heatmap(force) {
-  if (!force && heatmapCache && Date.now() - heatmapCache.at < 15 * 60_000) return heatmapCache.value;
+  if (!force && heatmapCache && Date.now() - heatmapCache.at < 5 * 60_000) return heatmapCache.value;
   const companies = archivedNifty.companies.map(([symbol, name, sector, close, change]) => ({ symbol, name, sector, close, change }));
   const archive = { ...archivedNifty, companies, saved: true };
   const previous = heatmapCache?.value ?? archive;
@@ -58,9 +58,10 @@ export default {
       const force = url.searchParams.has("refresh");
       return Response.json(await history(force), { headers: { "Cache-Control": force ? "no-store" : "private, max-age=300" } });
     }
-    if (path === "/api/heatmap/nifty500") {
+    const index = path.match(/^\/api\/heatmap\/(nifty500|nifty50|sensex30)$/)?.[1];
+    if (index) {
       const snapshot = await heatmap(url.searchParams.has("refresh"));
-      return Response.json(snapshot, { headers: { "Cache-Control": "private, no-store" } });
+      return Response.json(indexHeatmap(snapshot, index), { headers: { "Cache-Control": "private, no-store" } });
     }
     const asset = assets[path === "/" ? "/index.html" : path];
     if (!Array.isArray(asset)) return new Response("Not found", { status: 404 });

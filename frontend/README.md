@@ -23,3 +23,9 @@ Add gains as positive INR amounts and losses as negative amounts. You can record
 The homepage charts daily EIA Brent spot prices and U.S. Treasury 1-, 2-, and 3-year par yields. The range selector changes the comparison interval. Hover over the chart or use the date slider to inspect published values. Changes are shown as percentages for Brent and basis points for yields.
 
 Open **Other → EEP Factor Heap** to view the official TradingView S&P 500 widget or the NIFTY 500 map. The NIFTY 500 map combines NSE Indices membership and NSE's final equity closing report. Tiles show the percentage change from the prior close by industry. If NSE is unavailable, the app labels the date of the saved closing snapshot.
+
+### Sector maps and article times
+
+The NIFTY and SENSEX menus link to separate sector maps. Each map uses the app's index roster and the final NSE closing report. The SENSEX map values refer to the constituents' NSE listings. Maps update independently of the homepage quotes and use the latest dated closing report available. Sectors can be ordered alphabetically or by the simple average move of their displayed companies.
+
+Article cards show the publisher, distributor where applicable, and publication time converted to IST with the reported precision. The detail view includes the original source timestamp. NSE filings use the exchange broadcast timestamp and show receipt separately when provided. Entries with a missing publication time stay outside the timed trading sessions.

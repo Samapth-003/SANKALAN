@@ -35,15 +35,36 @@ function symbolsFor(text) {
     new RegExp("(?:^|\\s)" + company.symbol.replace(/[^a-z0-9&]+/gi, " ").toLowerCase() + "(?:\\s|$)").test(normal)).map(c => c.symbol);
 }
 
-function dated(raw) {
-  const date = plain(raw).replace(/\bIST$/i, "+0530");
-  if (dateIsValid(date)) return { dateOnly: date };
-  // An explicit timezone is required before assigning an IST session.
+function dated(raw, zone) {
+  const original = plain(raw);
+  if (dateIsValid(original)) return { dateOnly: original };
+  let date = original.replace(/\bIST$/i, "+0530");
+  const clock = date.match(/\b\d{1,2}:\d{2}(?::\d{2}(?:\.\d+)?)?/);
   const hasZone = /(?:Z|[+-]\d{2}:?\d{2}|GMT|UTC|[ECMP][SD]T)$/i.test(date);
+  const useSourceZone = !hasZone && zone === "IST" && Boolean(clock);
+  if (useSourceZone) date += " +0530";
   const time = Date.parse(date);
-  return hasZone && Number.isFinite(time)
-    ? { publishedAt: new Date(time).toISOString() }
-    : { dateOnly: date.match(/^\d{4}-\d{2}-\d{2}/)?.[0] ?? (Number.isFinite(time) ? new Date(time).toISOString().slice(0, 10) : undefined) };
+  if (clock && (hasZone || useSourceZone) && Number.isFinite(time)) {
+    return {
+      publishedAt: new Date(time).toISOString(),
+      publicationRaw: original,
+      publicationZone: useSourceZone ? zone : undefined,
+      publicationPrecision: clock[0].split(":").length === 3 ? "second" : "minute"
+    };
+  }
+  // With a missing clock or timezone the source can support a date only.
+  const day = date.match(/^\d{4}-\d{2}-\d{2}/)?.[0];
+  return { dateOnly: dateIsValid(day) ? day : Number.isFinite(time) ? new Date(time).toISOString().slice(0, 10) : undefined };
+}
+
+function nseStamp(value) {
+  const raw = String(value ?? "").trim();
+  const local = raw.match(/^(\d{1,2})-([a-z]{3})-(\d{4}) (\d\d:\d\d:\d\d)$/i);
+  const iso = raw.match(/^(\d{4}-\d{2}-\d{2})[ T](\d\d:\d\d:\d\d)$/);
+  const day = iso?.[1] ?? (local && local[3] + "-" + String(months.indexOf(local[2].toLowerCase()) + 1).padStart(2, "0") + "-" + local[1].padStart(2, "0"));
+  const instant = dateIsValid(day) ? Date.parse(day + "T" + (iso?.[2] ?? local[4]) + "+05:30") : NaN;
+  if (!Number.isFinite(instant)) return {};
+  return { publishedAt: new Date(instant).toISOString(), publicationRaw: raw + " IST", publicationPrecision: "second" };
 }
 
 export function readFeed(xml, source, collectedAt) {
@@ -54,7 +75,8 @@ export function readFeed(xml, source, collectedAt) {
       const summary = plain(field(item, "description") || field(item, "summary")).slice(0, 420);
       const link = field(item, "link") || item.match(/<link\s+(?:[^>]*?\s)?href=["']([^"']+)["']/i)?.[1] || "";
       const publication = field(item, "pubDate") || field(item, "published") || field(item, "dc:date");
-      const stamp = publication || field(item, "updated");
+      const timestamp = dated(publication, source.publicationZone);
+      const updatedAt = dated(field(item, "updated")).publishedAt;
       const keywords = title + " " + summary;
       const relatedIndexes = source.group === "channels" ? [
         /\b(?:bank nifty|nifty bank|banking stocks)\b/i.test(keywords) ? "banks" : "",
@@ -62,9 +84,13 @@ export function readFeed(xml, source, collectedAt) {
         /\bsensex\b/i.test(keywords) ? "sensex" : ""
       ].filter(Boolean) : [];
       const rawLink = link.replace(/<!\[CDATA\[([\s\S]*?)\]\]>/g, "$1").trim();
+      const issuer = source.group === "filings"
+        ? plain(field(item, "companyName") || field(item, "company") || field(item, "issuer")) : "";
+      const publisher = issuer || (source.group === "filings" ? "" : source.name);
       return {
         title, summary, url: rawLink ? safeLink(rawLink, source.page) : "",
-        source: source.name, group: source.group, ...dated(stamp), collectedAt, timeLabel: publication ? "Published" : "Updated",
+        source: source.name, group: source.group, publisher, ...timestamp, updatedAt, collectedAt,
+        timeLabel: source.group === "filings" ? "Exchange feed publication" : "Published",
         symbols: source.group === "filings" || source.group === "channels" ? symbolsFor(keywords) : [], indexes: relatedIndexes
       };
     }).filter(item => item.title && item.url);
@@ -73,16 +99,16 @@ export function readFeed(xml, source, collectedAt) {
 export function readNse(text, source, collectedAt) {
   const entries = JSON.parse(text);
   if (!Array.isArray(entries)) throw new Error("Unexpected NSE response");
-  const months = "jan feb mar apr may jun jul aug sep oct nov dec".split(" ");
   return entries.slice(0, 145).flatMap(entry => {
-    const m = String(entry.an_dt ?? entry.sort_date ?? "").match(/^(\d{1,2})-([a-z]{3})-(\d{4}) (\d\d:\d\d:\d\d)/i);
-    const date = m && m[3] + "-" + String(months.indexOf(m[2].toLowerCase()) + 1).padStart(2, "0") + "-" + m[1].padStart(2, "0");
+    const broadcast = nseStamp(entry.exchdisstime);
+    const receipt = nseStamp(entry.an_dt ?? entry.sort_date);
     const url = entry.attchmntFile && safeLink(entry.attchmntFile, source.page);
     if (!url || !entry.symbol || !entry.desc) return [];
-    const instant = dateIsValid(date) ? Date.parse(date + "T" + m[4] + "+05:30") : NaN;
     return [{
       title: entry.desc + " · " + (entry.sm_name ?? entry.symbol), summary: String(entry.attchmntText ?? "").slice(0, 420),
-      url, source: source.name, group: source.group, publishedAt: Number.isFinite(instant) ? new Date(instant).toISOString() : undefined,
+      url, source: source.name, group: source.group, publisher: entry.sm_name ?? entry.symbol,
+      ...broadcast,
+      receivedAt: receipt.publishedAt, timeLabel: "Exchange broadcast",
       symbols: [entry.symbol], collectedAt
     }];
   });

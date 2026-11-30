@@ -13,8 +13,8 @@ const nav = [
   ["foreign", "Foreign", [["all", "All foreign news"], ["us", "U.S. news"], ["world", "International news"]]],
   ["india", "India", [["government", "Government bodies"], ["rbi", "RBI"], ["channels", "Indian news channels"]]],
   ["banks", "Bank Nifty", [["index", "Bank Nifty companies"], ["public", "Public-sector banks"], ["other", "Other listed banks"], ["news", "Bank news"]]],
-  ["nifty", "NIFTY", [["index", "NIFTY 50"], ...capGroups, ["news", "NIFTY news"]]],
-  ["sensex", "SENSEX", [["index", "SENSEX 30"], ...capGroups, ["news", "SENSEX news"]]],
+  ["nifty", "NIFTY", [["index", "NIFTY 50"], ...capGroups, ["heatmap", "Sector map"], ["news", "NIFTY news"]]],
+  ["sensex", "SENSEX", [["index", "SENSEX 30"], ...capGroups, ["heatmap", "Sector map"], ["news", "SENSEX news"]]],
   ["other", "Other", [["pnl", "Profit & Loss Calendar"], ["heatmap", "EEP Factor Heap"], ["sources", "Source Directory"]]]
 ];
 
@@ -30,6 +30,7 @@ let statuses = [];
 let updatedAt = "";
 let refreshing;
 let refreshMessage = "";
+let quoteStatus = "";
 let route;
 let day = today();
 let session = "";
@@ -40,11 +41,10 @@ let chartRange = "3M";
 let trendData = readStorage("sankalan_trends_v1", null);
 let chartPending;
 let chartError = false;
-let heatSnapshot = readStorage("sankalan_nifty500_v1", null);
-let heatPending;
-let heatError = false;
-let heatSector = "";
-let heatQuery = "";
+const heatStates = Object.fromEntries(["nifty500", "nifty50", "sensex30"].map(index => [index, {
+  snapshot: readStorage("sankalan_" + index + "_v1", null),
+  order: "alphabetical", sector: "", query: "", error: false
+}]));
 const hover = window.matchMedia("(min-width: 736px) and (hover: hover) and (pointer: fine)");
 
 function escape(value = "") {
@@ -84,7 +84,7 @@ function readRoute() {
   const match = nav.find(([key]) => key === page);
   if (!match) return { page: "home", section: "" };
   const selected = match[2].some(([key]) => key === section) ? section : section === "filings" ? "news" : match[2][0][0];
-  return { page, section: selected, market: market === "nifty500" ? market : "sp500" };
+  return { page, section: selected, market: Object.hasOwn(heatStates, market) ? market : "sp500" };
 }
 
 function header() {
@@ -160,7 +160,7 @@ function renderHome() {
       <div class="clock" data-clock="America/New_York"><h2>U.S. <small>New York · ET</small></h2><time></time><p class="clock-date"></p></div>
     </div>
     ${trendsMarkup(chartRange)}
-    <p class="board-status" role="status">${escape(refreshMessage)}</p>
+    <p class="board-status" role="status">${escape(quoteStatus)}</p>
   </div>`;
   updateClocks();
   drawTrends(main, trendData, chartRange, chartError);
@@ -180,15 +180,30 @@ function sourcePanel(group) {
     <a href="${feed.page}" target="_blank" rel="noopener noreferrer">${feed.name}</a>`).join("")}</div>`;
 }
 
+const istMinute = new Intl.DateTimeFormat("en-GB", { timeZone: "Asia/Kolkata", hour: "2-digit", minute: "2-digit", hourCycle: "h23" });
+const istSecond = new Intl.DateTimeFormat("en-GB", { timeZone: "Asia/Kolkata", hour: "2-digit", minute: "2-digit", second: "2-digit", hourCycle: "h23" });
+
 function stamp(item) {
-  if (!item.publishedAt) return item.dateOnly ? displayDay(item.dateOnly) + " · Time unavailable" : "Publication time unavailable";
-  const time = new Intl.DateTimeFormat("en-IN", { timeZone: "Asia/Kolkata", hour: "numeric", minute: "2-digit", hour12: true }).format(new Date(item.publishedAt)).toUpperCase();
-  return time + " IST";
+  if (!item.publishedAt) return "Publication time unavailable";
+  const format = item.publicationPrecision === "second" ? istSecond : istMinute;
+  return format.format(new Date(item.publishedAt)) + " IST";
+}
+
+function publicationTime(item, label = "") {
+  if (!item.publishedAt) return '<span class="publication-time">Publication time unavailable</span>';
+  const timestamp = escape(stamp(item));
+  return `<time class="publication-time" datetime="${escape(item.publishedAt)}">${label ? escape(label) + " " : ""}${timestamp}</time>`;
+}
+
+function visiblePublisher(item) {
+  return item.publisher || item.source;
 }
 
 function storyCard(item) {
+  const publisher = visiblePublisher(item);
+  const distributor = publisher === item.source ? "" : " · via " + item.source;
   return `<article class="story-card">
-    <div class="story-meta"><span>${escape(item.source)}</span><time ${item.publishedAt ? `datetime="${item.publishedAt}"` : ""}>${escape(item.timeLabel === "Updated" ? "Updated " + stamp(item) : stamp(item))}</time></div>
+    <div class="story-meta"><span>${escape(publisher)}${distributor ? `<small>${escape(distributor)}</small>` : ""}</span>${publicationTime(item, item.timeLabel || "Published")}</div>
     <h3><button class="story-title" type="button" data-story="${escape(item.url)}">${escape(item.title)}</button></h3>
     ${item.summary ? `<p>${escape(item.summary)}</p>` : ""}
     ${item.symbols.length ? `<p class="tickers">${escape(item.symbols.join(" · "))}</p>` : ""}
@@ -336,20 +351,29 @@ function calendar() {
     </div>`;
 }
 
+function selectedHeatmap() {
+  if (route.section !== "heatmap") return "";
+  if (route.page === "nifty") return "nifty50";
+  if (route.page === "sensex") return "sensex30";
+  return route.market;
+}
+
 function heatmap() {
-  main.innerHTML = headline("Other") + sectionLinks() +
-    '<h2 class="subhead">EEP Factor Heap</h2>' +
-    heatmapMarkup(route.market, heatSnapshot, heatPending, heatError, heatSector, heatQuery);
+  const index = selectedHeatmap();
+  const state = heatStates[index];
+  const showIndexTabs = route.page === "other";
+  const name = showIndexTabs ? "Other" : route.page === "nifty" ? "NIFTY" : "SENSEX";
+  const checked = state?.checked ? stamp({ publishedAt: state.checked }) : "";
+  main.innerHTML = headline(name) + sectionLinks() +
+    `<h2 class="subhead">${showIndexTabs ? "EEP Factor Heap" : "Sector map"}</h2>` +
+    heatmapMarkup(index, state?.snapshot, { ...state, loading: Boolean(state?.pending), showIndexTabs, checked });
   updateHeatTiles();
 }
 
 function updateHeatTiles() {
   const host = main.querySelector("#heat-results");
-  if (host) renderHeatTiles(host, heatSnapshot, heatSector, heatQuery);
-}
-
-function isNiftyHeatmap() {
-  return route.page === "other" && route.section === "heatmap" && route.market === "nifty500";
+  const state = heatStates[selectedHeatmap()];
+  if (host && state) renderHeatTiles(host, state.snapshot, state.sector, state.query, state.order);
 }
 
 function fetchHistory(force = false) {
@@ -377,38 +401,43 @@ function fetchHistory(force = false) {
 }
 
 function fetchHeatmap(force = false) {
-  if (heatPending) return heatPending;
-  heatPending = (async () => {
+  const index = selectedHeatmap();
+  const state = heatStates[index];
+  if (!state || state.pending) return state?.pending;
+  state.pending = (async () => {
     try {
-      const response = await fetch("./api/heatmap/nifty500" + (force ? "?refresh=1" : ""), { cache: "no-store" });
+      const response = await fetch("./api/heatmap/" + index + (force ? "?refresh=1" : ""), { cache: "no-store" });
       if (!response.ok) throw new Error("NSE data unavailable");
       const snapshot = await response.json();
-      if (!heatSnapshot || snapshot.date >= heatSnapshot.date) heatSnapshot = snapshot;
-      store("sankalan_nifty500_v1", heatSnapshot);
-      heatError = false;
+      if (!state.snapshot || snapshot.date >= state.snapshot.date) state.snapshot = snapshot;
+      store("sankalan_" + index + "_v1", state.snapshot);
+      state.checked = new Date().toISOString();
+      state.error = false;
     } catch {
-      heatError = true;
+      state.error = true;
     } finally {
-      heatPending = undefined;
-      if (isNiftyHeatmap()) {
-        const focused = document.activeElement?.id;
-        const restore = force ? "[data-heat-refresh]" : focused === "heat-sector" || focused === "heat-query" ? "#" + focused : "";
-        rerenderKeepingFocus(restore);
+      state.pending = undefined;
+      if (selectedHeatmap() === index) {
+        const active = document.activeElement;
+        const selection = active?.id === "heat-query" ? [active.selectionStart, active.selectionEnd] : null;
+        const selector = force ? "[data-heat-refresh]" : active?.matches("#heat-query, #heat-sector, #heat-order") ? "#" + active.id : "";
+        rerenderKeepingFocus(selector);
+        if (selection) main.querySelector("#heat-query")?.setSelectionRange(...selection);
       }
     }
   })();
-  if (force && isNiftyHeatmap()) heatmap();
-  return heatPending;
+  if (force) heatmap();
+  return state.pending;
 }
 
 function renderBody() {
   main.className = "content";
-  if (route.page === "home") renderHome();
+  if (route.section === "heatmap") heatmap();
+  else if (route.page === "home") renderHome();
   else if (route.page === "foreign") foreign();
   else if (route.page === "india") india();
   else if (route.page === "other") {
     if (route.section === "sources") sourceDirectory();
-    else if (route.section === "heatmap") heatmap();
     else calendar();
   }
   else companies();
@@ -421,7 +450,8 @@ function renderRoute(focus = false) {
   header();
   renderBody();
   if (route.page === "home") fetchHistory();
-  if (isNiftyHeatmap()) fetchHeatmap();
+  if (heatStates[selectedHeatmap()]) fetchHeatmap();
+  if (route.section !== "heatmap" && !updatedAt && !refreshing) refresh();
   if (!focus) return;
   window.scrollTo(0, 0);
   const target = route.page === "india" ? document.getElementById(route.section) : main;
@@ -449,15 +479,17 @@ async function refresh(manual = false) {
       stories = combineArticles([...stories, ...payload.articles]);
       store(archiveKey, stories.filter(item => !seedArticles.some(seed => seed.url === item.url)).slice(0, 1200));
       updatedAt = payload.refreshedAt;
-      refreshMessage = route.page === "home"
-        ? Object.keys(payload.observed).length ? "Sources checked. Observation dates are shown on each quote." : "Showing the latest saved observations. The quote feed is unavailable."
-        : statuses.some(status => status.available) ? "" : "The live feeds are unavailable. Saved articles are shown.";
+      quoteStatus = Object.keys(payload.observed).length
+        ? "Sources checked. Observation dates are shown on each quote."
+        : "Showing the latest saved observations. The quote feed is unavailable.";
+      refreshMessage = statuses.some(status => status.available) ? "" : "The live feeds are unavailable. Saved articles are shown.";
     } catch {
       refreshMessage = "Refresh unavailable. Showing saved data.";
+      quoteStatus = refreshMessage;
     } finally {
       refreshing = undefined;
-      if (route.page !== "other" && !main.contains(document.activeElement)) renderBody();
-      else if (route.page !== "other" && document.activeElement?.matches("[data-refresh]")) rerenderKeepingFocus("[data-refresh]");
+      if (route.page !== "other" && route.section !== "heatmap" && !main.contains(document.activeElement)) renderBody();
+      else if (route.page !== "other" && route.section !== "heatmap" && document.activeElement?.matches("[data-refresh]")) rerenderKeepingFocus("[data-refresh]");
     }
   })();
   const control = main.querySelector("[data-refresh]");
@@ -474,11 +506,24 @@ function openStory(url, trigger) {
 }
 
 function openArticle(item, trigger) {
-  openDialog(`<div class="story-meta"><span>${escape(item.source)}</span><time>${escape(stamp(item))}</time></div>
+  const name = item.publisher || (item.group === "filings" ? "Filing issuer unavailable" : item.source);
+  const publishedDay = item.publishedAt ? inIndia(item.publishedAt).day : item.dateOnly;
+  const updates = item.updatedAt
+    ? `<dt>Last updated</dt><dd>${displayDay(inIndia(item.updatedAt).day)} · ${publicationTime({ publishedAt: item.updatedAt })}</dd>` : "";
+  const distributedBy = item.group === "filings" || name !== item.source
+    ? `<dt>Distributed by</dt><dd>${escape(item.source)}</dd>` : "";
+  openDialog(`<div class="story-meta"><span>${escape(visiblePublisher(item))}</span></div>
     <h2 id="article-title">${escape(item.title)}</h2><p>${escape(item.summary)}</p>
-    <dl><dt>Publication date</dt><dd>${displayDay(item.publishedAt ? inIndia(item.publishedAt).day : item.dateOnly) || "Unavailable"}</dd>
-    ${item.collectedAt ? `<dt>Collected</dt><dd>${displayDay(inIndia(item.collectedAt).day)} · ${stamp({ publishedAt: item.collectedAt })}</dd>` : ""}</dl>
-    <div class="source-strip">${item.links.map(link => `<a href="${escape(link.url)}" target="_blank" rel="noopener noreferrer">Read at ${escape(link.name)}</a>`).join("")}</div>`, trigger);
+    <dl><dt>Publisher</dt><dd>${escape(name)}</dd>
+    ${distributedBy}
+    <dt>Publication date</dt><dd>${displayDay(publishedDay) || "Unavailable"}</dd>
+    <dt>${item.timeLabel === "Exchange broadcast" ? "Exchange broadcast time" : "Publication time"}</dt><dd>${publicationTime(item)}</dd>
+    ${item.publicationRaw ? `<dt>Source timestamp</dt><dd>${escape(item.publicationRaw)}${item.publicationZone ? ` · Source local time (${escape(item.publicationZone)})` : ""}</dd>` : ""}
+    ${item.receivedAt && item.receivedAt !== item.publishedAt ? `<dt>Exchange receipt</dt><dd>${publicationTime({ publishedAt: item.receivedAt, publicationPrecision: "second" })}</dd>` : ""}
+    ${updates}</dl>
+    <ul class="article-sources">${item.links.map(link => `
+      <li><a href="${escape(link.url)}" target="_blank" rel="noopener noreferrer">Read at ${escape(link.name)}</a>
+      ${link.publishedAt ? publicationTime(link, link.timeLabel || "Published") : ""}</li>`).join("")}</ul>`, trigger);
 }
 
 function openCompany(company, trigger) {
@@ -581,6 +626,9 @@ main.addEventListener("click", event => {
     drawTrends(main, trendData, chartRange, chartError);
   } else if ("heatRefresh" in data) {
     fetchHeatmap(true);
+  } else if ("heatReset" in data) {
+    Object.assign(heatStates[selectedHeatmap()], { sector: "", query: "", order: "alphabetical" });
+    rerenderKeepingFocus("[data-heat-reset]");
   } else if ("session" in data) {
     session = data.session;
     rerenderKeepingFocus(`[data-session="${session}"]`);
@@ -601,8 +649,9 @@ main.addEventListener("click", event => {
 });
 
 main.addEventListener("change", event => {
-  if (event.target.id === "heat-sector") {
-    heatSector = event.target.value;
+  if (event.target.id === "heat-sector" || event.target.id === "heat-order") {
+    const key = event.target.id.slice(5);
+    heatStates[selectedHeatmap()][key] = event.target.value;
     updateHeatTiles();
   }
   if (event.target.id === "feed-date" && dateIsValid(event.target.value)) {
@@ -613,7 +662,7 @@ main.addEventListener("change", event => {
 
 main.addEventListener("input", event => {
   if (event.target.id === "heat-query") {
-    heatQuery = event.target.value;
+    heatStates[selectedHeatmap()].query = event.target.value;
     updateHeatTiles();
   }
   if (event.target.id !== "company-search") return;
@@ -658,4 +707,6 @@ article.addEventListener("close", () => { if (dialogTrigger?.isConnected) dialog
 
 renderRoute();
 setInterval(updateClocks, 1000);
-refresh();
+setInterval(() => {
+  if (!document.hidden && heatStates[selectedHeatmap()]) fetchHeatmap();
+}, 5 * 60_000);

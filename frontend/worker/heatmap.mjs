@@ -1,4 +1,5 @@
 import { dateIsValid, inIndia } from "../web/model.mjs";
+import { catalogue, indexes } from "../web/market-data.mjs";
 
 export const niftyMembersUrl = "https://www.niftyindices.com/IndexConstituent/ind_nifty500list.csv";
 const nseArchive = "https://nsearchives.nseindia.com/content/cm/";
@@ -108,4 +109,31 @@ export async function collectNiftyHeatmap() {
     }
   }
   throw new Error("No recent NSE closing report");
+}
+
+const sensexSectors = {
+  "Automobile and Auto Components": "Consumer Discretionary",
+  "Capital Goods": "Industrials",
+  "Construction": "Industrials",
+  "Construction Materials": "Commodities",
+  "Consumer Durables": "Consumer Discretionary",
+  "Consumer Services": "Consumer Discretionary",
+  "Metals & Mining": "Commodities",
+  "Oil Gas & Consumable Fuels": "Energy",
+  "Power": "Utilities"
+};
+
+export function indexHeatmap(snapshot, index) {
+  if (index === "nifty500") return snapshot;
+  const roster = indexes[index === "nifty50" ? "nifty" : "sensex"];
+  const quotesBySymbol = new Map(snapshot.companies.map(company => [company.symbol, company]));
+  const names = new Map(catalogue.map(company => [company.symbol, company.name]));
+  const companies = roster.symbols.map(symbol => {
+    const row = quotesBySymbol.get(symbol) ?? { symbol, name: names.get(symbol) ?? symbol, sector: "Unclassified" };
+    return {
+      ...row,
+      sector: index === "sensex30" ? sensexSectors[row.sector] ?? row.sector : row.sector
+    };
+  });
+  return { ...snapshot, companies };
 }

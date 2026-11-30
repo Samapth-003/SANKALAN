@@ -89,3 +89,64 @@ test("yield history includes 1-, 2-, and 3-year observations", async () => {
   assert.equal(values.DGS2.length, 1);
   assert.equal(values.DGS3.at(-1).value, 4.72);
 });
+
+test("NSE publication uses dissemination and records receipt separately", async () => {
+  const { readNse } = await import("../worker/collect.mjs");
+  const source = { name: "NSE", group: "filings", page: "https://www.nseindia.in" };
+  const row = { symbol: "EX", sm_name: "Example Bank", desc: "Credit rating", attchmntFile: "/sample.pdf", an_dt: "30-Nov-2026 16:22:37" };
+  const [published, received] = readNse(JSON.stringify([{ ...row, exchdisstime: "30-Nov-2026 16:22:38" }, row]), source);
+  assert.equal(published.publisher, "Example Bank");
+  assert.equal(published.publishedAt, "2026-11-30T10:52:38.000Z");
+  assert.equal(published.receivedAt, "2026-11-30T10:52:37.000Z");
+  assert.equal(published.publicationRaw, "30-Nov-2026 16:22:38 IST");
+  assert.equal(received.publishedAt, undefined);
+  assert.equal(received.dateOnly, undefined);
+  assert.equal(dayArticles([received], "2026-11-30", "").length, 1);
+});
+
+test("published time stays separate from update times and retains the source precision", () => {
+  const source = { name: "Authority", group: "government", page: "https://example.com" };
+  const xml = `<feed><entry><title>First</title><link href="/first"/><published>2026-11-30T16:00+05:30</published><updated>2026-11-30T17:00:32+05:30</updated></entry>
+    <entry><title>Second</title><link href="/second"/><updated>2026-11-30T17:15:00+05:30</updated></entry></feed>`;
+  const [first, second] = readFeed(xml, source);
+  assert.equal(first.publishedAt, "2026-11-30T10:30:00.000Z");
+  assert.equal(first.publicationRaw, "2026-11-30T16:00+05:30");
+  assert.equal(first.publicationPrecision, "minute");
+  assert.equal(first.updatedAt, "2026-11-30T11:30:32.000Z");
+  assert.equal(second.publishedAt, undefined);
+  assert.deepEqual(dayArticles([first, second], "2026-11-30", "post").map(item => item.title), ["First"]);
+});
+
+test("each source retains its timestamp while legacy NSE receipts are migrated", () => {
+  const base = { title: "Issuer update", symbols: ["EX"], group: "filings", source: "NSE", url: "https://example.com/nse" };
+  const legacy = { ...base, publishedAt: "2026-11-30T10:00:00.000Z" };
+  const nse = { ...base, publishedAt: "2026-11-30T10:00:20.000Z", publicationRaw: "30-Nov-2026 15:30:20 IST" };
+  const bse = { ...base, source: "BSE", url: "https://example.com/bse", publishedAt: "2026-11-30T10:00:30.000Z" };
+  const [item] = combineArticles([legacy, nse, bse]);
+  assert.equal(item.publishedAt, nse.publishedAt);
+  assert.deepEqual(item.links.map(link => link.publishedAt), [nse.publishedAt, bse.publishedAt]);
+});
+
+test("the NIFTY and SENSEX views keep their rosters and source price values", async () => {
+  const { indexHeatmap } = await import("../worker/heatmap.mjs");
+  const snapshot = { date: "2026-11-27", companies: [{ symbol: "RELIANCE", name: "Reliance", sector: "Oil Gas & Consumable Fuels", close: 1420.2, change: -1.12 }] };
+  const nifty = indexHeatmap(snapshot, "nifty50");
+  const sensex = indexHeatmap(snapshot, "sensex30");
+  assert.equal(nifty.companies.length, 50);
+  assert.equal(sensex.companies.length, 30);
+  assert.equal(nifty.companies.find(row => row.symbol === "RELIANCE").close, 1420.2);
+  assert.equal(sensex.companies.find(row => row.symbol === "RELIANCE").sector, "Energy");
+  assert.equal(sensex.companies.find(row => row.symbol === "RELIANCE").change, -1.12);
+  assert.equal(snapshot.companies[0].sector, "Oil Gas & Consumable Fuels");
+});
+
+test("RBI's local feed time is preserved and converted using the source's IST convention", () => {
+  const source = { name: "RBI", group: "government", publicationZone: "IST", page: "https://www.rbi.org.in" };
+  const xml = "<rss><item><title>Release</title><link>/r</link><pubDate>Mon, 30 Nov 2026 14:55:00</pubDate></item></rss>";
+  const [item] = readFeed(xml, source);
+  assert.equal(item.publishedAt, "2026-11-30T09:25:00.000Z");
+  assert.equal(item.publicationRaw, "Mon, 30 Nov 2026 14:55:00");
+  assert.equal(item.publicationZone, "IST");
+  const [withoutZone] = readFeed(xml, { ...source, publicationZone: undefined });
+  assert.equal(withoutZone.publishedAt, undefined);
+});
