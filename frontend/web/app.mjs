@@ -113,7 +113,14 @@ function headline(title, subtitle = "", extra = "") {
 }
 
 function refreshControl() {
-  return `<button class="button refresh" type="button" data-refresh ${refreshing ? "disabled" : ""}><span aria-hidden="true">↻</span> ${refreshing ? "Refreshing…" : "Refresh"}</button>`;
+  return `<button class="button refresh" type="button" data-refresh aria-disabled="${Boolean(refreshing)}"><span aria-hidden="true">↻</span><span class="refresh-label">${refreshing ? "Refreshing…" : "Refresh"}</span></button>`;
+}
+
+function syncRefreshControl() {
+  const button = main.querySelector("[data-refresh]");
+  if (!button) return;
+  button.setAttribute("aria-disabled", String(Boolean(refreshing)));
+  button.querySelector(".refresh-label").textContent = refreshing ? "Refreshing…" : "Refresh";
 }
 
 function displayDay(date) {
@@ -137,6 +144,18 @@ function updateClocks() {
   }
 }
 
+function quoteCards() {
+  return quotes.map(([id, label, unit, prefix, suffix, fallback, date, source], index) => {
+    const latest = observed[id];
+    const record = latest?.date >= date ? latest : { value: fallback, date, url: source || "https://fred.stlouisfed.org/series/" + id };
+    return `<div class="quote ${index === 0 ? "primary-quote" : ""}">
+      <h2>${label}</h2><div class="quote-value">${prefix}${number.format(record.value)}${suffix}</div>
+      <p>${unit}</p>
+      <a class="observation" href="${escape(record.url)}" target="_blank" rel="noopener noreferrer">${displayDay(record.date)}</a>
+    </div>`;
+  }).join("");
+}
+
 function renderHome() {
   main.className = "home";
   main.innerHTML = `<div class="market-board">
@@ -144,17 +163,7 @@ function renderHome() {
       <h1>Sankalan</h1>
       ${refreshControl()}
     </div>
-    <div class="market-grid">
-      ${quotes.map(([id, label, unit, prefix, suffix, fallback, date, source], index) => {
-        const latest = observed[id];
-        const record = latest?.date >= date ? latest : { value: fallback, date, url: source || "https://fred.stlouisfed.org/series/" + id };
-        return `<div class="quote ${index === 0 ? "primary-quote" : ""}">
-          <h2>${label}</h2><div class="quote-value">${prefix}${number.format(record.value)}${suffix}</div>
-          <p>${unit}</p>
-          <a class="observation" href="${escape(record.url)}" target="_blank" rel="noopener noreferrer">${displayDay(record.date)}</a>
-        </div>`;
-      }).join("")}
-    </div>
+    <div class="market-grid">${quoteCards()}</div>
     <div class="clock-grid">
       <div class="clock" data-clock="Asia/Kolkata"><h2>India <small>IST</small></h2><time></time><p class="clock-date"></p></div>
       <div class="clock" data-clock="America/New_York"><h2>U.S. <small>New York · ET</small></h2><time></time><p class="clock-date"></p></div>
@@ -235,26 +244,48 @@ function sourceStatus(groups) {
   return `<p class="feed-status" role="status">${escape(refreshMessage + time)}</p>`;
 }
 
+function foreignGroups() {
+  return route.section === "all" ? ["us", "world"] : [route.section];
+}
+
+function indiaGroup() {
+  return route.section === "channels" ? "channels" : "government";
+}
+
+function feedResults() {
+  let groups;
+  let items;
+  if (route.page === "foreign") {
+    groups = foreignGroups();
+    items = stories.filter(item => groups.includes(item.group));
+  } else if (route.page === "india") {
+    groups = [indiaGroup()];
+    items = stories.filter(item => groups.includes(item.group) && (route.section !== "rbi" || item.source === "RBI"));
+  } else {
+    groups = ["filings"];
+    items = indexNews(route.page);
+  }
+  return sessionArticles(items) + sourceStatus(groups);
+}
+
 function foreign() {
   const group = route.section;
   const title = group === "world" ? "International news" : group === "us" ? "U.S. news" : "Latest foreign news";
-  const groups = group === "all" ? ["us", "world"] : [group];
+  const groups = foreignGroups();
   main.innerHTML = headline("Foreign", "U.S. and international developments relevant to Indian markets.", refreshControl()) + sectionLinks() +
     `<div class="resource-row">${group !== "world" ? `<div class="source-strip macro">${macroLinks.map(([label, url]) => `<a href="${url}" target="_blank" rel="noopener noreferrer">${label}</a>`).join("")}</div>` : ""}</div>
     <div class="feed-heading"><h2>${title}</h2>${groups.map(sourcePanel).join("")}</div>${newsControls()}
-    ${sessionArticles(stories.filter(item => groups.includes(item.group)))}
-    ${sourceStatus(groups)}`;
+    <div id="feed-results">${feedResults()}</div>`;
 }
 
 function india() {
   const showChannels = route.section === "channels";
-  const group = showChannels ? "channels" : "government";
+  const group = indiaGroup();
   const showRbi = route.section === "rbi";
   main.innerHTML = headline("India", "Indian government releases and market news channels.", refreshControl()) +
     sectionLinks() + `<section id="${showChannels ? "channels" : showRbi ? "rbi" : "government"}" tabindex="-1">
     <div class="feed-heading"><h2>${showChannels ? "Indian news channels" : showRbi ? "RBI press releases" : "Government bodies"}</h2>${sourcePanel(group)}</div>${newsControls()}
-    ${sessionArticles(stories.filter(item => item.group === group && (!showRbi || item.source === "RBI")))}
-    ${sourceStatus([group])}</section>`;
+    <div id="feed-results">${feedResults()}</div></section>`;
 }
 
 function indexNews(page, symbol) {
@@ -285,7 +316,7 @@ function companies() {
   }).filter(company => (company.name + " " + company.symbol).toLowerCase().includes(term.toLowerCase())).sort((a, b) => a.name.localeCompare(b.name));
   const label = nav.find(([key]) => key === page)[2].find(([key]) => key === section)[1];
   main.innerHTML = headline(name, "Company directory, official disclosures and market news.", refreshControl()) + sectionLinks() +
-    (section === "news" ? `<div class="feed-heading"><h2>${label}</h2></div>${newsControls()}${sessionArticles(indexNews(page))}${sourceStatus(["filings"])}` :
+    (section === "news" ? `<div class="feed-heading"><h2>${label}</h2></div>${newsControls()}<div id="feed-results">${feedResults()}</div>` :
     `<div class="directory-top"><div><h2>${label}</h2><p id="company-count">${matching.length} companies · ${section === "index" ? index.date : "Tracked coverage"}</p></div>
       <label class="directory-search">Search companies <input type="search" id="company-search" placeholder="Name or symbol" value="${escape(term)}"></label>
       <a class="button" href="${index.reference}" target="_blank" rel="noopener noreferrer">Index source</a></div>
@@ -464,6 +495,27 @@ function rerenderKeepingFocus(selector) {
   if (selector) main.querySelector(selector)?.focus({ preventScroll: true });
 }
 
+function updateMarketView() {
+  syncRefreshControl();
+  if (route.page === "home") {
+    main.querySelector(".market-grid").innerHTML = quoteCards();
+    main.querySelector(".board-status").textContent = quoteStatus;
+  }
+  const results = main.querySelector("#feed-results");
+  if (!results) return;
+  const active = document.activeElement;
+  const focused = results.contains(active);
+  const fromDialog = article.open && results.contains(dialogTrigger);
+  results.innerHTML = feedResults();
+  if (focused || fromDialog) {
+    const previous = focused ? active : dialogTrigger;
+    const replacement = [...results.querySelectorAll("button, a")].find(control =>
+      control.tagName === previous.tagName && (control.dataset.story || control.href) === (previous.dataset.story || previous.href));
+    if (focused) (replacement ?? main).focus({ preventScroll: true });
+    else dialogTrigger = replacement ?? main;
+  }
+}
+
 async function refresh(manual = false) {
   if (refreshing) return refreshing;
   refreshing = (async () => {
@@ -488,15 +540,10 @@ async function refresh(manual = false) {
       quoteStatus = refreshMessage;
     } finally {
       refreshing = undefined;
-      if (route.page !== "other" && route.section !== "heatmap" && !main.contains(document.activeElement)) renderBody();
-      else if (route.page !== "other" && route.section !== "heatmap" && document.activeElement?.matches("[data-refresh]")) rerenderKeepingFocus("[data-refresh]");
+      updateMarketView();
     }
   })();
-  const control = main.querySelector("[data-refresh]");
-  if (control && manual) {
-    control.disabled = true;
-    control.textContent = "Refreshing…";
-  }
+  syncRefreshControl();
   return refreshing;
 }
 
@@ -614,12 +661,21 @@ window.addEventListener("hashchange", () => { expanding = false; renderRoute(tru
 document.querySelector(".skip").addEventListener("click", event => { event.preventDefault(); main.focus(); });
 
 main.addEventListener("click", event => {
+  const sectionLink = event.target.closest(".section-tabs a");
+  if (sectionLink?.hash === "#india/rbi" && location.hash === sectionLink.hash) {
+    event.preventDefault();
+    const target = main.querySelector("#rbi");
+    target?.focus({ preventScroll: true });
+    target?.scrollIntoView({ block: "start" });
+    return;
+  }
   const button = event.target.closest("button");
   if (!button) return;
   const data = button.dataset;
   if ("refresh" in data) {
+    if (refreshing) return;
     if (route.page === "home") fetchHistory(true);
-    refresh(true).then(() => { if (main.contains(button)) rerenderKeepingFocus("[data-refresh]"); });
+    refresh(true);
   } else if ("range" in data) {
     chartRange = data.range;
     for (const control of main.querySelectorAll("[data-range]")) control.setAttribute("aria-pressed", String(control === button));
@@ -706,6 +762,14 @@ article.addEventListener("click", event => {
 article.addEventListener("close", () => { if (dialogTrigger?.isConnected) dialogTrigger.focus(); });
 
 renderRoute();
+const initialRbi = main.querySelector("#rbi");
+if (initialRbi) {
+  window.addEventListener("load", () => {
+    requestAnimationFrame(() => {
+      if (initialRbi.isConnected) initialRbi.scrollIntoView({ block: "start", behavior: "instant" });
+    });
+  }, { once: true });
+}
 setInterval(updateClocks, 1000);
 setInterval(() => {
   if (!document.hidden && heatStates[selectedHeatmap()]) fetchHeatmap();

@@ -1,20 +1,5 @@
 import { catalogue, feeds, quotes, seedArticles } from "../web/market-data.mjs";
-import { combineArticles, dateIsValid } from "../web/model.mjs";
-
-const htmlEntities = { amp: "&", lt: "<", gt: ">", quot: '"', apos: "'", nbsp: " " };
-
-function decode(value) {
-  return value.replace(/&(#x[0-9a-f]+|#\d+|[a-z]+);/gi, (match, entity) => {
-    if (entity[0] !== "#") return htmlEntities[entity] ?? match;
-    const point = entity[1].toLowerCase() === "x" ? parseInt(entity.slice(2), 16) : Number(entity.slice(1));
-    return point > 0 && point <= 0x10ffff ? String.fromCodePoint(point) : match;
-  });
-}
-
-function plain(value) {
-  return decode(decode(value.replace(/<!\[CDATA\[([\s\S]*?)\]\]>/g, "$1")).replace(/<[^>]*>/g, " "))
-    .replace(/\s+/g, " ").trim();
-}
+import { combineArticles, dateIsValid, decodeFeedEntities, feedText } from "../web/model.mjs";
 
 function field(chunk, name) {
   return chunk.match(new RegExp("<" + name + "(?:\\s[^>]*)?>([\\s\\S]*?)<\\/" + name + ">", "i"))?.[1] ?? "";
@@ -22,7 +7,7 @@ function field(chunk, name) {
 
 function safeLink(raw, base) {
   try {
-    const url = new URL(decode(raw).trim(), base);
+    const url = new URL(decodeFeedEntities(raw).trim(), base);
     return url.protocol === "https:" || url.protocol === "http:" ? url.href : "";
   } catch {
     return "";
@@ -36,7 +21,7 @@ function symbolsFor(text) {
 }
 
 function dated(raw, zone) {
-  const original = plain(raw);
+  const original = feedText(raw);
   if (dateIsValid(original)) return { dateOnly: original };
   let date = original.replace(/\bIST$/i, "+0530");
   const clock = date.match(/\b\d{1,2}:\d{2}(?::\d{2}(?:\.\d+)?)?/);
@@ -71,8 +56,8 @@ export function readFeed(xml, source, collectedAt) {
   if (!/<(?:rss|feed|rdf:RDF)[\s>]/i.test(xml)) throw new Error("Feed response was not XML");
   return [...xml.matchAll(/<(item|entry)(?:\s[^>]*)?>([\s\S]*?)<\/\1>/gi)].slice(0, 95)
     .map(([, , item]) => {
-      const title = plain(field(item, "title")).slice(0, 260);
-      const summary = plain(field(item, "description") || field(item, "summary")).slice(0, 420);
+      const title = feedText(field(item, "title")).slice(0, 260);
+      const summary = feedText(field(item, "description") || field(item, "summary")).slice(0, 420);
       const link = field(item, "link") || item.match(/<link\s+(?:[^>]*?\s)?href=["']([^"']+)["']/i)?.[1] || "";
       const publication = field(item, "pubDate") || field(item, "published") || field(item, "dc:date");
       const timestamp = dated(publication, source.publicationZone);
@@ -85,7 +70,7 @@ export function readFeed(xml, source, collectedAt) {
       ].filter(Boolean) : [];
       const rawLink = link.replace(/<!\[CDATA\[([\s\S]*?)\]\]>/g, "$1").trim();
       const issuer = source.group === "filings"
-        ? plain(field(item, "companyName") || field(item, "company") || field(item, "issuer")) : "";
+        ? feedText(field(item, "companyName") || field(item, "company") || field(item, "issuer")) : "";
       const publisher = issuer || (source.group === "filings" ? "" : source.name);
       return {
         title, summary, url: rawLink ? safeLink(rawLink, source.page) : "",

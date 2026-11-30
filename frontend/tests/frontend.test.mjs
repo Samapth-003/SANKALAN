@@ -37,6 +37,28 @@ test("RSS parsers retain an official source link and explicit timestamp", () => 
   assert.equal(b.publishedAt, undefined);
   assert.throws(() => readFeed("<html>error</html>", source));
 });
+test("RBI descriptions decode punctuation and remove tags with quoted angle brackets", () => {
+  const source = { name: "RBI", group: "government", page: "https://www.rbi.org.in" };
+  const xml = `<rss><channel>
+    <item><title>Release one</title><link>/release/1</link>
+    <description><![CDATA[<p>The Bank&rsquo;s report <a title="Real Sector > Prices &amp; Wages">shows</a> 4 &lt; 5.</p>]]></description></item>
+    <item><title>Release two</title><link>/release/2</link>
+    <description>&lt;p title=&quot;Real Sector &gt; Prices&quot;&gt;One &amp;ndash; two.&lt;/p&gt;</description></item>
+  </channel></rss>`;
+  const [first, second] = readFeed(xml, source);
+  assert.equal(first.summary, "The Bank’s report shows 4 < 5.");
+  assert.equal(second.summary, "One – two.");
+});
+
+test("saved malformed RBI summaries recover when the same release is fetched", () => {
+  const saved = { ...seedArticles[0], source: "RBI", summary: 'The Reserve Bank released Market > Prices."> the report.' };
+  assert.equal(combineArticles([saved])[0].summary, "");
+  const [updated] = combineArticles([saved, { ...saved, summary: "The Bank&rsquo;s report is available." }]);
+  assert.equal(updated.summary, "The Bank’s report is available.");
+  assert.equal(updated.url, saved.url);
+  assert.equal(updated.publishedAt, saved.publishedAt);
+});
+
 test("quotes keep the most recent nonempty observation for each series", () => {
   const values = readFred("observation_date,DGS1,DGS5\n2026-11-25,4.56,4.65\n2026-11-27,,4.63\n");
   assert.equal(values.DGS1.date, "2026-11-25");

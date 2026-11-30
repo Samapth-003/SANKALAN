@@ -38,6 +38,35 @@ export function ledgerSummary(rows) {
   }, { net: 0, profit: 0, loss: 0 });
 }
 
+const feedEntities = {
+  amp: "&", lt: "<", gt: ">", quot: '"', apos: "'", nbsp: " ",
+  lsquo: "‘", rsquo: "’", ldquo: "“", rdquo: "”", ndash: "–", mdash: "—",
+  hellip: "…", bull: "•", middot: "·", copy: "©", reg: "®", trade: "™",
+  minus: "−", times: "×", deg: "°", euro: "€", pound: "£", yen: "¥"
+};
+
+export function decodeFeedEntities(value) {
+  return value.replace(/&(#x[0-9a-f]+|#\d+|[a-z]+);/gi, (match, entity) => {
+    if (Object.hasOwn(feedEntities, entity)) return feedEntities[entity];
+    if (entity[0] !== "#") return match;
+    const point = entity[1].toLowerCase() === "x" ? parseInt(entity.slice(2), 16) : Number(entity.slice(1));
+    return point > 0 && point <= 0x10ffff ? String.fromCodePoint(point) : match;
+  });
+}
+
+export function feedText(value) {
+  const markup = /<!--[\s\S]*?-->|<\/?[a-z][\w:-]*(?=[\s/>])(?:[^"'<>]|"[^"]*"|'[^']*')*>/gi;
+  const strip = text => text.replace(markup, " ");
+  const unwrapped = value.replace(/<!\[CDATA\[([\s\S]*?)\]\]>/g, "$1");
+  return decodeFeedEntities(strip(decodeFeedEntities(strip(unwrapped)))).replace(/\s+/g, " ").trim();
+}
+
+function articleSummary(item) {
+  const summary = feedText(item.summary ?? "");
+  // Older RBI summaries can contain fragments of attributes whose opening tags were discarded.
+  return item.source === "RBI" && /["']>/.test(summary) ? "" : summary;
+}
+
 function storyUrl(raw) {
   const link = new URL(raw);
   link.hash = "";
@@ -77,7 +106,7 @@ export function combineArticles(records) {
   const urlKeys = new Map();
   for (const raw of records) {
     if (!raw.url || !raw.title) continue;
-    const record = normalizePublication(raw);
+    const record = { ...normalizePublication(raw), summary: articleSummary(raw) };
     const reference = record.publishedAt || record.receivedAt;
     const day = reference ? inIndia(reference)?.day : record.dateOnly;
     const filing = record.group === "filings" && record.symbols.length === 1;
@@ -91,8 +120,9 @@ export function combineArticles(records) {
     const wellSourced = prior && record.publishedAt === prior.publishedAt
       && ((record.publicationRaw && !prior.publicationRaw) || (record.publisher && !prior.publisher));
     const basis = earlier || wellSourced ? record : prior;
+    const summary = basis.summary || (basis.source === record.source && basis.url === record.url ? record.summary : "");
     const newestUpdate = [prior?.updatedAt, record.updatedAt].filter(Boolean).sort().at(-1);
-    stories.set(key, { ...basis, updatedAt: newestUpdate, links: mergePublicationLinks(prior, record) });
+    stories.set(key, { ...basis, summary, updatedAt: newestUpdate, links: mergePublicationLinks(prior, record) });
   }
   return [...stories.values()].sort((left, right) =>
     (right.publishedAt ?? right.dateOnly ?? right.updatedAt ?? "").localeCompare(left.publishedAt ?? left.dateOnly ?? left.updatedAt ?? ""));
