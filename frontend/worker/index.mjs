@@ -29,15 +29,13 @@ async function history(force) {
 
 async function heatmap(force) {
   if (!force && heatmapCache && Date.now() - heatmapCache.at < 15 * 60_000) return heatmapCache.value;
-  try {
-    const value = await collectNiftyHeatmap();
-    heatmapCache = { value, at: Date.now() };
-    return value;
-  } catch {
-    if (heatmapCache) return { ...heatmapCache.value, saved: true };
-    const companies = archivedNifty.companies.map(([symbol, name, sector, close, change]) => ({ symbol, name, sector, close, change }));
-    return { ...archivedNifty, companies, saved: true };
-  }
+  const companies = archivedNifty.companies.map(([symbol, name, sector, close, change]) => ({ symbol, name, sector, close, change }));
+  const archive = { ...archivedNifty, companies, saved: true };
+  const previous = heatmapCache?.value ?? archive;
+  const upstream = await collectNiftyHeatmap().catch(() => null);
+  const value = upstream && upstream.date >= previous.date ? upstream : { ...previous, saved: true };
+  heatmapCache = { value, at: Date.now() };
+  return value;
 }
 
 async function data(force) {
