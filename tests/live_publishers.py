@@ -24,7 +24,7 @@ def probe():
     sync()
     with session() as db:
         classifier = Classifier(db)
-        jobs = db.rows("SELECT * FROM jobs WHERE kind='rss' AND role='primary' ORDER BY url")
+        jobs = db.rows("SELECT * FROM jobs WHERE kind IN ('rss','nse') AND role='primary' ORDER BY url")
     reached = 0
     with ThreadPoolExecutor(max_workers=4) as pool:
         tasks = {pool.submit(collect, job, moment): job for job in jobs}
@@ -33,7 +33,7 @@ def probe():
             try:
                 items = future.result()
             except Exception as error:
-                print(f"{job['label']} | {job['url']} | unavailable ({type(error).__name__})", flush=True)
+                print(f"{job['label']} | {job['url']} | unavailable ({type(error).__name__}: {str(error)[:128]})", flush=True)
                 continue
             reached += 1
             with session() as db:

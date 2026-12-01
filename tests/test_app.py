@@ -208,5 +208,13 @@ class Integration(unittest.TestCase):
             self.assertEqual(jobs["https://issuer.example/rss"],("Issuer","rss","India","primary","RELIANCE",300))
             self.assertEqual(links["https://unknown.example/"],"reference")
 
+    def test_nse_complete_items_survive_malformed_neighbour(self):
+        source=job(label="NSE",domain="nsearchives.nseindia.com")
+        xml=b'<rss><channel><item><title>Missing end</title><item><title>Terms & conditions</title><link>https://nsearchives.nseindia.com/current.pdf</link><description><![CDATA[Profits rose & dividends increased.]]></description><pubDate>Fri, 27 Nov 2026 05:00:00 GMT</pubDate></item></channel></rss>'
+        entries=list(xml_items(xml,source["url"],source))
+        self.assertEqual(len(entries),1)
+        self.assertEqual(entries[0].title,"Terms & conditions")
+        self.assertEqual(entries[0].body,"Profits rose & dividends increased.")
+
 if __name__=="__main__":unittest.main()
 

@@ -100,8 +100,36 @@ def plain(value):
     try: return tidy(html.fragment_fromstring(value,create_parent="div").text_content())
     except (ValueError,etree.ParserError): return tidy(value)
 
+def feed_root(data, job):
+    strict = etree.XMLParser(no_network=True, resolve_entities=False)
+    try:
+        return etree.fromstring(data, parser=strict)
+    except etree.XMLSyntaxError as error:
+        # A malformed NSE filing must not suppress other complete, independently
+        # parseable items. Do not recover field boundaries or infer missing text.
+        if job["label"] != "NSE" or not re.match(br"(?:\xef\xbb\xbf)?\s*(?:<\?xml[^?]*\?>\s*)?<rss\b", data, re.I):
+            raise Unavailable(f"Unreadable XML feed: {error.msg[:96]}") from error
+        root = etree.Element("rss")
+        fragments = re.split(br"(?=<item\b)", data, flags=re.I)
+        for block in fragments[1:1001]:
+            close = re.search(br"</item\s*>", block, re.I)
+            if not close:
+                continue
+            fragment = block[:close.end()]
+            # Escape only bare ampersands outside CDATA and leave existing XML entities intact.
+            sections = re.split(br"(<!\[CDATA\[.*?\]\]>)", fragment, flags=re.S)
+            for i in range(0, len(sections), 2):
+                sections[i] = re.sub(br"&(?!amp;|lt;|gt;|apos;|quot;|#\d+;|#x[\da-fA-F]+;)", b"&amp;", sections[i])
+            try:
+                root.append(etree.fromstring(b"".join(sections), parser=strict))
+            except etree.XMLSyntaxError:
+                continue
+        if not len(root):
+            raise Unavailable(f"No complete exchange RSS entries: {error.msg[:96]}") from error
+        return root
+
 def xml_items(data, base, job):
-    root = etree.fromstring(data,parser=etree.XMLParser(no_network=True,resolve_entities=False))
+    root = feed_root(data, job)
     if etree.QName(root).localname.lower() not in {"rss","rdf","feed"}:
         raise Unavailable("Publisher did not return RSS or Atom")
     def field(node, *names):
