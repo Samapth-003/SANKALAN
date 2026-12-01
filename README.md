@@ -1,40 +1,73 @@
-# SANKALAN — Financial news intelligence (development prototype)
+# SANKALAN 2.0
 
-Private GitHub repository for the SANKALAN news-only web application. The starting site preserves the Global News, Indian News, Sub Nifty/NSE, BSE/Sensex, Watchlist, Sector Heatmap, and Calendar/P&L pages.
+A private, responsive market-news reader built from the supplied SANKALAN HTML. The Python worker imports the seven Excel workbooks, follows supported publishers, and stores stories for the shared web app. Open the same hosted address on a laptop or phone. Use **Summarize / ask** inside a story to read the material facts and their sources.
 
-## Launch locally
+## Run on Windows in VS Code
 
-Open **index.html** in a browser. No package installation is required for this first static prototype. For a local HTTP server, run `python -m http.server 8000` in the repository and open `http://localhost:8000`.
+Extract the ZIP and open the folder containing `start.py`. In the VS Code terminal run the following commands. They also work when PowerShell script activation is disabled.
 
-## Customize
+```powershell
+py -m venv .venv
+.\.venv\Scripts\python.exe -m pip install -r requirements.txt
+.\.venv\Scripts\python.exe start.py
+```
 
-**In the website:** Select **Source Manager**. Add news-channel websites, government organizations, exchange filing pages, or companies. Save and remove records. Click **Export JSON** to back up your browser-local edits. Use **Import JSON** to restore them. Changes made in the browser do **not** update the GitHub repository.
+On macOS or Linux use `python3 -m venv .venv`, then `.venv/bin/python -m pip install -r requirements.txt` and `.venv/bin/python start.py`. Use Python 3.12 or 3.13. Open [the local app](http://127.0.0.1:8000). Ctrl+C stops both processes. Locally, stories and the source catalogue persist in `sankalan.sqlite3`. With a Render PostgreSQL connection string in `DATABASE_URL`, install `requirements-render.txt` and both processes use PostgreSQL.
 
-**In the code:**
-- `data/sources.js` — editable reference catalog of global and Indian government sources, regulators, exchanges, and official release entry points.
-- `data/companies.js` — editable curated NSE Nifty 50 / large / mid / small cap and BSE large / mid / small cap company lists; their names and sectors.
-- `index.html` — UI, Source Manager, watchlist, calendars, filing-directory links, and timezone converter.
+## Deploy this branch on Render
 
-To permanently add a new company to code defaults, add its name/sector in `SANKALAN_COMPANIES.info`, then include its symbol in the applicable `SANKALAN_COMPANIES.universes.nifty` and/or `.bse` bucket. BSE's 60-company curated priority list is **not** a claim of official BSE SENSEX Sixty constituent membership. For new default sources, add an object to `SANKALAN_SOURCES` with `id, name, region, type, category, url, priority`.
+1. Sign in to Render and connect your GitHub account with access to the private **Samapth-003/SANKALAN** repository.
+2. Choose **New → Blueprint**, select the repository and branch **sankalan-2-python-news**, and use `render.yaml` at the repository root. Use this branch for both services.
+3. Set `APP_EMAIL` and a strong `APP_PASSWORD` when prompted. Review the costs for the web service, always-on background worker and persistent PostgreSQL database before clicking **Deploy Blueprint**. The blueprint places them together in Singapore and restricts database access to the Render network.
+4. For primary U.S. corporate filings, add `SEC_CONTACT` with your real contact email on the **worker**. For AI sentence selection, add `OPENAI_API_KEY` on the **web service**. You may set `OPENAI_MODEL` to a Responses API model supporting Structured Outputs. Save and redeploy the affected service. With no model key, the article chat answers with locally selected source excerpts. Enter credentials directly in Render.
+5. Open the web service’s HTTPS address and sign in on mobile or desktop. Under **Collection status**, check the worker, last source check and publisher errors. The first qualifying primary release appears after collection. The refresh button rereads the stored feed. The background worker polls independently of any browser.
 
-The company's exchange announcement link opens the **official filing portal**; it does not yet automatically resolve a company-specific announcement or numeric BSE security code. Verify all capitalization/index classifications with exchange-published constituent files before publishing them as facts.
+The published branch and ZIP are deployable source code. Provisioning in your Render account creates the running service and database. [Render Blueprint documentation](https://render.com/docs/blueprint-spec)
 
-## Government source coverage (seeded)
+## Edit your Excel links
 
-Indian: RBI, SEBI, PIB, Ministry of Finance, MoSPI, MCA, CCI, IRDAI, PFRDA, DGFT, NSE, BSE. Global: White House, U.S. State Department, U.S. Department of Defense, Federal Reserve, U.S. Treasury, SEC, Israeli PMO, Israeli Foreign Affairs, Iranian Foreign Affairs.
+Keep the Excel files in `data/workbooks/`. Replace an existing workbook or add more rows to a recognized sheet, commit the files and redeploy both services. Local users restart `start.py`. Changes are imported transactionally at startup. The importer reads hyperlinks, plain URL cells and literal Excel HYPERLINK formulas. Each unique URL retains its originating workbook, sheet, row and column.
 
-These are **navigation links**, not active RSS collectors. Validate official URLs when onboarding or refreshing sources.
+The included index sheets join securities by ISIN and preserve overlapping index memberships. Exchange links feed common announcement collectors. Company press rooms and government release pages use their own domains. Market-data downloads, landing pages and unsupported links remain available to the catalogue. They do not create stories by themselves.
 
-## Status and architecture
+To add a publisher or change the fetch format explicitly, create a sheet named **Sources** with the following exact column names. Each row authorizes the listed publisher. Verify domain ownership before marking a publisher primary.
 
-- **Implemented:** working static dashboard, editable browser-local source directory, custom company additions, JSON configuration backup/restore, official-link directory, watchlist, manual P&L, example heatmap, Eastern Time to IST session conversion.
-- **Not implemented:** continuously refreshed articles, crawling or RSS ingestion, persistent multi-device accounts/database, GitHub synchronization of user-edited sources, official index refresh, licensed/live quotes, push notifications, factual event and impact classification.
-- **Privacy:** browser `localStorage` is device/browser-profile-local. It is **not encrypted** and does not sync to GitHub.
-- **Market sessions:** 00:00–09:14 IST pre-market, 09:15–15:29 IST present session, 15:30–23:59 IST after-market; exchange pre-open is 09:00–09:15 IST. Exchange holidays/weekends need a calendar feed for full automatic classification.
-- **Priority editorial topics:** United States, U.S.–Iran developments, Israeli government/Benjamin Netanyahu, geopolitical risk, oil, U.S. rates and monetary policy. Distinguish reporting from official assertions.
+| Publisher | URL | Role | Region | Format | Symbol |
+| --- | --- | --- | --- | --- | --- |
+| Reserve Bank of India | https://rbi.org.in/pressreleases_rss.xml | primary | India | rss | |
+| U.S. Federal Reserve | https://www.federalreserve.gov/feeds/press_all.xml | primary | Global | rss | |
 
-## Next production milestone
+Supported roles are `primary` and `media`. Formats are `rss`, `atom` and `html`. Region is `India` or `Global`. Symbol is optional. Use a publisher's HTTPS news or release page. Pages requiring a subscription, JavaScript rendering, permission or an unavailable feed can yield no articles. Review status after adding a source.
 
-Create a backend with persistent source registry and change history, then attach per-source RSS/official APIs or compliant website adapters. Store exact source URL, publication time, fetched time, normalized IST time, document hash, event type, company/exchange identifiers, and source status. Avoid scraping restricted sites without permission. Use a scheduler/worker for continuous collection and a front-end API for live views. Add index-membership reconciliation from official NSE/BSE constituent files.
+## What appears in the feed
 
-This prototype deliberately does not show unverified "live" facts or made-up prices.
+- **Source and time.** A dated official release, issuer publication or exchange filing must have sufficient evidence, market relevance and a publisher-supplied clock. The feed displays IST. Hover over its timestamp for the publisher's value. An exchange filing time or SEC acceptance time means publication through that channel. A date without a clock stays out of the feed.
+- **Independent reporting.** A matching media item can appear under Sources. Only a matching primary publication opens a public-facing story. Original documents and related reporting retain separate source links.
+- **Duplicates.** Canonical URLs make re-fetches idempotent. Cross-source clustering compares the company or topic, title, disclosure text, material amounts, currencies, direction and publication times. Conflicting claims remain separate. Paraphrases can escape matching. Provenance and rumour filters reduce false reports, but cannot establish that every statement in an official release is true.
+- **Foreign impact.** A foreign release needs an identifiable India connection, such as oil supply, freight routes, U.S. rates or inflation, or trade and investment that names India. Cards label the possible Indian-market impact separately from the source facts. Relevance rules currently operate on English text.
+- **Priority.** A gold star marks Reliance Industries and its named operating businesses, the designated research companies from your workbook, the top five names by weight in NIFTY 50, Bank Nifty and SENSEX, and the supplied top ten S&P 500 share classes. The card gives the reason. Ranking uses dated snapshots in `data/index_priority.csv`. Refresh these rows using the linked index-provider factsheets when weights change. S&P 500 corporate collection focuses on the heavyweight issuers. Their releases still need Indian-market relevance.
+- **Inline chat.** Choose **Summarize / ask** or enter a question. Answers use evidence from primary releases in that story, with publisher links. An optional AI model can select evidence sentences by ID. The server renders their original text. Queries lacking evidence receive an explicit unanswered result.
+- **Publication windows.** Day includes exactly 09:00 through 16:00 IST. Overnight runs from just after 16:00 to just before 09:00 the next day. When filtering overnight by date, select the ending date.
+
+## Weekly retention
+
+| Time in India | News retained |
+| --- | --- |
+| Monday through Friday | Eligible weekday publications since Monday at 00:00 IST |
+| Saturday and Sunday | Friday's releases only |
+| Next Monday at 00:00 IST | New week's releases only |
+
+The worker stops fetching on weekends, physically purges expired article rows every 15 seconds while running and catches up after a restart. The API applies the cutoff immediately, even if the worker is offline. Excerpts, article-specific source links and duplicate records expire with each article. Chat exchanges stay in the current browser page. The reusable Excel registry and company mappings survive cleanup. Render's own backup retention follows the database plan.
+
+## Source code and verification
+
+| Path | Purpose |
+| --- | --- |
+| `web/Sankalan.html`, `web/app.js` | Supplied visual shell adapted to the responsive news feed and inline article chat |
+| `sankalan/catalog.py`, `data/workbooks/` | Workbook import and publisher configuration |
+| `sankalan/extract.py`, `sankalan/worker.py` | Publisher fetches, PDF text, RSS/Atom, HTML, NSE announcements, SEC submissions, retry and retention |
+| `sankalan/common.py`, `sankalan/news.py` | Timestamp normalization, relevance, priority and duplicate grouping |
+| `sankalan/assistant.py`, `sankalan/app.py` | Source-grounded answers, authentication and HTTP API |
+| `sankalan/db.py`, `render.yaml` | Shared database schema, indexes and Render configuration |
+
+Run `python -m pip install -r requirements-dev.txt`, then `python -m unittest discover -s tests -v`. Tests use isolated SQLite storage. To repeat with PostgreSQL, install `requirements-render.txt` and set `TEST_POSTGRES_URL` to a disposable test database. The suite creates and removes its own schema. Run `python -m sankalan.worker --once` to check one bounded collection batch. Publisher outages are tracked per target; the application never seeds the news feed with test stories.

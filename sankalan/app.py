@@ -1,0 +1,129 @@
+import base64
+import binascii
+import os
+import secrets
+from contextlib import asynccontextmanager
+from datetime import date, datetime, time, timedelta
+from threading import BoundedSemaphore
+from typing import Literal
+from urllib.parse import urlsplit
+
+from fastapi import FastAPI, HTTPException, Query, Request
+from fastapi.responses import FileResponse, JSONResponse
+from pydantic import BaseModel, Field
+from . import catalog
+from .assistant import answer
+from .common import IST, floor_date, now
+from .db import ROOT, initialize, session
+from .news import earliest_primary, story
+
+@asynccontextmanager
+async def startup(app):
+    if os.getenv("RENDER") and not all(os.getenv(k) for k in ("DATABASE_URL","APP_EMAIL","APP_PASSWORD")):
+        raise RuntimeError("Set DATABASE_URL, APP_EMAIL and APP_PASSWORD on the Render web service")
+    if bool(os.getenv("APP_EMAIL"))!=bool(os.getenv("APP_PASSWORD")):
+        raise RuntimeError("Set both APP_EMAIL and APP_PASSWORD")
+    initialize()
+    catalog.sync()
+    yield
+
+app=FastAPI(lifespan=startup,docs_url=None,redoc_url=None,openapi_url=None)
+WEB=ROOT/"web"
+ai_slots=BoundedSemaphore(3)
+
+@app.middleware("http")
+async def access(request:Request,call_next):
+    if os.getenv("APP_PASSWORD") and request.url.path!="/healthz":
+        auth=request.headers.get("authorization","")
+        supplied=b""
+        if auth.startswith("Basic "):
+            try: supplied=base64.b64decode(auth[6:],validate=True)
+            except (ValueError,binascii.Error):pass
+        expected=(os.environ["APP_EMAIL"]+":"+os.environ["APP_PASSWORD"]).encode()
+        if not secrets.compare_digest(supplied,expected):
+            return JSONResponse({"detail":"Sign in to SANKALAN"},401,headers={"WWW-Authenticate":'Basic realm="SANKALAN", charset="UTF-8"'})
+    origin=request.headers.get("origin")
+    if request.method=="POST" and origin and urlsplit(origin).netloc!=request.headers.get("host"):
+        return JSONResponse({"detail":"Invalid origin"},403)
+    response=await call_next(request)
+    response.headers.update({"Cache-Control":"no-store","X-Content-Type-Options":"nosniff","Referrer-Policy":"no-referrer",
+         "Content-Security-Policy":"default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'self'"})
+    return response
+
+@app.get("/")
+def home():return FileResponse(WEB/"Sankalan.html")
+
+@app.get("/app.js")
+def javascript():return FileResponse(WEB/"app.js",media_type="text/javascript")
+
+@app.get("/healthz")
+def health():
+    with session() as db: db.run("SELECT 1").fetchone()
+    return {"ok":True}
+
+@app.get("/api/status")
+def status():
+    with session() as db:
+        t=int(now().timestamp())
+        s=db.rows("""SELECT COUNT(*) AS sources,COALESCE(SUM(CASE WHEN failures>0 THEN 1 ELSE 0 END),0) AS errors,
+                     COALESCE(SUM(CASE WHEN last_ok>0 THEN 1 ELSE 0 END),0) AS reached,
+                     MAX(last_checked) AS checked FROM jobs""")[0]
+        last=int(db.get("worker_seen",0))
+        issues=db.rows("""SELECT label,url,status,last_checked FROM jobs WHERE failures>0
+                          ORDER BY CASE WHEN role='primary' THEN 0 ELSE 1 END,last_checked DESC,url LIMIT 8""")
+        return {**s,"issues":issues,"worker":"waiting" if not last else ("running" if t-last<150 else "delayed"),
+                "last_check":s["checked"] or None,"books":int(db.get("book_count",0)),
+                "registered_links":int(db.get("source_count",0)),"weekend":now().astimezone(IST).weekday()>=5}
+
+@app.get("/api/news")
+def feed(region:Literal["all","India","Global"]="all",index:Literal["all","NIFTY 50","Bank Nifty","SENSEX","S&P 500"]="all",
+         window:Literal["all","day","overnight"]="all",day:date|None=None,priority:bool=False,
+         q:str=Query(default="",max_length=120),offset:int=Query(default=0,ge=0),limit:int=Query(default=25,ge=1,le=80)):
+    moment=now()
+    args=[floor_date(moment),int(moment.timestamp())]
+    where=["rn=1"]
+    if region!="all":where.append("region=?");args.append(region)
+    if index!="all":where.append("indices LIKE ?");args.append('%"'+index+'"%')
+    if priority:where.append("score>=600")
+    if q.strip():
+        like="%"+q.strip().lower().replace("!","!!").replace("%","!%").replace("_","!_")+"%"
+        where.append("(LOWER(title) LIKE ? ESCAPE '!' OR LOWER(symbols) LIKE ? ESCAPE '!' OR LOWER(evidence) LIKE ? ESCAPE '!')")
+        args.extend([like]*3)
+    if day:
+        lo=datetime.combine(day,time.min,IST)
+        hi=lo+timedelta(days=1)
+        if window=="overnight":
+            lo=lo-timedelta(hours=8)+timedelta(seconds=1)
+            hi=datetime.combine(day,time(9),IST)
+        where.append("published>=? AND published<?");args.extend([int(lo.timestamp()),int(hi.timestamp())])
+    # IST has a fixed UTC+05:30 offset. The modulo expression works in SQLite and Postgres.
+    if window!="all":
+        op="BETWEEN" if window=="day" else "NOT BETWEEN"
+        where.append(f"((published+19800) % 86400) {op} 32400 AND 57600")
+    query="""WITH ranked AS (SELECT *,ROW_NUMBER() OVER(PARTITION BY cluster ORDER BY published,id) AS rn
+             FROM articles WHERE role='primary' AND published BETWEEN ? AND ?)
+             SELECT * FROM ranked WHERE """+" AND ".join(where)+" ORDER BY score DESC,published DESC,id LIMIT ? OFFSET ?"
+    with session() as db:
+        rows=db.rows(query,(*args,limit+1,offset))
+    return {"items":[story(r) for r in rows[:limit]],"more":len(rows)>limit}
+
+class Question(BaseModel):
+    question:str=Field(min_length=1,max_length=400)
+
+@app.get("/api/news/{cluster}/sources")
+def sources(cluster:str):
+    moment=now()
+    with session() as db:
+        if not earliest_primary(db,moment,cluster):raise HTTPException(404,"Story expired or unavailable")
+        rows=db.rows("""SELECT publisher,url,published,raw_time,role FROM articles WHERE cluster=? AND published BETWEEN ? AND ?
+                        ORDER BY CASE WHEN role='primary' THEN 0 ELSE 1 END,published""",(cluster,floor_date(moment),int(moment.timestamp())))
+    return {"items":[dict(r,published_at=datetime.fromtimestamp(r["published"],IST).isoformat()) for r in rows]}
+
+@app.post("/api/news/{cluster}/ask")
+def ask(cluster:str,data:Question):
+    with session() as db: docs=earliest_primary(db,now(),cluster)
+    if not docs:raise HTTPException(404,"Story expired or unavailable")
+    if not ai_slots.acquire(blocking=False):raise HTTPException(429,"Assistant is busy. Try again shortly.")
+    try:return answer(data.question.strip(),docs)
+    finally:ai_slots.release()
+

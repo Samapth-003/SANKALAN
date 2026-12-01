@@ -1,0 +1,41 @@
+index,as_of,symbol,rank,weight_pct,source
+NIFTY 50,2026-11-30,HDFCBANK,1,11.09,https://www.niftyindices.com/Factsheet/ind_nifty50.pdf
+NIFTY 50,2026-11-30,ICICIBANK,2,9.99,https://www.niftyindices.com/Factsheet/ind_nifty50.pdf
+NIFTY 50,2026-11-30,RELIANCE,3,7.65,https://www.niftyindices.com/Factsheet/ind_nifty50.pdf
+NIFTY 50,2026-11-30,BHARTIARTL,4,5.40,https://www.niftyindices.com/Factsheet/ind_nifty50.pdf
+NIFTY 50,2026-11-30,LT,5,4.07,https://www.niftyindices.com/Factsheet/ind_nifty50.pdf
+NIFTY 50,2026-11-30,SBIN,6,3.98,https://www.niftyindices.com/Factsheet/ind_nifty50.pdf
+NIFTY 50,2026-11-30,INFY,7,3.46,https://www.niftyindices.com/Factsheet/ind_nifty50.pdf
+NIFTY 50,2026-11-30,AXISBANK,8,3.31,https://www.niftyindices.com/Factsheet/ind_nifty50.pdf
+NIFTY 50,2026-11-30,KOTAKBANK,9,3.12,https://www.niftyindices.com/Factsheet/ind_nifty50.pdf
+NIFTY 50,2026-11-30,M&M,10,2.59,https://www.niftyindices.com/Factsheet/ind_nifty50.pdf
+Bank Nifty,2026-11-30,HDFCBANK,1,19.36,https://www.niftyindices.com/Factsheet/ind_nifty_bank.pdf
+Bank Nifty,2026-11-30,ICICIBANK,2,15.25,https://www.niftyindices.com/Factsheet/ind_nifty_bank.pdf
+Bank Nifty,2026-11-30,KOTAKBANK,3,10.55,https://www.niftyindices.com/Factsheet/ind_nifty_bank.pdf
+Bank Nifty,2026-11-30,SBIN,4,10.16,https://www.niftyindices.com/Factsheet/ind_nifty_bank.pdf
+Bank Nifty,2026-11-30,AXISBANK,5,9.62,https://www.niftyindices.com/Factsheet/ind_nifty_bank.pdf
+Bank Nifty,2026-11-30,FEDERALBNK,6,6.58,https://www.niftyindices.com/Factsheet/ind_nifty_bank.pdf
+Bank Nifty,2026-11-30,INDUSINDBK,7,4.42,https://www.niftyindices.com/Factsheet/ind_nifty_bank.pdf
+Bank Nifty,2026-11-30,IDFCFIRSTB,8,4.18,https://www.niftyindices.com/Factsheet/ind_nifty_bank.pdf
+Bank Nifty,2026-11-30,AUBANK,9,4.14,https://www.niftyindices.com/Factsheet/ind_nifty_bank.pdf
+Bank Nifty,2026-11-30,BANKBARODA,10,3.72,https://www.niftyindices.com/Factsheet/ind_nifty_bank.pdf
+SENSEX,2026-10-30,HDFCBANK,1,11.95,https://www.bseindices.com/Downloads/Factsheet/Factsheet_BSESENSEX_Oct2026.pdf
+SENSEX,2026-10-30,ICICIBANK,2,11.32,https://www.bseindices.com/Downloads/Factsheet/Factsheet_BSESENSEX_Oct2026.pdf
+SENSEX,2026-10-30,RELIANCE,3,8.73,https://www.bseindices.com/Downloads/Factsheet/Factsheet_BSESENSEX_Oct2026.pdf
+SENSEX,2026-10-30,BHARTIARTL,4,6.96,https://www.bseindices.com/Downloads/Factsheet/Factsheet_BSESENSEX_Oct2026.pdf
+SENSEX,2026-10-30,LT,5,5.11,https://www.bseindices.com/Downloads/Factsheet/Factsheet_BSESENSEX_Oct2026.pdf
+SENSEX,2026-10-30,INFY,6,4.72,https://www.bseindices.com/Downloads/Factsheet/Factsheet_BSESENSEX_Oct2026.pdf
+SENSEX,2026-10-30,SBIN,7,4.52,https://www.bseindices.com/Downloads/Factsheet/Factsheet_BSESENSEX_Oct2026.pdf
+SENSEX,2026-10-30,AXISBANK,8,3.94,https://www.bseindices.com/Downloads/Factsheet/Factsheet_BSESENSEX_Oct2026.pdf
+SENSEX,2026-10-30,KOTAKBANK,9,3.84,https://www.bseindices.com/Downloads/Factsheet/Factsheet_BSESENSEX_Oct2026.pdf
+SENSEX,2026-10-30,ITC,10,2.90,https://www.bseindices.com/Downloads/Factsheet/Factsheet_BSESENSEX_Oct2026.pdf
+S&P 500,2026-10-30,AAPL,1,,https://www.spglobal.com/spdji/en/indices/equity/sp-500/?s_id=1164751446
+S&P 500,2026-10-30,NVDA,2,,https://www.spglobal.com/spdji/en/indices/equity/sp-500/?s_id=1164751446
+S&P 500,2026-10-30,MSFT,3,,https://www.spglobal.com/spdji/en/indices/equity/sp-500/?s_id=1164751446
+S&P 500,2026-10-30,AMZN,4,,https://www.spglobal.com/spdji/en/indices/equity/sp-500/?s_id=1164751446
+S&P 500,2026-10-30,GOOGL,5,,https://www.spglobal.com/spdji/en/indices/equity/sp-500/?s_id=1164751446
+S&P 500,2026-10-30,AVGO,6,,https://www.spglobal.com/spdji/en/indices/equity/sp-500/?s_id=1164751446
+S&P 500,2026-10-30,META,7,,https://www.spglobal.com/spdji/en/indices/equity/sp-500/?s_id=1164751446
+S&P 500,2026-10-30,GOOG,8,,https://www.spglobal.com/spdji/en/indices/equity/sp-500/?s_id=1164751446
+S&P 500,2026-10-30,LLY,9,,https://www.spglobal.com/spdji/en/indices/equity/sp-500/?s_id=1164751446
+S&P 500,2026-10-30,TSLA,10,,https://www.spglobal.com/spdji/en/indices/equity/sp-500/?s_id=1164751446

@@ -1,0 +1,42 @@
+services:
+  - type: web
+    name: sankalan-news
+    runtime: python
+    branch: sankalan-2-python-news
+    region: singapore
+    plan: 0.5c-512mb
+    buildCommand: python -m pip install -r requirements-render.txt
+    startCommand: python -m uvicorn sankalan.app:app --host 0.0.0.0 --port $PORT
+    healthCheckPath: /healthz
+    envVars:
+      - key: DATABASE_URL
+        fromDatabase:
+          name: sankalan-db
+          property: connectionString
+      - key: APP_EMAIL
+        sync: false
+      - key: APP_PASSWORD
+        sync: false
+  - type: worker
+    name: sankalan-collector
+    runtime: python
+    branch: sankalan-2-python-news
+    region: singapore
+    plan: 0.5c-512mb
+    buildCommand: python -m pip install -r requirements-render.txt
+    startCommand: python -m sankalan.worker
+    envVars:
+      - key: DATABASE_URL
+        fromDatabase:
+          name: sankalan-db
+          property: connectionString
+
+databases:
+  - name: sankalan-db
+    region: singapore
+    plan: 0.1c-256mb
+    diskSizeGB: 1
+    databaseName: sankalan
+    user: sankalan
+    ipAllowList: []
+

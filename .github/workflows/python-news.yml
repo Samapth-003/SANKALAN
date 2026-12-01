@@ -1,0 +1,40 @@
+name: Python news service
+on:
+  push:
+    branches: [sankalan-2-python-news]
+  pull_request:
+    paths: ["sankalan/**", "tests/**", "web/**", "data/workbooks/**", "requirements*.txt", ".github/workflows/python-news.yml"]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  database-tests:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_DB: sankalan_test
+          POSTGRES_USER: runner
+          POSTGRES_PASSWORD: local-ci-only
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U runner -d sankalan_test"
+          --health-interval 5s --health-timeout 5s --health-retries 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m pip install -r requirements-render.txt -r requirements-dev.txt
+      - name: SQLite integration
+        run: python -m unittest discover -s tests -v
+      - name: PostgreSQL integration
+        env:
+          TEST_POSTGRES_URL: postgresql://runner:local-ci-only@localhost:5432/sankalan_test
+        run: python -m unittest discover -s tests -v
+      - name: Browser checks at mobile and desktop widths
+        run: |
+          python -m pip install playwright
+          python tests/browser_smoke.py
