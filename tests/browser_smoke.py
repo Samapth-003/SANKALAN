@@ -24,35 +24,38 @@ def check_layout(browser, address, width):
     page = browser.new_page(viewport={"width": width, "height": 844})
     errors = []
     page.on("pageerror", lambda error: errors.append(str(error)))
-    page.goto(address)
-    page.wait_for_selector("#stories article")
-    assert page.locator("#stories article").count() == 2
-    assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
-    card = page.locator("article").filter(has_text="Reliance Industries")
-    assert card.locator(".star").is_visible()
+    page.goto(address + "/#nifty/news")
+    frame = page.frame_locator("#workspace")
+    card = frame.locator(".story-card").filter(has_text="Reliance Industries")
+    expect(card).to_have_count(1)
+    expect(card.locator("[aria-label='Priority']")).to_be_visible()
+    inner = page.frames[1]
+    assert inner.evaluate("document.documentElement.scrollWidth <= innerWidth")
+    expect(frame.locator("#feed-date")).to_have_value("2026-11-27")
     card.get_by_role("button", name="Summarize / ask").click()
-    citation = card.locator(".messages a").first
-    citation.wait_for()
-    assert citation.get_attribute("href") == item().url
-    card.get_by_role("textbox").fill("Who is the auditor?")
-    card.get_by_role("button", name="Ask", exact=True).click()
-    card.get_by_text("The available sources do not answer that question.").wait_for()
-    card.locator(".source-details summary").click()
-    card.locator(".source-details li").wait_for()
-    if width <= 760:
-        page.locator("#filter-panel > summary").click()
-    page.locator("#index").select_option("NIFTY 50")
-    expect(page.locator("#stories article")).to_have_count(1)
-    assert card.is_visible()
-    page.get_by_role("button", name="Clear filters").click()
-    expect(page.locator("#stories article")).to_have_count(2)
-    menu = page.get_by_role("button", name="Menu", exact=True)
+    dialog = frame.locator("#article")
+    citation = dialog.locator("[data-answer] a").first
+    expect(citation).to_have_attribute("href", item().url)
+    dialog.get_by_role("textbox").fill("Who is the auditor?")
+    dialog.get_by_role("button", name="Ask", exact=True).click()
+    expect(dialog).to_contain_text("The available sources do not answer that question.")
+    dialog.get_by_role("button", name="Close details").click()
+    frame.get_by_role("button", name="Pre-market", exact=True).click()
+    expect(frame.locator(".story-card")).to_have_count(0)
+    frame.get_by_role("button", name="All sessions", exact=True).click()
+    expect(card).to_be_visible()
+    frame.locator("#feed-date").fill("2026-11-26")
+    expect(frame.locator(".story-card")).to_have_count(0)
+    frame.locator("#feed-date").fill("2026-11-27")
+    expect(card).to_be_visible()
+    menu = frame.get_by_role("button", name="Toggle navigation")
     if menu.is_visible():
         menu.click()
-    page.get_by_role("link", name="Global impact").click()
-    page.wait_for_selector("#stories .impact")
-    assert page.locator("#stories article").count() == 1
-    assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
+    frame.locator('#site-nav .nav-entry > a[href="#foreign"]').click()
+    global_card = frame.locator(".story-card").filter(has_text="manufacturing investment in India")
+    expect(global_card).to_contain_text("Possible Indian-market impact")
+    assert inner.evaluate("document.documentElement.scrollWidth <= innerWidth")
+    assert page.url.endswith("#foreign")
     assert not errors, errors
     page.close()
     print(f"Passed browser checks at {width}px", flush=True)
@@ -81,7 +84,7 @@ def run():
                 time.sleep(0.05)
             assert server.started, "Web server did not start"
             with sync_playwright() as pw:
-                binary = os.getenv("CHROME_BINARY") or shutil.which("google-chrome")
+                binary = os.getenv("CHROME_BINARY") or shutil.which("google-chrome") or shutil.which("chromium")
                 browser = pw.chromium.launch(executable_path=binary, args=["--no-sandbox"])
                 try:
                     for width in (1440, 390, 320):

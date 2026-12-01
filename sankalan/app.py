@@ -9,9 +9,9 @@ from typing import Literal
 from urllib.parse import urlsplit
 
 from fastapi import FastAPI, HTTPException, Query, Request
-from fastapi.responses import FileResponse, JSONResponse
+from fastapi.responses import FileResponse, JSONResponse, HTMLResponse
 from pydantic import BaseModel, Field
-from . import catalog
+from . import catalog, page
 from .assistant import answer
 from .common import IST, floor_date, now
 from .db import ROOT, initialize, session
@@ -46,15 +46,50 @@ async def access(request:Request,call_next):
     if request.method=="POST" and origin and urlsplit(origin).netloc!=request.headers.get("host"):
         return JSONResponse({"detail":"Invalid origin"},403)
     response=await call_next(request)
-    response.headers.update({"Cache-Control":"no-store","X-Content-Type-Options":"nosniff","Referrer-Policy":"no-referrer",
-         "Content-Security-Policy":"default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'self'"})
+    policy = "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self'; frame-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'self'"
+    if request.url.path == "/Sankalan.html":
+        policy = policy.replace("script-src 'self'", f"script-src 'sha256-{page.snapshot_assets()[0]}'")
+        policy = policy.replace("frame-ancestors 'none'", "frame-ancestors 'self'").replace("frame-src 'self'", "frame-src https://www.tradingview-widget.com")
+    response.headers.update({"Cache-Control":"no-store", "X-Content-Type-Options":"nosniff",
+                             "Referrer-Policy":"no-referrer", "Content-Security-Policy":policy})
     return response
 
-@app.get("/")
-def home():return FileResponse(WEB/"Sankalan.html")
+@app.get("/", response_class=HTMLResponse)
+def home():
+    return page.HOST_PAGE
 
-@app.get("/app.js")
-def javascript():return FileResponse(WEB/"app.js",media_type="text/javascript")
+@app.get("/Sankalan.html")
+def original():
+    return FileResponse(page.ORIGINAL, media_type="text/html")
+
+@app.get("/bridge.js")
+def javascript():
+    return FileResponse(WEB/"app.js", media_type="text/javascript")
+
+@app.get("/api/market")
+def market():
+    return page.snapshot(now())
+
+@app.get("/api/history")
+def history():
+    return {**page.snapshot_assets()[1], "saved": True}
+
+@app.get("/api/heatmap/{index}")
+def heatmap(index: Literal["nifty50", "nifty500", "sensex30"]):
+    return {**page.snapshot_assets()[2][index], "saved": True}
+
+@app.get("/ui/feed")
+def panel(section: Literal["government","channels","rbi","foreign","world","us","nifty","banks","sensex"]="government",
+          day: date | None = None, period: Literal["","pre","present","post"]="", symbol: str=Query("",max_length=35)):
+    moment = now()
+    return page.feed_fragment(page.snapshot(moment), section, day.isoformat() if day else "", period, moment, symbol)
+
+@app.get("/ui/story/{cluster}", response_class=HTMLResponse)
+def detail(cluster: str):
+    item = next(iter(page.snapshot(now(), cluster)["articles"]), None)
+    if item is None:
+        raise HTTPException(404, "Story expired or unavailable")
+    return page.details(item)
 
 @app.get("/healthz")
 def health():

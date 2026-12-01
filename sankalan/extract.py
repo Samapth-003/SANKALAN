@@ -163,11 +163,14 @@ def nse_items(data,job):
     if not isinstance(entries,list): raise Unavailable("Exchange JSON unavailable")
     for row in entries[:1500]:
         link=canonical(row.get("attchmntFile",""))
-        if not allowed(link,job): continue
+        # an_dt / sort_date are the exchange receipt time. Only exchdisstime
+        # establishes when this filing became publicly available on NSE.
+        broadcast = row.get("exchdisstime")
+        if not broadcast or not allowed(link,job): continue
         name = row.get("sm_name") or row.get("symbol","")
         title = tidy(f"{name} — {row.get('desc') or 'Exchange filing'}")
         yield Item(title,plain(row.get("attchmntText") or row.get("desc") or ""),link,
-                   row.get("an_dt") or row.get("sort_date") or "",row.get("symbol",""))
+                   broadcast,row.get("symbol",""))
 
 def article_page(tree, url):
     def objects(obj):

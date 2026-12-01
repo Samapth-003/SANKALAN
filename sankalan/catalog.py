@@ -15,11 +15,13 @@ ADAPTERS = [
     ("rbi.org.in", "Reserve Bank of India", "https://rbi.org.in/pressreleases_rss.xml", "rss", "India", "primary", 60),
     ("rbi.org.in", "Reserve Bank of India", "https://rbi.org.in/notifications_rss.xml", "rss", "India", "primary", 300),
     ("pib.gov.in", "Press Information Bureau", "https://www.pib.gov.in/RssMain.aspx?ModId=6&Lang=1&Regid=3", "rss", "India", "primary", 300),
+    ("pib.gov.in", "Press Information Bureau", "https://www.pib.gov.in/AllReleasem.aspx?lang=1&reg=3", "discover", "India", "primary", 600),
     ("sebi.gov.in", "SEBI", "https://www.sebi.gov.in/sebirss.xml", "rss", "India", "primary", 300),
     ("nseindia.in", "NSE", "https://nsearchives.nseindia.com/content/RSS/Online_announcements.xml", "rss", "India", "primary", 120),
     ("nseindia.in", "NSE", "https://www.nseindia.in/api/corporate-announcements?index=equities", "nse", "India", "primary", 300),
     ("bseindia.com", "BSE", "https://www.bseindia.com/data/xml/announcements.xml", "rss", "India", "primary", 180),
     ("federalreserve.gov", "Federal Reserve", "https://www.federalreserve.gov/feeds/press_all.xml", "rss", "Global", "primary", 600),
+    ("federalreserve.gov", "Federal Reserve", "https://www.federalreserve.gov/feeds/press_monetary.xml", "rss", "Global", "primary", 600),
     ("bls.gov", "U.S. Bureau of Labor Statistics", "https://www.bls.gov/feed/bls_latest.rss", "rss", "Global", "primary", 900),
     ("bls.gov", "U.S. Bureau of Labor Statistics", "https://www.bls.gov/feed/cpi.rss", "rss", "Global", "primary", 900),
     ("bls.gov", "U.S. Bureau of Labor Statistics", "https://www.bls.gov/feed/ppi.rss", "rss", "Global", "primary", 900),
@@ -138,7 +140,7 @@ def sync(force=False):
     files = sorted(folder.glob("*.xlsx"))
     if not files:
         raise RuntimeError(f"No Excel workbooks in {folder}")
-    fingerprint = digest("v6|"+"|".join(f.name+":"+hashlib.sha256(f.read_bytes()).hexdigest() for f in files))
+    fingerprint = digest("v8|"+"|".join(f.name+":"+hashlib.sha256(f.read_bytes()).hexdigest() for f in files))
     with session() as db:
         if not force and db.get("catalog")==fingerprint: return
     origins,modes,firms,jobs=extract(folder)

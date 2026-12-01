@@ -1,6 +1,8 @@
 # SANKALAN 2.0
 
-A private, responsive market-news reader built from the supplied SANKALAN HTML. The Python worker imports the seven Excel workbooks, follows supported publishers, and stores stories for the shared web app. Open the same hosted address on a laptop or phone. Use **Summarize / ask** inside a story to read the material facts and their sources.
+The Python backend serves the uploaded HTML byte for byte at `/Sankalan.html`. Open `/` to run that page with its database connection. The same-origin host and its external adapter connect the existing news panels, date controls and article dialog to the Python service. Opening the HTML directly runs the original offline snapshot.
+
+The home board, charts and heatmaps retain their dated snapshot values. Live collection in this version covers news and filings. Choose **India → Government bodies**, **Foreign → All foreign news**, or **NIFTY → NIFTY news** for stored releases. The date defaults to the most recent eligible publication in that section. **Summarize / ask** opens the existing article dialog with a source-linked summary. The host refreshes open news panels every 30 seconds. The workbook registry and company names stay out of news cards unless a release mentions them.
 
 ## Run on Windows in VS Code
 
@@ -14,13 +16,15 @@ py -m venv .venv
 
 On macOS or Linux use `python3 -m venv .venv`, then `.venv/bin/python -m pip install -r requirements.txt` and `.venv/bin/python start.py`. Use Python 3.12 or 3.13. Open [the local app](http://127.0.0.1:8000). Ctrl+C stops both processes. Locally, stories and the source catalogue persist in `sankalan.sqlite3`. With a Render PostgreSQL connection string in `DATABASE_URL`, install `requirements-render.txt` and both processes use PostgreSQL.
 
+For phone testing on the same trusted Wi-Fi, start with `py start.py --lan` using the same Python environment. On the phone open `http://<laptop-LAN-IP>:8000/#nifty/news`. Normal startup listens only on the laptop. Use the authenticated HTTPS deployment for remote use.
+
 ## Deploy this branch on Render
 
 1. Sign in to Render and connect your GitHub account with access to the private **Samapth-003/SANKALAN** repository.
 2. Choose **New → Blueprint**, select the repository and branch **sankalan-2-python-news**, and use `render.yaml` at the repository root. Use this branch for both services.
 3. Set `APP_EMAIL` and a strong `APP_PASSWORD` when prompted. Review the costs for the web service, always-on background worker and persistent PostgreSQL database before clicking **Deploy Blueprint**. The blueprint places them together in Singapore and restricts database access to the Render network.
 4. For primary U.S. corporate filings, add `SEC_CONTACT` with your real contact email on the **worker**. For AI sentence selection, add `OPENAI_API_KEY` on the **web service**. You may set `OPENAI_MODEL` to a Responses API model supporting Structured Outputs. Save and redeploy the affected service. With no model key, the article chat answers with locally selected source excerpts. Enter credentials directly in Render.
-5. Open the web service’s HTTPS address and sign in on mobile or desktop. Under **Collection status**, check the worker, last source check and publisher errors. The first qualifying primary release appears after collection. The refresh button rereads the stored feed. The background worker polls independently of any browser.
+5. Open the web service’s HTTPS address and sign in on mobile or desktop. Use the **Collection status** link under a news panel to inspect the worker, last checks and publisher errors. The first qualifying primary release appears after collection. The background worker polls independently of any browser.
 
 The published branch and ZIP are deployable source code. Provisioning in your Render account creates the running service and database. [Render Blueprint documentation](https://render.com/docs/blueprint-spec)
 
@@ -41,13 +45,14 @@ Supported roles are `primary` and `media`. Formats are `rss`, `atom` and `html`.
 
 ## What appears in the feed
 
+- **Unavailable sources.** Each publisher has an independent retry timer. NSE’s RSS and announcement API and the workbook issuer press rooms supply their own copies of disclosures. A BSE-only story can be absent during a BSE outage. The Federal Reserve monetary-policy feed runs alongside its general feed. PIB has an official English release listing alongside RSS. Missing dates, unreadable text and unpublished documents can still reduce coverage.
 - **Source and time.** A dated official release, issuer publication or exchange filing must have sufficient evidence, market relevance and a publisher-supplied clock. The feed displays IST. Hover over its timestamp for the publisher's value. An exchange filing time or SEC acceptance time means publication through that channel. A date without a clock stays out of the feed.
 - **Independent reporting.** A matching media item can appear under Sources. Only a matching primary publication opens a public-facing story. Original documents and related reporting retain separate source links.
 - **Duplicates.** Canonical URLs make re-fetches idempotent. Cross-source clustering compares the company or topic, title, disclosure text, material amounts, currencies, direction and publication times. Conflicting claims remain separate. Paraphrases can escape matching. Provenance and rumour filters reduce false reports, but cannot establish that every statement in an official release is true.
 - **Foreign impact.** A foreign release needs an identifiable India connection, such as oil supply, freight routes, U.S. rates or inflation, or trade and investment that names India. Cards label the possible Indian-market impact separately from the source facts. Relevance rules currently operate on English text.
-- **Priority.** A gold star marks Reliance Industries and its named operating businesses, the designated research companies from your workbook, the top five names by weight in NIFTY 50, Bank Nifty and SENSEX, and the supplied top ten S&P 500 share classes. The card gives the reason. Ranking uses dated snapshots in `data/index_priority.csv`. Refresh these rows using the linked index-provider factsheets when weights change. S&P 500 corporate collection focuses on the heavyweight issuers. Their releases still need Indian-market relevance.
+- **Priority.** A star marks Reliance Industries and its named operating businesses, the designated research companies from your workbook, the top five names by weight in NIFTY 50, Bank Nifty and SENSEX, and the supplied top ten S&P 500 share classes. The star’s tooltip gives the reason. Ranking uses dated snapshots in `data/index_priority.csv`. Refresh these rows using the linked index-provider factsheets when weights change. S&P 500 corporate collection focuses on the heavyweight issuers. Their releases still need Indian-market relevance.
 - **Inline chat.** Choose **Summarize / ask** or enter a question. Answers use evidence from primary releases in that story, with publisher links. An optional AI model can select evidence sentences by ID. The server renders their original text. Queries lacking evidence receive an explicit unanswered result.
-- **Publication windows.** Day includes exactly 09:00 through 16:00 IST. Overnight runs from just after 16:00 to just before 09:00 the next day. When filtering overnight by date, select the ending date.
+- **Publication windows.** The original page keeps its pre-market, present-market and post-market controls at 08:30 and 15:30 IST. On the JSON news endpoint, day includes exactly 09:00 through 16:00 IST. Overnight runs from just after 16:00 to just before 09:00 the next day. When filtering overnight by date, select the ending date.
 
 ## Weekly retention
 
@@ -63,7 +68,8 @@ The worker stops fetching on weekends, physically purges expired article rows ev
 
 | Path | Purpose |
 | --- | --- |
-| `web/Sankalan.html`, `web/app.js` | Supplied visual shell adapted to the responsive news feed and inline article chat |
+| `web/Sankalan.html` | Exact supplied HTML, including its embedded snapshots and responsive layout |
+| `sankalan/page.py`, `web/app.js` | Python-rendered article cards and a same-origin adapter for the original news panels and dialog |
 | `sankalan/catalog.py`, `data/workbooks/` | Workbook import and publisher configuration |
 | `sankalan/extract.py`, `sankalan/worker.py` | Publisher fetches, PDF text, RSS/Atom, HTML, NSE announcements, SEC submissions, retry and retention |
 | `sankalan/common.py`, `sankalan/news.py` | Timestamp normalization, relevance, priority and duplicate grouping |

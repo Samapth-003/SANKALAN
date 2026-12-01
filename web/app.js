@@ -1,179 +1,159 @@
+// The legacy page is served byte for byte. Bind its existing news panels from the parent.
 "use strict";
-const $ = (s, root=document) => root.querySelector(s);
-function el(tag, text, cls) {
-  const node = document.createElement(tag);
-  if (text !== undefined) node.textContent = text;
-  if (cls) node.className = cls;
-  return node;
+const frame = document.querySelector("#workspace");
+async function request(path, options) {
+  const response = await fetch(path, {cache: "no-store", ...options});
+  if (!response.ok) throw new Error(response.status === 404 ? "This release has expired." : "The backend is unavailable. Try again shortly.");
+  return response;
 }
-function ref(label,url) {
-  const a=el("a",label,"article-link");
-  a.href=url; a.target="_blank"; a.rel="noopener noreferrer";
-  return a;
-}
-async function api(url,options) {
-  const response=await fetch(url,options);
-  if (!response.ok) throw Error(response.status===404 ? "This story has expired." : "Request failed ("+response.status+").");
-  return response.json();
-}
-const localTime=new Intl.DateTimeFormat("en-IN",{timeZone:"Asia/Kolkata",day:"numeric",month:"short",year:"numeric",hour:"numeric",minute:"2-digit",second:"2-digit",hour12:true});
-function clock(iso) { return localTime.format(new Date(iso))+" IST"; }
-const smallScreen=window.matchMedia("(max-width:760px)");
-const filtersPanel=$("#filter-panel");
-filtersPanel.open=!smallScreen.matches;
-smallScreen.addEventListener("change",event=>{filtersPanel.open=!event.matches;});
-const expandMenu=$(".mobile-menu");
-expandMenu.onclick=()=>{
-  const open=$("#site-nav").classList.toggle("expanded");
-  expandMenu.setAttribute("aria-expanded",String(open));
-};
-const list=$("#stories"), feedback=$("#feed-feedback"), more=$("#more");
-let revision=0, lastData="", pageSize=25, busy=false, searchTimer, backgroundTimer;
-$("#filters").onsubmit=e=>{e.preventDefault();refresh(true);};
-const navs={all:"Market news",India:"Indian news",Global:"Global impact"};
-function region(){
-  const route=location.hash.slice(1);
-  return Object.hasOwn(navs,route)?route:"all";
-}
-function button(label,handler) {
-  const b=el("button",label,"button"); b.type="button"; b.onclick=handler; return b;
-}
-async function showAssistant(card,item,b) {
-  const box=$(".reader",card);
-  if (!box.hidden) {box.hidden=true;b.setAttribute("aria-expanded","false");return;}
-  box.hidden=false;b.setAttribute("aria-expanded","true");
-  if (box.dataset.loaded) {box.querySelector("input")?.focus();return;}
-  box.dataset.loaded="true";
-  box.append(el("h3","Ask about this story"));
-  const messages=el("div",undefined,"messages");
-  messages.setAttribute("aria-live","polite");
-  const form=el("form"), input=el("input"), submit=el("button","Ask","button primary");
-  input.placeholder="Ask about the reported figures or decision"; input.maxLength=400;
-  input.required=true;input.setAttribute("aria-label","Question about this story");
-  form.append(input,submit); box.append(messages,form);
-  async function ask(question) {
-    input.disabled=submit.disabled=true;
-    const exchange=el("div",undefined,"exchange");
-    const label=el("strong",question),pending=el("p","Reading the cited release…","muted");
-    exchange.append(label,pending); messages.append(exchange);
-    try {
-      const result=await api("/api/news/"+item.id+"/ask",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({question})});
-      pending.textContent=result.mode;
-      if(result.message) exchange.append(el("p",result.message));
-      for (const part of result.parts) {
-        const p=el("p",part.text+" ");p.append(ref(part.publisher,part.url));exchange.append(p);
-      }
-    } catch(error) {pending.textContent=error.message;}
-    finally {input.disabled=submit.disabled=false;}
-  }
-  form.onsubmit=e=>{e.preventDefault();const q=input.value.trim();if(q){input.value="";ask(q);}};
-  await ask("Summarize what changed.");
-}
-function cardFor(item) {
-  const card=el("article",undefined,"story-card");
-  card.dataset.id=item.id;
-  const meta=el("div",undefined,"story-meta");
-  meta.append(el("span",item.publisher),el("time",clock(item.published_at)));
-  $("time",meta).dateTime=item.published_at;
-  $("time",meta).title="Publisher timestamp: "+item.publisher_time;
-  const h=el("h2",item.title);
-  if(item.priority) {
-    const star=el("span","★","star");star.title=item.reason;star.setAttribute("aria-label","Priority");
-    h.prepend(star);
-  }
-  card.append(meta,h,el("p",item.summary));
-  if(item.impact) {
-    const p=el("p",undefined,"impact");p.append(el("strong","Possible Indian-market impact. "),document.createTextNode(item.impact));card.append(p);
-  }
-  if(item.reason) {
-    const p=el("p",undefined,"priority-note");
-    p.append(item.rank_url ? ref(item.reason,item.rank_url) : document.createTextNode(item.reason));card.append(p);
-  }
-  const actions=el("div",undefined,"actions"),reader=el("div",undefined,"reader");
-  reader.hidden=true;
-  const askButton=button("Summarize / ask",()=>showAssistant(card,item,askButton));askButton.setAttribute("aria-expanded","false");
-  const details=el("details",undefined,"source-details"),summary=el("summary","Sources");
-  details.append(summary);
-  details.ontoggle=async()=>{
-    if(!details.open || details.dataset.ready)return;
-    details.dataset.ready="1";
-    const ul=el("ul");details.append(ul);
-    try {
-      const result=await api("/api/news/"+item.id+"/sources");
-      for(const src of result.items){
-        const li=el("li");li.append(ref(src.publisher,src.url),document.createTextNode(" · "+(src.role==="primary"?"Primary publication":"Related reporting")+" · "+clock(src.published_at)));ul.append(li);
-      }
-    } catch(error){ul.remove();details.dataset.ready="";summary.textContent="Sources · "+error.message;}
-  };
-  actions.append(ref("Read original ↗",item.url),askButton);
-  card.append(actions,details,reader);return card;
-}
-function query() {
-  const params=new URLSearchParams({region:region(),index:$("#index").value,window:$("#window").value,
-    q:$("#search").value.trim(),priority:$("#priority").checked,limit:Math.min(80,pageSize)});
-  if($("#date").value)params.set("day",$("#date").value);
-  return params;
-}
-async function refresh(reset=false) {
-  if (reset){pageSize=25;lastData="";list.replaceChildren();more.hidden=true;}
-  const seq=++revision, params=query(), filterKey=params.toString();busy=true;
-  $("#refresh").disabled=true;
-  if(reset)feedback.textContent="Loading stories…";
-  try {
-    let result=await api("/api/news?"+params), items=result.items;
-    while(result.more && items.length<pageSize) {
-      params.set("offset",items.length);params.set("limit",Math.min(80,pageSize-items.length));
-      result=await api("/api/news?"+params);items=items.concat(result.items);
-    }
-    if(seq!==revision)return;
-    const key=filterKey+JSON.stringify(items);
-    if(key!==lastData){
-      const old=new Map([...list.children].map(n=>[n.dataset.id,n]));
-      const cards=items.map(item=>{
-        const tag=JSON.stringify(item),existing=old.get(item.id);
-        if(existing?.dataset.version===tag)return existing;
-        const n=cardFor(item);n.dataset.version=tag;return n;
-      });
-      list.replaceChildren(...cards);lastData=key;
-    }
-    more.hidden=!result.more;
-    feedback.textContent=items.length ? items.length+" "+(items.length===1?"story":"stories")+" shown" :
-      "No primary-source stories match this view. Check collection status or change the filters.";
-  } catch(error) {
-    if(seq!==revision)return;feedback.textContent="Feed unavailable. "+error.message;
-  } finally {if(seq===revision){busy=false;$("#refresh").disabled=false;}}
-}
-async function status(){
-  try{
-    const s=await api("/api/status");
-    const activity=s.weekend?"Weekend · Friday’s releases retained":({waiting:"Waiting for collector",running:"Collector running",delayed:"Collector delayed"}[s.worker]);
-    $("#worker").textContent=activity;
-    $("#checked").textContent=s.last_check?"Last source check "+clock(s.last_check*1000):"Awaiting the first source check";
-    $("#coverage").textContent=s.books+" workbooks · "+s.registered_links.toLocaleString("en-IN")+" unique links · "+s.sources+" collection targets";
-    $("#reach").textContent=s.reached+" targets reached since setup · "+s.errors+" currently reporting errors";
-    const issues=$("#issues");issues.replaceChildren();
-    for(const src of s.issues){
-      const row=el("li");row.append(ref(src.label,src.url),document.createTextNode(" · "+src.status));
-      issues.append(row);
-    }
-  }catch{$("#worker").textContent="Collection status unavailable";}
-}
-function navigate(){
-  const key=region();
-  $("#heading").textContent=navs[key];
-  $("#intro").textContent={all:"Indian market releases and global developments with an Indian-market impact.",India:"Original Indian releases, regulatory decisions and exchange filings.",Global:"International releases with an identifiable effect on Indian markets."}[key];
-  for(const a of $("#site-nav").querySelectorAll("a")) {
-    if(a.hash==="#"+key)a.setAttribute("aria-current","page");else a.removeAttribute("aria-current");
-  }
-  $("#site-nav").classList.remove("expanded");expandMenu.setAttribute("aria-expanded","false");refresh(true);
-}
-for(const id of ["index","window","priority","date"])$("#"+id).onchange=()=>refresh(true);
-$("#search").oninput=()=>{clearTimeout(searchTimer);searchTimer=setTimeout(()=>refresh(true),220);};
-$("#clear").onclick=()=>{$("#filters").reset();refresh(true);};
-$("#refresh").onclick=()=>{refresh();status();};
-more.onclick=()=>{pageSize+=25;refresh();};
-window.addEventListener("hashchange",navigate);
-function schedule(){clearInterval(backgroundTimer);if(!document.hidden)backgroundTimer=setInterval(()=>{if(!busy){refresh();status();}},60000);}
-document.addEventListener("visibilitychange",()=>{schedule();if(!document.hidden){refresh();status();}});
-navigate();status();schedule();
+frame.addEventListener("load", () => {
+  const win = frame.contentWindow;
+  const doc = frame.contentDocument;
+  if (!doc || !doc.querySelector("#main")) return;
+  const main = doc.querySelector("#main");
+  const dialog = doc.querySelector("#article");
+  let selectedDate = "", paneVersion = 0, dialogVersion = 0, questionVersion = 0, trigger;
+  let companySymbol = "";
+  const today = () => new Intl.DateTimeFormat("en-CA", {timeZone:"Asia/Kolkata", year:"numeric", month:"2-digit", day:"2-digit"}).format(new Date());
+  let lastDay = today();
 
+  function currentSection() {
+    const [page, section] = win.location.hash.slice(1).toLowerCase().split("/");
+    if (page === "foreign") return ["us","world"].includes(section) ? section : "foreign";
+    if (page === "news") return "us";
+    if (["nifty", "sensex", "banks"].includes(page)) return page;
+    return ["rbi","channels"].includes(section) ? section : "government";
+  }
+
+  async function updatePane(background = false) {
+    const panel = doc.querySelector("#feed-results");
+    const token = ++paneVersion;
+    if (!panel) return;
+    const dateControl = doc.querySelector("#feed-date");
+    const period = main.querySelector('[data-session][aria-pressed="true"]')?.dataset.session || "";
+    const params = new URLSearchParams({section:currentSection(), period});
+    if (selectedDate) params.set("day", selectedDate);
+    if (!background) panel.textContent = "Reading stored releases…";
+    try {
+      const data = await (await request("/ui/feed?" + params)).json();
+      if (token !== paneVersion || !panel.isConnected) return;
+      dateControl.value = data.day;
+      // The server escapes every source field before producing these fragments.
+      if (panel.dataset.rendered !== data.html || !background) {
+        const focused = panel.contains(doc.activeElement) ? doc.activeElement : null;
+        panel.innerHTML = data.html;
+        panel.dataset.rendered = data.html;
+        if (focused?.dataset.newsId) {
+          const candidates = panel.querySelectorAll("[data-news-id]");
+          Array.from(candidates).find(x => x.dataset.newsId === focused.dataset.newsId && x.className === focused.className)?.focus({preventScroll:true});
+        }
+      }
+    } catch (err) {
+      if (token === paneVersion) panel.textContent = err.message;
+    }
+  }
+
+  async function answer(form, question) {
+    const area = dialog.querySelector("[data-answer]");
+    if (!area) return;
+    const token = ++questionVersion;
+    area.textContent = "Reading the cited releases…";
+    try {
+      const result = await (await request("/api/news/" + form.dataset.newsChat + "/ask", {
+        method:"POST", headers:{"Content-Type":"application/json"}, body:JSON.stringify({question})
+      })).json();
+      if (!area.isConnected || token !== questionVersion) return;
+      area.replaceChildren();
+      const label = doc.createElement("p");
+      label.textContent = result.message || result.mode;
+      area.append(label);
+      for (const part of result.parts) {
+        const p = doc.createElement("p");
+        const a = doc.createElement("a");
+        a.href = part.url; a.target = "_blank"; a.rel = "noopener noreferrer";
+        a.textContent = part.publisher;
+        p.append(part.text + " ", a); area.append(p);
+      }
+    } catch (err) { if (area.isConnected && token === questionVersion) area.textContent = err.message; }
+  }
+
+  async function openStory(button) {
+    const token = ++dialogVersion;
+    companySymbol = "";
+    if (!dialog.open) { trigger = button; dialog.showModal(); }
+    const close = doc.createElement("button");
+    close.type = "button"; close.className = "button dialog-close"; close.textContent = "Close";
+    dialog.replaceChildren(close, doc.createTextNode(" Reading release…"));
+    try {
+      const html = await (await request("/ui/story/" + button.dataset.newsId)).text();
+      if (!dialog.open || token !== dialogVersion) return;
+      dialog.innerHTML = html;
+      dialog.querySelector(".dialog-close").focus();
+      await answer(dialog.querySelector("form"), "Summarize what changed.");
+    } catch (err) { if (dialog.open && token === dialogVersion) dialog.replaceChildren(close, doc.createTextNode(err.message)); }
+  }
+
+  async function companyReleases(symbol) {
+    const heading = dialog.querySelector(".dialog-inner > h3");
+    if (!heading) return;
+    while (heading.nextElementSibling) heading.nextElementSibling.remove();
+    const body = doc.createElement("div");
+    heading.after(body); body.textContent = "Reading stored releases…";
+    try {
+      const data = await (await request("/ui/feed?symbol=" + encodeURIComponent(symbol))).json();
+      if (body.isConnected && companySymbol === symbol) body.innerHTML = data.html;
+    } catch (err) { if (body.isConnected) body.textContent = err.message; }
+  }
+
+  // The built-in navigation replaces the direct children of #main. Its clock
+  // and our feed rendering change descendants, so neither triggers a render loop.
+  new MutationObserver(() => updatePane()).observe(main, {childList:true});
+  main.addEventListener("change", e => {
+    if (e.target.id === "feed-date") selectedDate = e.target.value;
+  }, true);
+  doc.addEventListener("click", e => {
+    const landing = e.target.closest("#site-nav .nav-entry > a");
+    if (landing && /^#(nifty|sensex|banks)$/.test(landing.hash) && !e.ctrlKey && !e.metaKey && !e.shiftKey && !e.altKey) {
+      e.preventDefault();
+      win.location.hash = landing.hash + "/news";
+      return;
+    }
+    const article = e.target.closest("[data-news-id]");
+    if (article) { e.preventDefault(); openStory(article); return; }
+    const company = e.target.closest("[data-company]");
+    if (company && dialog.open) {
+      companySymbol = company.dataset.company;
+      trigger = company;
+      companyReleases(companySymbol);
+    }
+  });
+  dialog.addEventListener("submit", e => {
+    if (!e.target.matches("[data-news-chat]")) return;
+    e.preventDefault();
+    const question = e.target.elements.question.value.trim();
+    if (question) answer(e.target, question);
+  });
+  dialog.addEventListener("close", () => {
+    ++dialogVersion; ++questionVersion; companySymbol = "";
+    if (trigger?.isConnected) trigger.focus();
+  });
+  win.addEventListener("hashchange", () => {
+    if (location.hash !== win.location.hash) history.replaceState(null, "", location.pathname + location.search + win.location.hash);
+  });
+  window.addEventListener("hashchange", () => {
+    if (location.hash !== win.location.hash) win.location.replace("/Sankalan.html" + location.hash);
+  });
+  function poll() {
+    if (doc.hidden) return;
+    if (today() !== lastDay) {
+      lastDay = today();
+      if (dialog.open) dialog.close();
+      updatePane();
+    } else updatePane(true);
+    if (dialog.open && companySymbol) companyReleases(companySymbol);
+  }
+  win.setInterval(poll, 30000);
+  doc.addEventListener("visibilitychange", poll);
+  updatePane();
+});
+frame.src = "/Sankalan.html" + location.hash;

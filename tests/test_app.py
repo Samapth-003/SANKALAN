@@ -216,5 +216,40 @@ class Integration(unittest.TestCase):
         self.assertEqual(entries[0].title,"Terms & conditions")
         self.assertEqual(entries[0].body,"Profits rose & dividends increased.")
 
+    def test_original_page_and_snapshot_contracts(self):
+        import hashlib
+        r = self.client.get("/Sankalan.html")
+        self.assertEqual(hashlib.sha256(r.content).hexdigest(), "45f5f8e672d96d6428dab3cd9135bdb6def18e8135d5769418a2c033b56e8bb9")
+        self.assertIn("sha256-", r.headers["Content-Security-Policy"])
+        self.assertIn("workspace", self.client.get("/").text)
+        self.assertIn("treasury", self.client.get("/api/history").json())
+        self.assertTrue(self.client.get("/api/heatmap/nifty50").json()["companies"])
+
+    def test_original_news_panels_and_company_dialog(self):
+        self.add()
+        record, = self.client.get("/api/market").json()["articles"]
+        self.assertEqual(record["session"], "present")
+        self.assertTrue(record["priority"])
+        pane = self.client.get("/ui/feed", params={"section":"nifty"}).json()
+        self.assertEqual(pane["day"], "2026-11-27")
+        self.assertIn("★", pane["html"])
+        self.assertIn(record["id"], self.client.get("/ui/feed?symbol=RELIANCE").json()["html"])
+        self.assertNotIn(record["id"], self.client.get("/ui/feed?section=foreign").json()["html"])
+        self.assertNotIn(record["id"], self.client.get("/ui/feed?section=nifty&period=pre").json()["html"])
+        path = "/ui/story/" + record["id"]
+        self.assertIn("data-news-chat", self.client.get(path).text)
+        with patch("sankalan.app.now",return_value=at("2026-11-30")):
+            self.assertEqual(self.client.get(path).status_code, 404)
+            self.assertEqual(self.client.get("/api/market").json()["articles"], [])
+
+    def test_nse_publication_uses_dissemination_clock(self):
+        j = job(label="NSE",domain="www.nseindia.in",kind="nse")
+        row = {"attchmntFile":"https://nsearchives.nseindia.com/company.pdf","symbol":"RELIANCE",
+               "desc":"Earnings release","an_dt":"27-Nov-2026 10:29:05"}
+        self.assertEqual(list(nse_items(json.dumps([row]), j)), [])
+        row["exchdisstime"] = "27-Nov-2026 10:30:00"
+        record, = nse_items(json.dumps([row]), j)
+        self.assertEqual(record.raw_time, row["exchdisstime"])
+
 if __name__=="__main__":unittest.main()
 
