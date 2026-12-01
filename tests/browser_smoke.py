@@ -10,7 +10,7 @@ from pathlib import Path
 from unittest.mock import patch
 
 import uvicorn
-from playwright.sync_api import sync_playwright
+from playwright.sync_api import expect, sync_playwright
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from test_app import FRI, item, job
@@ -42,10 +42,10 @@ def check_layout(browser, address, width):
     if width <= 760:
         page.locator("#filter-panel > summary").click()
     page.locator("#index").select_option("NIFTY 50")
-    page.wait_for_function("document.querySelectorAll('#stories article').length === 1")
+    expect(page.locator("#stories article")).to_have_count(1)
     assert card.is_visible()
     page.get_by_role("button", name="Clear filters").click()
-    page.wait_for_function("document.querySelectorAll('#stories article').length === 2")
+    expect(page.locator("#stories article")).to_have_count(2)
     menu = page.get_by_role("button", name="Menu", exact=True)
     if menu.is_visible():
         menu.click()

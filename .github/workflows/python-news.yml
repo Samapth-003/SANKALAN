@@ -38,3 +38,12 @@ jobs:
         run: |
           python -m pip install playwright
           python tests/browser_smoke.py
+      - name: Probe official feeds over the network
+        if: github.event_name != 'pull_request'
+        id: publishers
+        timeout-minutes: 5
+        continue-on-error: true
+        run: python tests/live_publishers.py
+      - name: Confirm current primary stories were stored
+        if: steps.publishers.outputs.stories != '' && steps.publishers.outputs.stories != '0'
+        run: echo "The worker stored eligible primary-source news during the live probe."

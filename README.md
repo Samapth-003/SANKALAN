@@ -71,3 +71,5 @@ The worker stops fetching on weekends, physically purges expired article rows ev
 | `sankalan/db.py`, `render.yaml` | Shared database schema, indexes and Render configuration |
 
 Run `python -m pip install -r requirements-dev.txt`, then `python -m unittest discover -s tests -v`. Tests use isolated SQLite storage. To repeat with PostgreSQL, install `requirements-render.txt` and set `TEST_POSTGRES_URL` to a disposable test database. The suite creates and removes its own schema. Run `python -m sankalan.worker --once` to check one bounded collection batch. Publisher outages are tracked per target; the application never seeds the news feed with test stories.
+
+Run `python tests/live_publishers.py` for a bounded network check against the configured official RSS feeds. The probe creates a temporary database, reports how many feeds responded and how many eligible stories were stored, then removes that database. It obeys the weekday schedule. In GitHub Actions the live probe is informational, because publisher availability varies independently of the code.
