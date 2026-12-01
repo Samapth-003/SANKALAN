@@ -194,10 +194,11 @@ def article_page(tree, url):
         if raw and title: break
     raw = raw or first('//meta[@property="article:published_time" or @itemprop="datePublished" or @name="datePublished"]/@content') or first('//*[@itemprop="datePublished"]/@datetime | //article//time[@pubdate]/@datetime')
     # PIB labels local release time in the article masthead.
-    if not raw and on_domain(host(url),"pib.gov.in"):
+    if on_domain(host(url),"pib.gov.in"):
         match=re.search(r"Posted\s+On\s*:\s*(\d{1,2}\s+[A-Z]+\s+\d{4}\s+\d{1,2}:\d{2}\s*[AP]M)",tidy(tree.text_content()),re.I)
-        raw = match[1] if match else ""
-        title = title or tidy(" ".join(tree.xpath('//*[contains(@class,"ReleaseTitle") or contains(@class,"release-title")]//text()')))
+        raw = raw or (match[1] if match else "")
+        title = (title or first('//meta[@property="og:title"]/@content') or
+                 tidy(" ".join(tree.xpath('//*[contains(@class,"ReleaseTitle") or contains(@class,"release-title") or @id="ContentPlaceHolder1_Titleh2"]//text()'))))
     title = title or tidy(" ".join(tree.xpath("//h1//text()"))) or first('//meta[@property="og:title"]/@content')
     paragraphs=tree.xpath('//article//p | //*[@itemprop="articleBody"]//p | //main//p | //*[contains(@class,"ReleaseText") or contains(@class,"release-text") or contains(@class,"PressReleasePage") or @id="contentdiv"]//p')
     body=plain(body) if body else tidy(" ".join(tidy(p.text_content()) for p in paragraphs[:18]))
@@ -224,17 +225,21 @@ def discover(data, base, job, get_page):
             data,final=get_page(url)
             return list(xml_items(data,final,job)),0
         except (OSError,ValueError,etree.Error,Unavailable): continue
-    candidates=[]
+    candidates={}
     for a in tree.xpath("//a[@href]"):
         u=canonical(urljoin(base,a.get("href")))
         label=tidy(a.text_content())
         if (u and u!=base and allowed(u,job) and len(label)>=22 and
             (re.search(r"news|press|releas|/media/|article|/20\d\d/|prid=|PR\\.aspx|/circular|notification",u,re.I)
              or a.xpath('ancestor::article')) and not u.lower().endswith((".pdf",".zip",".csv")) and u not in candidates):
-            candidates.append(u)
+            candidates[u] = label
+    # A multi-ministry listing often leads with ceremonial events. Spend the
+    # bounded article-read budget on market headlines before checking the rest.
+    from .news import MARKET
+    ordered = sorted(candidates, key=lambda u: not MARKET.search(candidates[u]))
     items=[]
     errors=0
-    for u in candidates[:6]:
+    for u in ordered[:6]:
         try:
             body,final=get_page(u)
             item=article_page(parse_html(body),final)

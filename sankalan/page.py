@@ -105,7 +105,7 @@ def source_link(url, label):
     return f'<a href="{escape(url, quote=True)}" target="_blank" rel="noopener noreferrer">{escape(label)}</a>'
 
 def card(item):
-    star = f'<span title="{escape(item["reason"])}" aria-label="Priority">★</span> ' if item["priority"] else ""
+    star = f'<span title="{escape(item["reason"])}" aria-label="Priority" style="color:#f0cb76">★</span> ' if item["priority"] else ""
     clock = item["publishedAt"][11:19] if item["publicationPrecision"]=="second" else item["publishedAt"][11:16]
     impact = f'<p><strong>Possible Indian-market impact</strong> · {escape(item["impact"])}</p>' if item["impact"] else ""
     return (f'<article class="story-card"><div class="story-meta"><span>{escape(item["source"])}</span>'

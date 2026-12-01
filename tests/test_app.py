@@ -216,6 +216,12 @@ class Integration(unittest.TestCase):
         self.assertEqual(entries[0].title,"Terms & conditions")
         self.assertEqual(entries[0].body,"Profits rose & dividends increased.")
 
+    def test_pib_uses_release_headline_within_the_publisher_page(self):
+        html = b'<html><head><meta property="og:title" content="India releases GDP estimates"></head><body><h1>Press Information Bureau</h1><main><p>Real GDP grew during the September quarter.</p></main><div>Posted On: 01 DEC 2026 2:07PM by PIB Delhi</div></body></html>'
+        parsed = article_page(parse_html(html), "https://www.pib.gov.in/PressReleseDetailm.aspx?PRID=1")
+        self.assertEqual(parsed.title, "India releases GDP estimates")
+        self.assertEqual(parsed.raw_time, "01 DEC 2026 2:07PM")
+
     def test_original_page_and_snapshot_contracts(self):
         import hashlib
         r = self.client.get("/Sankalan.html")
