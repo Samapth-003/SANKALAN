@@ -4,19 +4,19 @@ The Python backend serves the uploaded HTML byte for byte at `/Sankalan.html`. O
 
 The home board, charts and heatmaps retain their dated snapshot values. Live collection in this version covers news and filings. Choose **India → Government bodies**, **Foreign → All foreign news**, or **NIFTY → NIFTY news** for stored releases. The date defaults to the most recent eligible publication in that section. **Summarize / ask** opens the existing article dialog with a source-linked summary. The host refreshes open news panels every 30 seconds. The workbook registry and company names stay out of news cards unless a release mentions them.
 
-## Run on Windows in VS Code
+## Run on Windows in Visual Studio or VS Code
 
-Extract the ZIP and open the folder containing `start.py`. In the VS Code terminal run the following commands. They also work when PowerShell script activation is disabled.
+1. Install Python 3.13 or 3.12. Extract the ZIP, then choose **File → Open → Folder** and select the folder containing `run.cmd` and `start.py`.
+2. Open a PowerShell terminal in that folder and run the command below. The launcher creates a project-local Python environment and installs the dependencies. The first installation needs internet access.
+3. When Uvicorn prints its address, open [NIFTY news](http://127.0.0.1:8000/#nifty/news). Leave the terminal running for collection. New installations start with an empty news database. The **Collection status** link shows when the worker last checked its publishers. Press **Ctrl+C** to stop.
 
 ```powershell
-py -m venv .venv
-.\.venv\Scripts\python.exe -m pip install -r requirements.txt
-.\.venv\Scripts\python.exe start.py
+.\run.cmd
 ```
 
-On macOS or Linux use `python3 -m venv .venv`, then `.venv/bin/python -m pip install -r requirements.txt` and `.venv/bin/python start.py`. Use Python 3.12 or 3.13. Open [the local app](http://127.0.0.1:8000). Ctrl+C stops both processes. Locally, stories and the source catalogue persist in `sankalan.sqlite3`. With a Render PostgreSQL connection string in `DATABASE_URL`, install `requirements-render.txt` and both processes use PostgreSQL.
+If port 8000 is occupied, use `.\run.cmd --port 8001` and open [SANKALAN on port 8001](http://127.0.0.1:8001/#nifty/news). For phone access on your own Wi-Fi, use `.\run.cmd --lan` and open `http://<laptop-LAN-IP>:8000/#nifty/news` on the phone. Windows may ask to allow access on private networks.
 
-For phone testing on the same trusted Wi-Fi, start with `py start.py --lan` using the same Python environment. On the phone open `http://<laptop-LAN-IP>:8000/#nifty/news`. Normal startup listens only on the laptop. Use the authenticated HTTPS deployment for remote use.
+The same project can be run directly from Python. On Windows, after setup, use `.\.venv\Scripts\python.exe start.py`. On macOS or Linux use `python3 -m venv .venv`, then `.venv/bin/python -m pip install -r requirements.txt` and `.venv/bin/python start.py`. Locally the database is `sankalan.sqlite3`. For PostgreSQL install `requirements-render.txt` and set `DATABASE_URL`.
 
 ## Deploy this branch on Render
 
@@ -77,5 +77,7 @@ The worker stops fetching on weekends, physically purges expired article rows ev
 | `sankalan/db.py`, `render.yaml` | Shared database schema, indexes and Render configuration |
 
 Run `python -m pip install -r requirements-dev.txt`, then `python -m unittest discover -s tests -v`. Tests use isolated SQLite storage. To repeat with PostgreSQL, install `requirements-render.txt` and set `TEST_POSTGRES_URL` to a disposable test database. The suite creates and removes its own schema. Run `python -m sankalan.worker --once` to check one bounded collection batch. Publisher outages are tracked per target; the application never seeds the news feed with test stories.
+
+Run `python tests/launcher_smoke.py` to check the local web server and collector with a temporary SQLite database. On Windows this exercises `run.cmd` from a real Command Prompt process.
 
 Run `python tests/live_publishers.py` for a bounded network check against the configured official RSS feeds and NSE announcement API. The probe creates a temporary database, reports how many feeds responded and how many eligible stories were stored, then removes that database. It obeys the weekday schedule. In GitHub Actions the live probe is informational, because publisher availability varies independently of the code.

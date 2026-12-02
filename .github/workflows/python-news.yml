@@ -3,7 +3,7 @@ on:
   push:
     branches: [sankalan-2-python-news]
   pull_request:
-    paths: ["sankalan/**", "tests/**", "web/**", "data/workbooks/**", "requirements*.txt", ".github/workflows/python-news.yml"]
+    paths: ["sankalan/**", "tests/**", "web/**", "data/workbooks/**", "requirements*.txt", "start.py", "run.cmd", ".gitattributes", ".github/workflows/python-news.yml"]
   workflow_dispatch:
 permissions:
   contents: read
@@ -47,3 +47,21 @@ jobs:
       - name: Confirm current primary stories were stored
         if: steps.publishers.outputs.stories != '' && steps.publishers.outputs.stories != '0'
         run: echo "The worker stored eligible primary-source news during the live probe."
+  windows-launcher:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.13'
+      - name: Prepare the project using the Windows launcher
+        shell: cmd
+        run: call run.cmd --help
+      - name: Check Python 3.13 and the Windows launch command
+        shell: pwsh
+        run: |
+          .\.venv\Scripts\python.exe -m pip install -r requirements-dev.txt
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          .\.venv\Scripts\python.exe -m unittest discover -s tests -v
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          .\.venv\Scripts\python.exe tests/launcher_smoke.py
