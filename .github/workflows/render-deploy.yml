@@ -1,0 +1,35 @@
+name: Request an approved Render deploy
+on:
+  workflow_dispatch:
+    inputs:
+      approval:
+        description: Type DEPLOY to approve deploying this exact Git commit to both Render services.
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+concurrency:
+  group: sankalan-render-production
+  cancel-in-progress: false
+
+jobs:
+  verify:
+    if: ${{ inputs.approval == 'DEPLOY' && github.event.repository.private }}
+    uses: ./.github/workflows/python-news.yml
+  request:
+    needs: verify
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    environment: render-production
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Request deploy for the exact verified commit
+        env:
+          RENDER_WEB_DEPLOY_HOOK: ${{ secrets.RENDER_WEB_DEPLOY_HOOK }}
+          RENDER_WORKER_DEPLOY_HOOK: ${{ secrets.RENDER_WORKER_DEPLOY_HOOK }}
+        run: python deploy/request_render.py

@@ -9,6 +9,11 @@ from .common import canonical, digest, host, on_domain
 from .db import ROOT, session
 
 DATA = ROOT / "data"
+NIFTY_CAP_SHEETS = {
+    "NIFTY Next 50": "NIFTY Next 50", "Large Cap - Next 50": "NIFTY Next 50",
+    "Midcap 150": "NIFTY Midcap 150", "Mid Cap - 150": "NIFTY Midcap 150",
+    "Smallcap 250": "NIFTY Smallcap 250", "Small Cap - 250": "NIFTY Smallcap 250",
+}
 # Each adapter is enabled by a matching workbook publisher. Many exchange links share a national feed.
 ADAPTERS = [
     ("sec.gov", "SEC EDGAR", "https://www.sec.gov/files/company_tickers.json", "edgar", "Global", "primary", 3600),
@@ -86,6 +91,8 @@ def extract(folder):
                     if symbol:
                         firm["symbol"] = symbol
                     if s.title == "NIFTY 50": firm["indices"].add("NIFTY 50")
+                    cap_index = NIFTY_CAP_SHEETS.get(s.title)
+                    if cap_index: firm["indices"].add(cap_index)
                     if s.title == "SENSEX 30": firm["indices"].add("SENSEX")
                     if fields.get("NIFTY Bank member","").lower()=="yes": firm["indices"].add("Bank Nifty")
                     if fields.get("Research list","").lower()=="priority": firm["priority"]=1
@@ -140,7 +147,7 @@ def sync(force=False):
     files = sorted(folder.glob("*.xlsx"))
     if not files:
         raise RuntimeError(f"No Excel workbooks in {folder}")
-    fingerprint = digest("v8|"+"|".join(f.name+":"+hashlib.sha256(f.read_bytes()).hexdigest() for f in files))
+    fingerprint = digest("v9|"+"|".join(f.name+":"+hashlib.sha256(f.read_bytes()).hexdigest() for f in files))
     with session() as db:
         if not force and db.get("catalog")==fingerprint: return
     origins,modes,firms,jobs=extract(folder)

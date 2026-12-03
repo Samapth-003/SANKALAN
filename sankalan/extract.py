@@ -14,6 +14,7 @@ from urllib.robotparser import RobotFileParser
 from lxml import etree, html
 from pypdf import PdfReader
 from .common import canonical, host, on_domain, stamp, eligible
+from .filings import parse_pdf
 
 UA = "SankalanResearch/1.0"
 MAX_BYTES = 4_000_000
@@ -28,6 +29,7 @@ class Item:
     url: str
     raw_time: str
     symbol: str = ""
+    results: dict | None = None
 
 def allowed(url, job):
     url = canonical(url)
@@ -305,7 +307,17 @@ def collect(job,moment):
     for item in items:
         ts=stamp(item.raw_time,zone_for(job))
         if ts and not eligible(ts,moment): continue
-        if budget and job["role"]=="primary" and job["kind"]!="discover" and (not ts or len(item.body)<140):
+        # A long feed caption is not a source for structured financial figures.
+        # Prioritize known Reliance filings within the existing request budget.
+        financial_pdf = (
+            urlsplit(item.url).path.lower().endswith(".pdf")
+            and (item.symbol or job.get("issuer") or "").upper() in ("", "RELIANCE")
+            and re.search(r"\b(?:reliance industries|reliance industries limited|financial results|integrated filing)\b",
+                          item.title + " " + item.body[:500], re.I)
+            and ((item.symbol or job.get("issuer") or "").upper() == "RELIANCE"
+                 or re.search(r"\bReliance Industries\b",item.title + " " + item.body[:500],re.I))
+        )
+        if budget and job["role"]=="primary" and job["kind"]!="discover" and (not ts or len(item.body)<140 or financial_pdf):
             budget-=1
             try:
                 detail,final=get_page(item.url)
@@ -313,6 +325,8 @@ def collect(job,moment):
                     reader=PdfReader(io.BytesIO(detail))
                     excerpt=tidy(" ".join(p.extract_text() or "" for p in reader.pages[:2]))
                     item.body=tidy(item.body+" "+excerpt)[:6500]
+                    if financial_pdf and allowed(final,job):
+                        item.results=parse_pdf(detail,final)
                 elif not detail.startswith(b"%PDF"):
                     full=article_page(parse_html(detail),final)
                     item.body=full.body or item.body

@@ -11,7 +11,7 @@ from fastapi.testclient import TestClient
 from sankalan import app as web
 from sankalan import assistant, catalog
 from sankalan.common import IST, eligible, stamp
-from sankalan.db import initialize, session
+from sankalan.db import SCHEMA, initialize, session
 from sankalan.extract import Item, article_page, collect, parse_html, xml_items, nse_items, discover
 from sankalan.news import Classifier, ingest, purge
 from sankalan.worker import claim, finish
@@ -48,6 +48,10 @@ class Integration(unittest.TestCase):
         cls.addClassCleanup(cls.env.stop)
         initialize();catalog.sync()
         with session() as db: cls.classifier=Classifier(db)
+        original_metrics = web.latest_market
+        metrics = patch("sankalan.app.latest_market", side_effect=lambda moment: original_metrics(moment, refresh=False))
+        metrics.start()
+        cls.addClassCleanup(metrics.stop)
         cls.client=TestClient(web.app)
         cls.client.__enter__()
     @classmethod
@@ -113,6 +117,12 @@ class Integration(unittest.TestCase):
         self.assertEqual(len(self.news(day="2026-11-27",window="overnight")),2)
         self.assertEqual(len(self.news(day="2026-11-27",window="day")),2)
         self.assertEqual(len(self.news(day="2026-11-28",window="overnight")),1)
+        friday = self.client.get("/ui/feed?section=nifty&day=2026-11-27").json()["html"]
+        self.assertEqual(friday.count('class="story-card"'), 4)
+        self.assertIn("Market hours", friday)
+        self.assertIn("Overnight", friday)
+        self.assertEqual(self.client.get("/ui/feed?section=nifty&day=2026-11-27&period=overnight").json()["html"].count('class="story-card"'), 2)
+        self.assertEqual(self.client.get("/ui/feed?section=nifty&day=2026-11-28&period=overnight").json()["html"].count('class="story-card"'), 1)
         self.assertEqual(stamp("Fri, 27 Nov 2026 05:00:00 GMT"),stamp("27-Nov-2026 10:30:00","Asia/Kolkata"))
         self.assertIsNone(stamp("2026-11-27T10:30:00"))
     def test_weekend_retention_and_restart(self):
@@ -158,6 +168,15 @@ class Integration(unittest.TestCase):
             self.assertIn(r["parts"][0]["text"],item().body)
         with patch("sankalan.assistant.select_with_model",side_effect=ValueError()):
             self.assertIn("unavailable",self.client.post(path,json={"question":"Summarize"}).json()["mode"])
+    def test_assistant_rejects_untrusted_and_malformed_origins(self):
+        self.add()
+        endpoint = "/api/news/" + self.news()[0]["id"] + "/ask"
+        for origin in ("https://other.example", "http://[", "null"):
+            response = self.client.post(endpoint, json={"question":"Summarize"}, headers={"Origin":origin})
+            self.assertEqual(response.status_code,403)
+        response = self.client.post(endpoint, json={"question":"Summarize"}, headers={"Origin":"http://testserver"})
+        self.assertEqual(response.status_code,200)
+
     def test_private_mode_and_health(self):
         with patch.dict(os.environ,{"APP_EMAIL":"reader@example.org","APP_PASSWORD":"test-credential"}):
             self.assertEqual(self.client.get("/").status_code,401)
@@ -222,6 +241,14 @@ class Integration(unittest.TestCase):
         self.assertEqual(parsed.title, "India releases GDP estimates")
         self.assertEqual(parsed.raw_time, "01 DEC 2026 2:07PM")
 
+    def test_official_quotes_are_separate_from_saved_history(self):
+        observed = {"brent":{"value":63.1,"unit":"USD/barrel","observationDate":"2026-11-25",
+                             "sourceUrl":"https://www.eia.gov/dnav/pet/hist/rbrted.htm","status":"latest"}}
+        with patch("sankalan.app.latest_market", return_value=observed):
+            self.assertEqual(self.client.get("/api/quotes").json(), {"observed":observed})
+            self.assertEqual(self.client.get("/api/market").json()["observed"], observed)
+            self.assertTrue(self.client.get("/api/history").json()["saved"])
+
     def test_original_page_and_snapshot_contracts(self):
         import hashlib
         r = self.client.get("/Sankalan.html")
@@ -231,10 +258,54 @@ class Integration(unittest.TestCase):
         self.assertIn("treasury", self.client.get("/api/history").json())
         self.assertTrue(self.client.get("/api/heatmap/nifty50").json()["companies"])
 
+    def test_nifty_company_scopes_are_distinct_and_results_only(self):
+        cases = (
+            ("RELIANCE", "Reliance Industries", "/nifty"),
+            ("ADANIPOWER", "Adani Power", "/next"),
+            ("INDHOTEL", "Indian Hotels Company", "/mid"),
+            ("CYIENT", "Cyient Limited", "/small"),
+        )
+        for symbol, name, path in cases:
+            article = item(title=f"{name} reports quarterly financial results",
+                           body=f"{name} published signed statements with revenue and operating profit for the quarter.", page=path)
+            article.symbol = symbol
+            self.assertEqual(self.add(it=article), "stored")
+        # A government release mentioning a constituent is not an issuer result.
+        government = item(title="Reliance Industries named in a ministry production update",
+                          body="Reliance Industries is named in the ministry's latest industrial production report.",
+                          domain="ministry.gov.in", page="/policy")
+        self.assertEqual(self.add(job(label="Ministry", domain="ministry.gov.in"),government), "stored")
+        for scope, expected in {
+            "nifty50":["Reliance Industries"],
+            "large":["Reliance Industries","Adani Power"],
+            "mid":["Indian Hotels Company"],
+            "small":["Cyient Limited"],
+        }.items():
+            response = self.client.get("/ui/feed", params={"section":"nifty","scope":scope,"day":"2026-11-27"})
+            self.assertEqual(response.status_code,200)
+            pane = response.json()
+            self.assertEqual(sorted(row["title"] for row in pane["results"]),
+                             sorted(f"{name} reports quarterly financial results" for name in expected))
+            self.assertIn("Read source",pane["html"])
+            self.assertNotIn("Collection status",pane["html"])
+            self.assertNotIn("ministry production",pane["html"])
+            self.assertNotIn("</div><span>0</span></div>",pane["html"])
+        empty = self.client.get("/ui/feed?section=nifty&scope=small&day=2026-11-26").json()
+        self.assertIsNone(empty["results"])
+        self.assertIn("No results found",empty["html"])
+        self.assertNotIn('class="story-card"',empty["html"])
+
+    def test_article_detail_does_not_invent_timestamp_seconds(self):
+        self.add(it=item(when="2026-11-27T10:31+05:30"))
+        api_news, = self.news()
+        details = self.client.get("/ui/story/" + api_news["id"]).text
+        self.assertIn("2026-11-27 10:31</dd>", details)
+        self.assertNotIn("2026-11-27 10:31:00</dd>", details)
+
     def test_original_news_panels_and_company_dialog(self):
         self.add()
         record, = self.client.get("/api/market").json()["articles"]
-        self.assertEqual(record["session"], "present")
+        self.assertEqual(record["session"], "day")
         self.assertTrue(record["priority"])
         pane = self.client.get("/ui/feed", params={"section":"nifty"}).json()
         self.assertEqual(pane["day"], "2026-11-27")
@@ -248,6 +319,30 @@ class Integration(unittest.TestCase):
             self.assertEqual(self.client.get(path).status_code, 404)
             self.assertEqual(self.client.get("/api/market").json()["articles"], [])
 
+    def test_structured_results_from_primary_member_survive_repeat_poll(self):
+        title = "Reliance Industries publishes consolidated financial results"
+        original = item(title=title)
+        self.add(it=original)
+        followup = item(title=title, page="/filing.pdf", when="2026-11-27T10:30:01+05:30")
+        results = {"period_end":"2026-09-30","scope":"consolidated","currency":"INR",
+                   "source_url":followup.url,"metrics":{
+                       "revenue_from_operations":{"value":"332861","unit":"crore",
+                                                  "source_url":followup.url+"#page=23","page":23}}}
+        followup.results = results
+        self.add(it=followup)
+        followup.results = None
+        self.add(it=followup)
+        (record,) = self.news()
+        self.assertEqual(record["url"],original.url)
+        self.assertEqual(record["financial_results"],results)
+        self.assertNotIn("impact_hypothesis",record["financial_results"])
+        snapshot, = self.client.get("/api/market").json()["articles"]
+        self.assertEqual(snapshot["financial_results"],results)
+        details = self.client.get("/ui/story/"+record["id"]).text
+        self.assertIn("Quarter ended 2026-09-30", details)
+        self.assertIn("332861 INR crore", details)
+        self.assertIn(followup.url+"#page=23", details)
+
     def test_nse_publication_uses_dissemination_clock(self):
         j = job(label="NSE",domain="www.nseindia.in",kind="nse")
         row = {"attchmntFile":"https://nsearchives.nseindia.com/company.pdf","symbol":"RELIANCE",
@@ -259,3 +354,24 @@ class Integration(unittest.TestCase):
 
 if __name__=="__main__":unittest.main()
 
+
+
+class SchemaMigration(unittest.TestCase):
+    def test_legacy_sqlite_database_upgrades_without_data_loss(self):
+        import sqlite3
+        from contextlib import closing
+        with tempfile.TemporaryDirectory() as folder:
+            db_path = str(Path(folder) / "legacy.sqlite3")
+            with closing(sqlite3.connect(db_path)) as conn, conn:
+                conn.executescript(SCHEMA.replace(",\n financial_results TEXT", ""))
+                conn.execute("INSERT INTO settings VALUES ('legacy', 'preserved')")
+                conn.execute("INSERT INTO articles VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
+                             ("id","cluster","https://issuer.example/","Source","Title","Evidence",
+                              1,"Original time",1,"primary","India","", "[]","[]",0,"","","",""))
+            with patch.dict(os.environ, {"SQLITE_PATH":db_path,"DATABASE_URL":"","RENDER":""}):
+                initialize()
+                initialize()
+                with session() as db:
+                    self.assertEqual(db.get("legacy"),"preserved")
+                    row, = db.rows("SELECT id,financial_results FROM articles")
+                    self.assertEqual(row,{"id":"id","financial_results":None})

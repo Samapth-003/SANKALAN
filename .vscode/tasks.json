@@ -1,0 +1,17 @@
+{
+  "version": "2.0.0",
+  "tasks": [
+    {
+      "label": "SANKALAN: run local web and collector",
+      "type": "shell",
+      "command": ".venv/bin/python",
+      "args": ["start.py"],
+      "windows": {
+        "command": "cmd.exe",
+        "args": ["/d", "/c", "run.cmd"]
+      },
+      "options": {"cwd": "${workspaceFolder}"},
+      "problemMatcher": []
+    }
+  ]
+}

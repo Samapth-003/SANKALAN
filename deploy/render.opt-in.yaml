@@ -1,8 +1,10 @@
+# Opt-in only. Initial Blueprint creation can incur charges and deploy services.
+# Select this path deliberately when creating a Blueprint; do not enable auto-sync.
 services:
   - type: web
     name: sankalan-news
     runtime: python
-    branch: sankalan-2-python-news
+    autoDeployTrigger: 'off'
     region: singapore
     plan: 0.5c-512mb
     buildCommand: python -m pip install -r requirements-render.txt
@@ -20,7 +22,7 @@ services:
   - type: worker
     name: sankalan-collector
     runtime: python
-    branch: sankalan-2-python-news
+    autoDeployTrigger: 'off'
     region: singapore
     plan: 0.5c-512mb
     buildCommand: python -m pip install -r requirements-render.txt

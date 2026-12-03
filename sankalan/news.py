@@ -147,7 +147,7 @@ def ingest(db, classifier, job, item, moment):
     syms,indices,impact,score,reason,rank_url=info
     sig=signature(item.title,item.body)
     anchor=",".join(syms) or next((k for k in ("repo","inflation","brent","tariff","fomc","liquidity","gdp","crude","monetary","sebi") if k in sig),"general")
-    old=db.run("SELECT cluster,signature,role FROM articles WHERE id=?",(uid,)).fetchone()
+    old=db.run("SELECT cluster,signature,role,financial_results FROM articles WHERE id=?",(uid,)).fetchone()
     if old and old["role"]=="primary" and job["role"]!="primary":return "already stored"
     cluster=uid
     if old and old["signature"]==sig:
@@ -161,9 +161,14 @@ def ingest(db, classifier, job, item, moment):
             if similar(sig,r["signature"]):
                 cluster=r["cluster"]
                 break
+    financial_results = (
+        json.dumps(item.results, ensure_ascii=False, allow_nan=False)
+        if job["role"] == "primary" and getattr(item, "results", None) else
+        old["financial_results"] if old and old["signature"] == sig else None
+    )
     fields=(uid,cluster,url,job["label"],item.title[:500],item.body[:6500],published,item.raw_time,
-            int(moment.timestamp()),job["role"],job["region"],impact,json.dumps(syms),json.dumps(indices),score,reason,rank_url,sig,anchor)
-    cols="id cluster url publisher title evidence published raw_time first_seen role region impact symbols indices score reason rank_url signature anchor".split()
+            int(moment.timestamp()),job["role"],job["region"],impact,json.dumps(syms),json.dumps(indices),score,reason,rank_url,sig,anchor,financial_results)
+    cols="id cluster url publisher title evidence published raw_time first_seen role region impact symbols indices score reason rank_url signature anchor financial_results".split()
     mutable=[c for c in cols if c not in {"id","first_seen"}]
     db.run(f"INSERT INTO articles ({','.join(cols)}) VALUES ({','.join('?' for _ in cols)}) ON CONFLICT(id) DO UPDATE SET "+
            ",".join(f"{c}=excluded.{c}" for c in mutable),fields)
@@ -176,6 +181,11 @@ def earliest_primary(db,moment,cluster):
     return db.rows("""SELECT * FROM articles WHERE cluster=? AND published BETWEEN ? AND ? AND role='primary'
                      ORDER BY published ASC,id""",(cluster,floor_date(moment),int(moment.timestamp())))
 
+def result_data(row):
+    value = row.get("financial_results")
+    return json.loads(value) if value else None
+
+
 def story(row):
     dt=datetime.fromtimestamp(row["published"],IST)
     window="day" if (9,0,0)<=(dt.hour,dt.minute,dt.second)<=(16,0,0) else "overnight"
@@ -184,5 +194,6 @@ def story(row):
     return dict(id=row["cluster"],title=row["title"],summary=brief[:420],url=row["url"],
                 publisher=row["publisher"],published_at=dt.isoformat(),publisher_time=row["raw_time"],region=row["region"],
                 window=window,impact=row["impact"],symbols=json.loads(row["symbols"]),
-                indices=json.loads(row["indices"]),priority=row["score"]>=600,reason=row["reason"],rank_url=row["rank_url"])
+                indices=json.loads(row["indices"]),priority=row["score"]>=600,reason=row["reason"],rank_url=row["rank_url"],
+                financial_results=result_data(row))
 

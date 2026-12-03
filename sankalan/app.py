@@ -15,7 +15,8 @@ from . import catalog, page
 from .assistant import answer
 from .common import IST, floor_date, now
 from .db import ROOT, initialize, session
-from .news import earliest_primary, story
+from .metrics import latest_market
+from .news import earliest_primary, result_data, story
 
 @asynccontextmanager
 async def startup(app):
@@ -42,9 +43,20 @@ async def access(request:Request,call_next):
         expected=(os.environ["APP_EMAIL"]+":"+os.environ["APP_PASSWORD"]).encode()
         if not secrets.compare_digest(supplied,expected):
             return JSONResponse({"detail":"Sign in to SANKALAN"},401,headers={"WWW-Authenticate":'Basic realm="SANKALAN", charset="UTF-8"'})
-    origin=request.headers.get("origin")
-    if request.method=="POST" and origin and urlsplit(origin).netloc!=request.headers.get("host"):
-        return JSONResponse({"detail":"Invalid origin"},403)
+    origin = request.headers.get("origin")
+    if request.method == "POST" and origin:
+        try:
+            parsed = urlsplit(origin)
+            valid = (
+                parsed.scheme == ("https" if os.getenv("RENDER") else request.url.scheme)
+                and parsed.scheme in {"http", "https"}
+                and parsed.netloc.lower() == request.headers.get("host", "").lower()
+                and not (parsed.username or parsed.password or parsed.path or parsed.query or parsed.fragment)
+            )
+        except ValueError:
+            valid = False
+        if not valid:
+            return JSONResponse({"detail":"Invalid origin"}, 403)
     response=await call_next(request)
     policy = "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self'; frame-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'self'"
     if request.url.path == "/Sankalan.html":
@@ -68,7 +80,12 @@ def javascript():
 
 @app.get("/api/market")
 def market():
-    return page.snapshot(now())
+    moment = now()
+    return {**page.snapshot(moment), "observed": latest_market(moment)}
+
+@app.get("/api/quotes")
+def quotes():
+    return {"observed": latest_market(now())}
 
 @app.get("/api/history")
 def history():
@@ -80,9 +97,12 @@ def heatmap(index: Literal["nifty50", "nifty500", "sensex30"]):
 
 @app.get("/ui/feed")
 def panel(section: Literal["government","channels","rbi","foreign","world","us","nifty","banks","sensex"]="government",
-          day: date | None = None, period: Literal["","pre","present","post"]="", symbol: str=Query("",max_length=35)):
+          day: date | None = None, period: Literal["","day","overnight","pre","present","post"]="",
+          symbol: str=Query("",max_length=35), scope: Literal["nifty50","large","mid","small"] | None=None):
     moment = now()
-    return page.feed_fragment(page.snapshot(moment), section, day.isoformat() if day else "", period, moment, symbol)
+    nifty_scope = (scope or "nifty50") if section == "nifty" and not symbol else None
+    return page.feed_fragment(page.snapshot(moment, nifty_scope=nifty_scope), section,
+                              day.isoformat() if day else "", period, moment, symbol, nifty_scope=nifty_scope)
 
 @app.get("/ui/story/{cluster}", response_class=HTMLResponse)
 def detail(cluster: str):
@@ -140,7 +160,20 @@ def feed(region:Literal["all","India","Global"]="all",index:Literal["all","NIFTY
              SELECT * FROM ranked WHERE """+" AND ".join(where)+" ORDER BY score DESC,published DESC,id LIMIT ? OFFSET ?"
     with session() as db:
         rows=db.rows(query,(*args,limit+1,offset))
-    return {"items":[story(r) for r in rows[:limit]],"more":len(rows)>limit}
+        items = [story(r) for r in rows[:limit]]
+        missing = {item["id"]: item for item in items if not item["financial_results"]}
+        if missing:
+            placeholders = ",".join("?" for _ in missing)
+            for row in db.rows(
+                f"SELECT cluster,financial_results FROM articles WHERE cluster IN ({placeholders}) "
+                "AND role='primary' AND financial_results IS NOT NULL AND published BETWEEN ? AND ? "
+                "ORDER BY published,id",
+                (*missing, *args[:2]),
+            ):
+                item = missing.pop(row["cluster"], None)
+                if item is not None:
+                    item["financial_results"] = result_data(row)
+    return {"items":items,"more":len(rows)>limit}
 
 class Question(BaseModel):
     question:str=Field(min_length=1,max_length=400)

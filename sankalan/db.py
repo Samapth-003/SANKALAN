@@ -26,7 +26,8 @@ CREATE TABLE IF NOT EXISTS articles (
  title TEXT NOT NULL, evidence TEXT NOT NULL, published BIGINT NOT NULL, raw_time TEXT NOT NULL,
  first_seen BIGINT NOT NULL, role TEXT NOT NULL, region TEXT NOT NULL, impact TEXT NOT NULL,
  symbols TEXT NOT NULL, indices TEXT NOT NULL, score INTEGER NOT NULL, reason TEXT NOT NULL,
- rank_url TEXT NOT NULL, signature TEXT NOT NULL, anchor TEXT NOT NULL);
+ rank_url TEXT NOT NULL, signature TEXT NOT NULL, anchor TEXT NOT NULL,
+ financial_results TEXT);
 CREATE INDEX IF NOT EXISTS news_date ON articles (published);
 CREATE INDEX IF NOT EXISTS news_cluster ON articles (cluster,role,published);
 CREATE INDEX IF NOT EXISTS news_match ON articles (anchor,published);
@@ -96,3 +97,8 @@ def initialize():
             if command.strip():
                 db.run(command)
 
+        # Upgrade existing SQLite/PostgreSQL installations without deleting retained news.
+        if db.pg:
+            db.run("ALTER TABLE articles ADD COLUMN IF NOT EXISTS financial_results TEXT")
+        elif not any(row["name"] == "financial_results" for row in db.rows("PRAGMA table_info(articles)")):
+            db.run("ALTER TABLE articles ADD COLUMN financial_results TEXT")
