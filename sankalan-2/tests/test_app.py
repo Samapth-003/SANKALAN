@@ -162,8 +162,10 @@ class WholeApp(unittest.TestCase):
         folder = cls.enterClassContext(tempfile.TemporaryDirectory())
         cls.settings = clean_settings(sites.settings(sites.start(), SAMPLE_TOPICS))
         cls.app = App(Store(folder + "/t.db", cls.settings))
+        cls.addClassCleanup(cls.app.store.db.close)  # Windows cannot delete a file that is still open
         cls.app.refresh()
         cls.server = make_server(cls.app, port=0)
+        cls.addClassCleanup(cls.server.server_close)
         cls.addClassCleanup(cls.server.shutdown)
         threading.Thread(target=cls.server.serve_forever, daemon=True).start()
 
