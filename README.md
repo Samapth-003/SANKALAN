@@ -1,6 +1,6 @@
 # SANKALAN — Financial news intelligence (development prototype)
 
-Private GitHub repository for the SANKALAN news-only web application. The starting site preserves the Global News, Indian News, Sub Nifty/NSE, BSE/Sensex, Watchlist, Sector Heatmap, and Calendar/P&L pages.
+Public GitHub repository for the SANKALAN news-only web application. The starting site preserves the Global News, Indian News, Sub Nifty/NSE, BSE/Sensex, Watchlist, Sector Heatmap, and Calendar/P&L pages.
 
 ## Launch locally
 
