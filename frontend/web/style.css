@@ -266,7 +266,7 @@ input::placeholder { color: #8fa6bf; }
 .ledger form input:not([type="hidden"]) { display: block; width: 100%; }
 .ledger-items li { display: flex; justify-content: space-between; gap: 8px; padding: 8px 0; border-bottom: 1px solid var(--line); }
 .ledger-items li > div { min-width: 0; overflow-wrap: anywhere; }
-.ledger-items li > button { flex: none; }
+.ledger-items li > span { flex: none; display: flex; gap: 14px; }
 .ledger-items p { color: var(--muted); font-size: .88rem; }
 .text-button, #ledger-status { color: var(--link); font-size: .88rem; }
 

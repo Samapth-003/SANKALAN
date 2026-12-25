@@ -16,7 +16,7 @@ The three index views ship dated membership rosters and provide links to the ind
 
 ## Profit & Loss Calendar
 
-Add gains as positive INR amounts and losses as negative amounts. You can record multiple entries per day and edit each entry. The app uses integer paise for monthly totals. Entries stay in the same browser profile and can be exported as CSV.
+Add gains as positive INR amounts and losses as negative amounts. You can record multiple entries per day, and edit or delete each entry. The app uses integer paise for monthly totals. Entries stay in the same browser profile and can be exported as CSV.
 
 ## Market trends and heatmap
 

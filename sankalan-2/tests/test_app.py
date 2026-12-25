@@ -122,6 +122,14 @@ class Judge(unittest.TestCase):
         got = judged(news(1, "poor", "Rain tomorrow", choice="publish"), news(2, "good", "AI news", choice="hide"))
         self.assertEqual([got[1]["status"], got[2]["status"]], ["published", "hidden"])
 
+    def test_hiding_a_story_hides_its_copies(self):
+        got = judged(news(1, "good", "Acme AI model beats records in chess", choice="hide"),
+                     news(2, "other", "Acme AI model beats chess records"), news(3, "good", "AI rules agreed in capital"))
+        self.assertEqual([got[n]["status"] for n in (1, 2, 3)], ["hidden", "hidden", "published"])
+        got = judged(news(1, "good", "Acme AI model beats records in chess", choice="hide"),
+                     news(2, "other", "Acme AI model beats chess records", choice="publish"))
+        self.assertEqual(got[2]["status"], "published")
+
     def test_no_date_and_future_date(self):
         got = judged(news(1, "good", "AI one", published=None), news(2, "good", "AI two", hours=-100))
         self.assertEqual([got[1]["score"], got[2]["score"]], [70, 55])
@@ -154,8 +162,10 @@ class WholeApp(unittest.TestCase):
         folder = cls.enterClassContext(tempfile.TemporaryDirectory())
         cls.settings = clean_settings(sites.settings(sites.start(), SAMPLE_TOPICS))
         cls.app = App(Store(folder + "/t.db", cls.settings))
+        cls.addClassCleanup(cls.app.store.db.close)  # Windows cannot delete a file that is still open
         cls.app.refresh()
         cls.server = make_server(cls.app, port=0)
+        cls.addClassCleanup(cls.server.server_close)
         cls.addClassCleanup(cls.server.shutdown)
         threading.Thread(target=cls.server.serve_forever, daemon=True).start()
 
@@ -201,6 +211,11 @@ class WholeApp(unittest.TestCase):
         self.assertEqual(self.call("/api/refresh", {}, Origin="https://evil.com")[0], 403)
         self.assertEqual(self.call("/../run.py")[0], 404)
         self.assertEqual(self.call("/api/settings", {"team": "x"})[0], 400)
+
+    def test_malformed_requests_get_an_answer(self):
+        self.assertEqual(self.call("/api/refresh", {}, Origin="http://[")[0], 403)
+        for id in (10**30, -1, 0, True, 1.5, "1", None):
+            self.assertEqual(self.call("/api/choose", {"id": id, "choice": None})[0], 400, id)
 
     def test_unchanged_view_is_not_sent_twice(self):
         with urllib.request.urlopen(f"http://127.0.0.1:{self.server.server_port}/api/view") as reply:

@@ -34,15 +34,17 @@ def publish(out, settings, state, edit_url=""):
     """Collect the news, write the site and return the view that it shows."""
     with tempfile.TemporaryDirectory() as folder:
         store = Store(folder + "/news.db", settings)
-        if state:
-            store.load(state["items"])
-            store.set("last_refresh", state["last_refresh"])
-            store.forget_sources_except([s["id"] for s in settings["sources"]])
-        app = App(store)
-        app.refresh()
-        view = app.view()
-        state = {"items": store.items(), "last_refresh": view["last_refresh"]}
-        store.db.close()
+        try:
+            if state:
+                store.load(state["items"])
+                store.set("last_refresh", state["last_refresh"])
+                store.forget_sources_except([s["id"] for s in settings["sources"]])
+            app = App(store)
+            app.refresh()
+            view = app.view()
+            state = {"items": store.items(), "last_refresh": view["last_refresh"]}
+        finally:
+            store.db.close()  # Windows cannot delete a file that is still open
     if all(r["error"] for r in view["last_refresh"]["sources"].values()):
         raise RuntimeError("No website could be read, so the page was left as it is")
     out = Path(out)

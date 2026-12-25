@@ -4,7 +4,6 @@ import hashlib
 import hmac
 import json
 import logging
-import os
 import re
 import secrets
 import threading
@@ -249,7 +248,11 @@ def make_server(app, host="127.0.0.1", port=8000, allowed_hosts=()):
             if not self.host_ok():
                 return
             origin = self.headers.get("Origin")
-            if origin and urlsplit(origin).netloc.lower() != self.headers.get("Host", "").lower():
+            try:
+                same_site = not origin or urlsplit(origin).netloc.lower() == self.headers.get("Host", "").lower()
+            except ValueError:  # not an address at all
+                same_site = False
+            if not same_site:
                 return self.reply(403, {"error": "Request came from another website"})
             if self.headers.get_content_type() != "application/json":
                 return self.reply(415, {"error": "Send JSON"})
@@ -281,7 +284,7 @@ def make_server(app, host="127.0.0.1", port=8000, allowed_hosts=()):
                 self.reply(200, {"ok": True})
             elif path == "/api/choose":
                 if not isinstance(data, dict) or data.get("choice") not in ("publish", "hide", None) \
-                        or not isinstance(data.get("id"), int):
+                        or type(data.get("id")) is not int or not 0 < data["id"] < 2**63:
                     return self.reply(400, {"error": "Unknown choice"})
                 done = app.store.choose(data["id"], data.get("choice"))
                 self.reply(200 if done else 404, {"ok": done})
