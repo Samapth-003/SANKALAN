@@ -35,9 +35,12 @@ jobs:
           --edit-url "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/edit/main/sankalan-2/defaults.json"
       - uses: actions/upload-pages-artifact@v5
         with:
+          name: page-${{ github.run_attempt }} # so that a failed run can be started again
           path: site
       - id: deploy
         uses: actions/deploy-pages@v5
+        with:
+          artifact_name: page-${{ github.run_attempt }}
       - name: Keep the schedule on (GitHub pauses it after 60 quiet days)
         if: github.event_name == 'schedule'
         env:
