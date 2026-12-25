@@ -4,7 +4,7 @@ A private market reference, news collector and trading journal for Indian market
 
 ## Run locally
 
-Run `npm run dev` with Node.js 22 or higher, then open [http://localhost:4173](http://localhost:4173). Run `npm test` for time, feed parser, index and calendar checks. The app has no package dependencies. `npm run build` embeds the browser files in the Sites Worker entrypoint.
+Run `npm run dev` with Node.js 22 or higher, then open [http://localhost:4173](http://localhost:4173). Run `npm test` for time, feed parser, index and calendar checks. The server also accepts connections from your home network, so a phone can open `http://<computer address>:4173`. The app has no package dependencies. `npm run build` embeds the browser files in the Sites Worker entrypoint.
 
 ## Source data
 

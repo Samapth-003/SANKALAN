@@ -1,7 +1,7 @@
 import { bankSymbols, capGroups, catalogue, feeds, indexes, macroLinks, quotes, seedArticles } from "./market-data.mjs";
 import { drawTrends, trendsMarkup } from "./trends.mjs";
 import { heatmapMarkup, renderHeatTiles } from "./heat-view.mjs";
-import { combineArticles, dateIsValid, dayArticles, inIndia, ledgerSummary, paise, sessions } from "./model.mjs";
+import { combineArticles, dateIsValid, dayArticles, entryId, inIndia, ledgerSummary, paise, sessions } from "./model.mjs";
 
 const top = document.querySelector("#top");
 const main = document.querySelector("#main");
@@ -67,7 +67,7 @@ function loadLedger() {
   return rows.flatMap(row => {
     const amount = paise(row?.amount);
     return row && dateIsValid(row.date) && amount !== null
-      ? [{ id: String(row.id || crypto.randomUUID()), date: row.date, amount, note: String(row.note ?? "") }]
+      ? [{ id: String(row.id || entryId()), date: row.date, amount, note: String(row.note ?? "") }]
       : [];
   });
 }
@@ -712,7 +712,8 @@ main.addEventListener("change", event => {
   }
   if (event.target.id === "feed-date" && dateIsValid(event.target.value)) {
     day = event.target.value;
-    rerenderKeepingFocus("#feed-date");
+    // Replacing the input while a year is being typed would discard the remaining digits.
+    main.querySelector("#feed-results").innerHTML = feedResults();
   }
 });
 
@@ -740,7 +741,7 @@ main.addEventListener("submit", event => {
     status.textContent = "Enter a valid date and an amount with up to two decimal places.";
     return;
   }
-  const id = fields.get("id") || crypto.randomUUID();
+  const id = fields.get("id") || entryId();
   const next = [...loadLedger().filter(entry => entry.id !== id), { id, date, amount, note }];
   if (!persistLedger(next)) {
     status.textContent = "This browser could not save the entry.";

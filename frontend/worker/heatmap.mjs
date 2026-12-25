@@ -5,7 +5,8 @@ export const niftyMembersUrl = "https://www.niftyindices.com/IndexConstituent/in
 const nseArchive = "https://nsearchives.nseindia.com/content/cm/";
 
 export function csvFields(line) {
-  return [...line.matchAll(/(?:^|,)(?:"((?:""|[^"])*)"|([^,]*))/g)].map(([, quoted, raw]) =>
+  // The leading comma gives an empty first cell its own match.
+  return [...("," + line).matchAll(/,(?:"((?:""|[^"])*)"|([^,]*))/g)].map(([, quoted, raw]) =>
     (quoted === undefined ? raw : quoted.replaceAll('""', '"')).trim());
 }
 

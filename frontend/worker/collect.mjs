@@ -14,10 +14,39 @@ function safeLink(raw, base) {
   }
 }
 
-function symbolsFor(text) {
-  const normal = text.toLowerCase().replace(/[^a-z0-9&]+/g, " ");
-  return catalogue.filter(company => normal.includes(company.name.toLowerCase().replace(/[^a-z0-9&]+/g, " ")) ||
-    new RegExp("(?:^|\\s)" + company.symbol.replace(/[^a-z0-9&]+/gi, " ").toLowerCase() + "(?:\\s|$)").test(normal)).map(c => c.symbol);
+const wordText = text => " " + text.replace(/[^a-z0-9&]+/gi, " ").trim() + " ";
+// Exchanges appear in most market stories, so only the full company name identifies them.
+const exchangeSymbols = new Set(["BSE", "MCX"]);
+// These tickers are ordinary words or initials. They count only when written in capitals.
+const wordSymbols = new Set(["IDEA", "LT", "NH", "BEL", "GLAND", "ANTHEM"]);
+// These companies share a single common word with their ticker. "Titan" counts and "titan" does not.
+const properNames = new Map([["TITAN", "Titan"], ["TRENT", "Trent"], ["ETERNAL", "Eternal"], ["CUPID", "Cupid"]]);
+const companyNames = [
+  // The central bank's name contains "Bank of India", which is a listed company.
+  ["reserve bank of india", null], ["l&t", "LT"],
+  ...catalogue.filter(({ symbol, name }) => properNames.get(symbol) !== name)
+    .flatMap(({ symbol, name }) => [name, name.replace(/\s*\([^)]*\)/, "")].map(value => [wordText(value).toLowerCase().trim(), symbol]))
+].sort(([left], [right]) => right.length - left.length);
+
+export function symbolsFor(text) {
+  const original = wordText(text);
+  let remaining = original.toLowerCase();
+  const found = new Set();
+  // Longest names first. Each match is removed so "State Bank of India" is not also "Bank of India".
+  for (const [name, symbol] of companyNames) {
+    if (!remaining.includes(" " + name + " ")) continue;
+    remaining = remaining.replaceAll(" " + name + " ", " | ");
+    if (symbol) found.add(symbol);
+  }
+  for (const { symbol } of catalogue) {
+    if (exchangeSymbols.has(symbol)) continue;
+    const ticker = wordText(symbol);
+    const matches = wordSymbols.has(symbol) || properNames.has(symbol)
+      ? original.includes(ticker) || original.includes(wordText(properNames.get(symbol) ?? symbol))
+      : original.toLowerCase().includes(ticker.toLowerCase());
+    if (matches) found.add(symbol);
+  }
+  return catalogue.filter(company => found.has(company.symbol)).map(company => company.symbol);
 }
 
 function dated(raw, zone) {
@@ -39,7 +68,11 @@ function dated(raw, zone) {
   }
   // With a missing clock or timezone the source can support a date only.
   const day = date.match(/^\d{4}-\d{2}-\d{2}/)?.[0];
-  return { dateOnly: dateIsValid(day) ? day : Number.isFinite(time) ? new Date(time).toISOString().slice(0, 10) : undefined };
+  if (dateIsValid(day)) return { dateOnly: day };
+  // Date.parse reads a date without a zone in the server's own timezone. Pin it to UTC so the
+  // published day never moves, for example to the previous day on a computer set to IST.
+  const calendar = Date.parse(original.replace(/\s+(?:Z|GMT|UTC|IST|[ECMP][SD]T|[+-]\d{2}:?\d{2})$/i, "") + " UTC");
+  return { dateOnly: Number.isFinite(calendar) ? new Date(calendar).toISOString().slice(0, 10) : undefined };
 }
 
 function nseStamp(value) {
