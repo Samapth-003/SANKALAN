@@ -25,9 +25,12 @@ ALIASES={"RELIANCE":["Reliance Industries","RIL","Reliance Jio Infocomm","Jio Pl
          "ADANIPORTS":["Adani Ports"],"ADANIENSOL":["Adani Energy Solutions"],"ADANIENT":["Adani Enterprises"],
          "LT":["Larsen and Toubro","L&T"],"SBIN":["State Bank of India","SBI"],
          "TCS":["Tata Consultancy Services","TCS"],"M&M":["Mahindra and Mahindra"],
+         "SBILIFE":["SBI Life"],"SBICARD":["SBI Cards","SBI Card"],
          "AAPL":["Apple Inc","Apple","AAPL"],"NVDA":["Nvidia","NVDA"],"MSFT":["Microsoft","MSFT"],
          "AMZN":["Amazon.com","Amazon","AMZN"],"GOOGL":["Alphabet Inc","Alphabet","Google"],
          "AVGO":["Broadcom"],"META":["Meta Platforms"],"LLY":["Eli Lilly"],"TSLA":["Tesla"]}
+# These names contain a listed company's name but belong to somebody else.
+NOT_COMPANIES=["Reserve Bank of India"]
 US=set("AAPL NVDA MSFT AMZN GOOGL AVGO META LLY TSLA".split())
 
 def words(text):
@@ -49,10 +52,15 @@ class Classifier:
             # Long legal names are safer than short common ticker words such as IT or IDEA.
             if len(name)>=6 and (len(name.split())>1 or f["indices"]):
                 self.alias[name.lower()]=sym
+            # Headlines drop "The" and "Company": The South Indian Bank, SBI Life Insurance Company.
+            short=re.sub(r"^the\s+|(?:\s+(?:&|and))?\s+company$","",name,flags=re.I).strip()
+            if len(short.split())>1 and (f["indices"] or re.search(r"\bbank\b",short,re.I)):
+                self.alias.setdefault(short.lower(),sym)
             if f["indices"] and len(sym)>4 and sym not in {"RELIANCE","ETERNAL","TITAN","TRENT","INDIGO"}:
                 self.alias[sym.lower()]=sym
         for sym,names in ALIASES.items():
             for name in names:self.alias[name.lower()]=sym
+        for name in NOT_COMPANIES:self.alias[name.lower()]=""
         self.by_first=defaultdict(list)
         for name,sym in self.alias.items():
             first=re.match(r"\w+",name)
@@ -63,10 +71,15 @@ class Classifier:
 
     def identify(self,text,hint):
         syms={hint} if hint and (hint in self.companies or hint in US) else set()
+        spans=[]
         for word in set(re.findall(r"\w+",text.lower())):
             for rx,s in self.by_first.get(word,()):
                 if s=="AAPL" and re.search(r"\bapples? (?:growers?|orchards?|harvest|fruit|juice)\b",text,re.I): continue
-                if rx.search(text): syms.add(s)
+                spans.extend((m.start(),m.end(),s) for m in rx.finditer(text))
+        # A shorter name inside a longer one is a different company. "State Bank of India"
+        # is not "Bank of India", and neither is the Reserve Bank of India.
+        for start,end,s in spans:
+            if s and not any(a<=start and end<=b and b-a>end-start for a,b,_ in spans): syms.add(s)
         return sorted(syms)
 
     def classify(self,item,job,moment):

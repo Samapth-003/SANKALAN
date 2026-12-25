@@ -5,8 +5,8 @@ import re
 from urllib.request import Request, urlopen
 from .news import sentences, words
 
-SUMMARY_WORDS={"summary","summarize","summarise","summarized","brief","summarise","main","happened","highlights","summarize","changed"}
-FILLER={"what","who","which","how","when","where","why","did","does","was","were","can","you","me","please","this","that","give","tell","about","story","news","article","sources","says","much","much","are","any","there","amount","reported","it","my","would","should","i"}
+SUMMARY_WORDS={"summary","summarize","summarise","summarized","brief","main","happened","highlights","changed"}
+FILLER={"what","who","which","how","when","where","why","did","does","was","were","can","you","me","please","this","that","give","tell","about","story","news","article","sources","says","much","are","any","there","amount","reported","it","my","would","should","i"}
 def select_with_model(question,evidence):
     key=os.environ.get("OPENAI_API_KEY","")
     if not key:return None
