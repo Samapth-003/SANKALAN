@@ -1,2 +1,6 @@
+# Keep the same line endings on Windows, macOS and Linux. Listed files stay byte for byte.
+* text=auto eol=lf
 /web/Sankalan.html -text
 /run.cmd -text
+/data/index_priority.csv -text
+/data/workbooks/** binary

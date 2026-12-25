@@ -9,6 +9,7 @@ from typing import Literal
 from urllib.parse import urlsplit
 
 from fastapi import FastAPI, HTTPException, Query, Request
+from fastapi.exceptions import RequestValidationError
 from fastapi.responses import FileResponse, JSONResponse, HTMLResponse
 from pydantic import BaseModel, Field
 from . import catalog, page
@@ -31,6 +32,11 @@ async def startup(app):
 app=FastAPI(lifespan=startup,docs_url=None,redoc_url=None,openapi_url=None)
 WEB=ROOT/"web"
 ai_slots=BoundedSemaphore(3)
+
+@app.exception_handler(RequestValidationError)
+async def invalid_request(request:Request,exc:RequestValidationError):
+    # Leave the rejected input out. It can hold text that cannot be sent back as UTF-8.
+    return JSONResponse({"detail":[{"loc":list(e["loc"]),"msg":e["msg"],"type":e["type"]} for e in exc.errors()]},422)
 
 @app.middleware("http")
 async def access(request:Request,call_next):
@@ -133,7 +139,7 @@ def status():
 @app.get("/api/news")
 def feed(region:Literal["all","India","Global"]="all",index:Literal["all","NIFTY 50","Bank Nifty","SENSEX","S&P 500"]="all",
          window:Literal["all","day","overnight"]="all",day:date|None=None,priority:bool=False,
-         q:str=Query(default="",max_length=120),offset:int=Query(default=0,ge=0),limit:int=Query(default=25,ge=1,le=80)):
+         q:str=Query(default="",max_length=120),offset:int=Query(default=0,ge=0,le=1_000_000),limit:int=Query(default=25,ge=1,le=80)):
     moment=now()
     args=[floor_date(moment),int(moment.timestamp())]
     where=["rn=1"]
@@ -144,6 +150,8 @@ def feed(region:Literal["all","India","Global"]="all",index:Literal["all","NIFTY
         like="%"+q.strip().lower().replace("!","!!").replace("%","!%").replace("_","!_")+"%"
         where.append("(LOWER(title) LIKE ? ESCAPE '!' OR LOWER(symbols) LIKE ? ESCAPE '!' OR LOWER(evidence) LIKE ? ESCAPE '!')")
         args.extend([like]*3)
+    if day and not 2000<=day.year<=2100:
+        raise HTTPException(422,"Choose a date between 2000 and 2100")
     if day:
         lo=datetime.combine(day,time.min,IST)
         hi=lo+timedelta(days=1)

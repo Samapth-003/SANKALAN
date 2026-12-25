@@ -232,7 +232,7 @@ def discover(data, base, job, get_page):
         u=canonical(urljoin(base,a.get("href")))
         label=tidy(a.text_content())
         if (u and u!=base and allowed(u,job) and len(label)>=22 and
-            (re.search(r"news|press|releas|/media/|article|/20\d\d/|prid=|PR\\.aspx|/circular|notification",u,re.I)
+            (re.search(r"news|press|releas|/media/|article|/20\d\d/|prid=|PR\.aspx|/circular|notification",u,re.I)
              or a.xpath('ancestor::article')) and not u.lower().endswith((".pdf",".zip",".csv")) and u not in candidates):
             candidates[u] = label
     # A multi-ministry listing often leads with ceremonial events. Spend the

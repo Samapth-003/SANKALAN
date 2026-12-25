@@ -1,8 +1,8 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { catalogue, indexes, seedArticles } from "../web/market-data.mjs";
-import { combineArticles, dateIsValid, dayArticles, inIndia, ledgerSummary, paise } from "../web/model.mjs";
-import { readEcb, readEia, readFeed, readFred, readTreasury } from "../worker/collect.mjs";
+import { combineArticles, dateIsValid, dayArticles, entryId, inIndia, ledgerSummary, paise } from "../web/model.mjs";
+import { readEcb, readEia, readFeed, readFred, readTreasury, symbolsFor } from "../worker/collect.mjs";
 
 test("publication windows use IST across both boundaries and midnight", () => {
   assert.equal(inIndia("2026-11-30T08:29:59+05:30").session, "pre");
@@ -171,4 +171,73 @@ test("RBI's local feed time is preserved and converted using the source's IST co
   assert.equal(item.publicationZone, "IST");
   const [withoutZone] = readFeed(xml, { ...source, publicationZone: undefined });
   assert.equal(withoutZone.publishedAt, undefined);
+});
+
+test("a date without a clock keeps its published day in every server timezone", () => {
+  const source = { name: "Test", group: "us", page: "https://example.com" };
+  const original = process.env.TZ;
+  try {
+    for (const zone of ["Asia/Kolkata", "America/Los_Angeles", "Pacific/Auckland", "UTC"]) {
+      process.env.TZ = zone;
+      for (const date of ["Mon, 30 Nov 2026", "30-Nov-2026", "November 30, 2026", "30 Nov 2026 GMT", "Mon, 30 Nov 2026 23:55:00"]) {
+        const [item] = readFeed(`<rss><item><title>Release</title><link>/r</link><pubDate>${date}</pubDate></item></rss>`, source);
+        assert.equal(item.dateOnly, "2026-11-30", zone + " " + date);
+        assert.equal(item.publishedAt, undefined);
+      }
+    }
+  } finally {
+    if (original === undefined) delete process.env.TZ;
+    else process.env.TZ = original;
+  }
+});
+
+test("company tags need the whole name and never come from part of another name", () => {
+  for (const [headline, expected] of [
+    ["Nintendo Switch 2 sales jump", []], ["Kitchen appliance makers rally", []], ["A good idea for investors", []],
+    ["Sensex ends higher on BSE and NSE", []], ["Reserve Bank of India holds rates", []], ["The titan of trade", []],
+    ["State Bank of India raises funds", ["SBIN"]], ["Union Bank of India results", ["UNIONBANK"]],
+    ["Bank of India cuts rates", ["BANKINDIA"]], ["ITC shares up", ["ITC"]], ["Vodafone Idea raises funds", ["IDEA"]],
+    ["IndiGo adds flights", ["INDIGO"]], ["L&T wins order", ["LT"]], ["BSE Ltd profit rises", ["BSE"]],
+    ["Titan Q3 results", ["TITAN"]], ["Eternal and Trent gain", ["ETERNAL", "TRENT"]]
+  ]) assert.deepEqual(symbolsFor(headline), expected, headline);
+});
+
+test("journal entries get an ID on plain HTTP, where crypto.randomUUID is missing", () => {
+  const id = entryId({ getRandomValues: bytes => crypto.getRandomValues(bytes) });
+  assert.match(id, /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/);
+  assert.notEqual(id, entryId({ getRandomValues: bytes => crypto.getRandomValues(bytes) }));
+});
+
+test("CSV rows keep an empty first cell", async () => {
+  const { csvFields } = await import("../worker/heatmap.mjs");
+  assert.deepEqual(csvFields(',a,"b, c"'), ["", "a", "b, c"]);
+  assert.deepEqual(csvFields('"x ""y""",,z'), ['x "y"', "", "z"]);
+});
+
+test("the Worker bundle builds from files with Windows line endings", async () => {
+  const { cp, mkdtemp, readFile, readdir, rm, writeFile } = await import("node:fs/promises");
+  const { tmpdir } = await import("node:os");
+  const { join } = await import("node:path");
+  const { spawnSync } = await import("node:child_process");
+  const { fileURLToPath, pathToFileURL } = await import("node:url");
+  const root = fileURLToPath(new URL("..", import.meta.url));
+  const copy = await mkdtemp(join(tmpdir(), "sankalan-crlf-"));
+  try {
+    for (const folder of ["web", "worker", "scripts", ".openai"]) {
+      await cp(join(root, folder), join(copy, folder), { recursive: true });
+      for (const name of await readdir(join(copy, folder))) {
+        if (!name.endsWith(".mjs")) continue;
+        const file = join(copy, folder, name);
+        await writeFile(file, (await readFile(file, "utf8")).replace(/\r?\n/g, "\r\n"));
+      }
+    }
+    await writeFile(join(copy, "package.json"), '{"type":"module"}');
+    const built = spawnSync(process.execPath, ["scripts/build.mjs"], { cwd: copy, encoding: "utf8" });
+    assert.equal(built.status, 0, built.stderr);
+    const { default: worker } = await import(pathToFileURL(join(copy, "dist/server/index.js")).href);
+    const page = await worker.fetch(new Request("http://localhost/"));
+    assert.equal(page.status, 200);
+  } finally {
+    await rm(copy, { recursive: true, force: true });
+  }
 });

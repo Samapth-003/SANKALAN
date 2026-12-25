@@ -9,7 +9,7 @@ from pathlib import Path
 from unittest.mock import patch
 from fastapi.testclient import TestClient
 from sankalan import app as web
-from sankalan import assistant, catalog
+from sankalan import catalog
 from sankalan.common import IST, eligible, stamp
 from sankalan.db import SCHEMA, initialize, session
 from sankalan.extract import Item, article_page, collect, parse_html, xml_items, nse_items, discover
@@ -352,8 +352,26 @@ class Integration(unittest.TestCase):
         record, = nse_items(json.dumps([row]), j)
         self.assertEqual(record.raw_time, row["exchdisstime"])
 
-if __name__=="__main__":unittest.main()
+    def test_longer_names_win_over_the_companies_inside_them(self):
+        for text, symbols in {
+            "Reserve Bank of India imposes a penalty on a lender": [],
+            "State Bank of India reports results": ["SBIN"],
+            "Union Bank of India raises funds": ["UNIONBANK"],
+            "Bank of India cuts lending rates": ["BANKINDIA"],
+            "State Bank of India and Bank of India sign a pact": ["BANKINDIA", "SBIN"],
+            "South Indian Bank profit rises": ["SOUTHBANK"],
+            "Indian Bank profit rises": ["INDIANB"],
+            "SBI Life Insurance premium grows": ["SBILIFE"],
+            "SBI raises funds": ["SBIN"],
+        }.items():
+            self.assertEqual(self.classifier.identify(text, ""), symbols, text)
 
+    def test_out_of_range_requests_are_client_errors(self):
+        for query in ("day=0001-01-01&window=overnight", "day=9999-12-31", "offset=99999999999999999999"):
+            self.assertEqual(self.client.get("/api/news?" + query).status_code, 422, query)
+        reply = self.client.post("/api/news/none/ask", content=r'{"question":"\ud800"}',
+                                 headers={"Content-Type": "application/json"})
+        self.assertEqual(reply.status_code, 422)
 
 
 class SchemaMigration(unittest.TestCase):
@@ -375,3 +393,6 @@ class SchemaMigration(unittest.TestCase):
                     self.assertEqual(db.get("legacy"),"preserved")
                     row, = db.rows("SELECT id,financial_results FROM articles")
                     self.assertEqual(row,{"id":"id","financial_results":None})
+
+
+if __name__=="__main__":unittest.main()
