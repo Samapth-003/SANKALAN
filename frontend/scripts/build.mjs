@@ -8,7 +8,8 @@ for (const name of await readdir("web")) {
 }
 // Bundle application modules and assets into the standard single Worker entrypoint.
 const chunks = (await Promise.all(["web/model.mjs", "web/directory.mjs", "web/market-data.mjs", "worker/collect.mjs", "worker/heatmap.mjs", "worker/index.mjs"].map(path => readFile(path, "utf8"))))
-  .map(source => source.replace(/^import[^;]+;\n/gm, ""));
+  // Git on Windows can check these files out with CRLF line endings.
+  .map(source => source.replace(/^import[^;]+;\r?\n/gm, ""));
 await mkdir("dist/server", { recursive: true });
 await mkdir("dist/.openai", { recursive: true });
 await copyFile(".openai/hosting.json", "dist/.openai/hosting.json");
