@@ -1,0 +1,36 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SANKALAN 2.0</title>
+<meta name="claude:search" content="A team news page. It gathers stories from chosen websites, leaves out likely fake news and stories on other subjects, and says why each one was kept or left out. White page with a cobalt blue band and a bar showing how many stories were read and published. Also called a news aggregator or news filter.">
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header class="band">
+  <div class="top"><strong>SANKALAN 2.0</strong><span id="updated"></span><button id="refresh" type="button">Check websites now</button></div>
+  <h1 id="headline">Loading the news</h1>
+  <div id="bar"></div>
+</header>
+<nav aria-label="Pages">
+  <a href="#published">Published <b id="n-published"></b></a>
+  <a href="#check">Needs a look <b id="n-check"></b></a>
+  <a href="#left-out">Left out <b id="n-left-out"></b></a>
+  <a href="#tracking">Tracking</a>
+  <a href="#setup">Websites and topics</a>
+</nav>
+<p id="notice" role="status" hidden></p>
+<main>
+  <section id="news">
+    <p id="about"></p>
+    <div id="filters"><input id="search" type="search" placeholder="Search these stories" aria-label="Search these stories"><select id="period" aria-label="Period"><option value="1">Last 24 hours</option><option value="3">Last 3 days</option><option value="7">Last 7 days</option><option value="30">Last 30 days</option></select><div id="topics"></div></div>
+    <div id="list"></div>
+  </section>
+  <section id="tracking" hidden></section>
+  <form id="settings" hidden></form>
+</main>
+<script src="app.js"></script>
+</body>
+</html>

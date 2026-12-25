@@ -1,0 +1,51 @@
+[
+  {
+    "name": "Security",
+    "keywords": [
+      "security flaw",
+      "vulnerability",
+      "breach",
+      "hackers",
+      "ransomware",
+      "malware",
+      "phishing",
+      "zero-day"
+    ],
+    "ignore": []
+  },
+  {
+    "name": "Artificial intelligence",
+    "keywords": [
+      "AI",
+      "artificial intelligence",
+      "machine learning",
+      "chatbot"
+    ],
+    "ignore": []
+  },
+  {
+    "name": "Rules and law",
+    "keywords": [
+      "regulation",
+      "regulator",
+      "privacy law",
+      "data protection",
+      "antitrust",
+      "compliance"
+    ],
+    "ignore": []
+  },
+  {
+    "name": "Tools we use",
+    "keywords": [
+      "cloud",
+      "open source",
+      "outage",
+      "GitHub",
+      "Microsoft",
+      "Google",
+      "AWS"
+    ],
+    "ignore": []
+  }
+]

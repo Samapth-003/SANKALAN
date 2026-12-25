@@ -1,0 +1,45 @@
+# Reads the news websites about once an hour and puts the page online with GitHub Pages.
+# Lives in .github/workflows/ of the repository; the app is in the sankalan-2 folder.
+name: Publish SANKALAN 2.0 news
+on:
+  schedule:
+    - cron: "17 * * * *" # GitHub may start this some minutes late
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ["sankalan-2/**", ".github/workflows/publish-news.yml"]
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+  actions: write # only to keep the schedule switched on
+concurrency:
+  group: publish-news
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.13"
+      - name: Read the websites and write the page
+        working-directory: sankalan-2
+        run: >
+          python publish.py --out ../site
+          --previous "https://${GITHUB_REPOSITORY_OWNER,,}.github.io/${GITHUB_REPOSITORY#*/}/"
+          --edit-url "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/edit/main/sankalan-2/defaults.json"
+      - uses: actions/upload-pages-artifact@v5
+        with:
+          path: site
+      - id: deploy
+        uses: actions/deploy-pages@v5
+      - name: Keep the schedule on (GitHub pauses it after 60 quiet days)
+        if: github.event_name == 'schedule'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh api -X PUT "repos/$GITHUB_REPOSITORY/actions/workflows/publish-news.yml/enable"

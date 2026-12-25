@@ -1,0 +1,15 @@
+# Hosting on Render: an always-on service with a small disk that keeps the news and settings.
+services:
+  - type: web
+    name: sankalan
+    runtime: docker
+    plan: 0.5c-512mb
+    region: singapore
+    healthCheckPath: /healthz
+    disk:
+      name: data
+      mountPath: /data
+      sizeGB: 1
+    envVars:
+      - key: SANKALAN_PASSWORD
+        sync: false # Render asks for it once; use at least 12 characters
