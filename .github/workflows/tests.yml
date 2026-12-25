@@ -46,9 +46,4 @@ jobs:
           kill %1
       - name: The dashboard in index.html loads completely
         if: runner.os == 'Linux'
-        run: |
-          google-chrome --headless --no-sandbox --disable-gpu --virtual-time-budget=5000 --dump-dom "file://$PWD/index.html" > dashboard.html
-          grep -q 'class="news-card"' dashboard.html
-          grep -q 'class="heat-tile"' dashboard.html
-          grep -q 'Converted from America/New_York' dashboard.html
-          grep -q 'data-remove-source=' dashboard.html
+        run: python tests/check_dashboard.py
