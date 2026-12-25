@@ -1,5 +1,7 @@
 name: SANKALAN release verification
 on:
+  push:
+    branches: [check/python-windows]
   workflow_dispatch:
   workflow_call:
 permissions:
