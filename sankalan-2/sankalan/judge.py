@@ -157,6 +157,12 @@ def judge_all(items, sources, topics, now=None):
         else:
             item["status"] = {"ok": "published", "unsure": "unsure", "fake": "fake"}[item["verdict"]]
 
+    # Hiding a story hides it everywhere. Otherwise the next website's copy would take its place.
+    for item in news:
+        if (item["status"] in ("published", "unsure") and not item.get("choice") and by_id[item["source"]]["kind"] == "news"
+                and any(o.get("choice") == "hide" and by_id[o["source"]]["kind"] == "news" for o in similar.to(item))):
+            item["status"] = "hidden"
+
     # One entry per story: keep the most credible version and name the other websites.
     kept = set()
     for item in sorted((i for i in news if i["status"] == "published"),

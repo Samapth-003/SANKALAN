@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { catalogue, indexes, seedArticles } from "../web/market-data.mjs";
-import { combineArticles, dateIsValid, dayArticles, entryId, inIndia, ledgerSummary, paise } from "../web/model.mjs";
+import { combineArticles, dateIsValid, dayArticles, entryId, inIndia, ledgerSummary, paise, savedArticles, savedHeatmap, savedQuotes, savedTrends } from "../web/model.mjs";
 import { readEcb, readEia, readFeed, readFred, readTreasury, symbolsFor } from "../worker/collect.mjs";
 
 test("publication windows use IST across both boundaries and midnight", () => {
@@ -240,4 +240,28 @@ test("the Worker bundle builds from files with Windows line endings", async () =
   } finally {
     await rm(copy, { recursive: true, force: true });
   }
+});
+
+test("damaged browser data is dropped and readable data is kept", () => {
+  const good = { ...seedArticles[0], links: [{ name: "X", url: "https://example.com/a" }, null, { url: "bad" }] };
+  const rows = savedArticles([null, 5, "x", {}, { title: "No link", url: "bad url" }, { title: 7, url: "https://a.b" },
+    { title: "Script", url: "javascript:alert(1)" }, { title: "Bare", url: "https://a.b/c", symbols: null, publishedAt: 5 }, good]);
+  assert.deepEqual(rows.map(row => row.title), ["Bare", good.title]);
+  assert.deepEqual(rows[0].symbols, []);
+  assert.equal(rows[0].publishedAt, undefined);
+  assert.equal(rows[1].links.length, 1);
+  assert.equal(combineArticles(rows).length, 2);
+  assert.deepEqual(savedArticles({}), []);
+  const saved = combineArticles(seedArticles);
+  assert.deepEqual(combineArticles(savedArticles(JSON.parse(JSON.stringify(saved)))).map(row => row.url), saved.map(row => row.url));
+
+  assert.deepEqual(savedQuotes([]), {});
+  assert.deepEqual(savedQuotes({ A: { value: 1, date: "2026-11-27" }, B: { value: "x", date: "2026-11-27" }, C: null }), { A: { value: 1, date: "2026-11-27" } });
+  assert.equal(savedTrends({ brent: 5 }), null);
+  assert.deepEqual(savedTrends({ brent: [null, { date: "2026-11-27", value: 2 }], treasury: {} }),
+    { brent: [{ date: "2026-11-27", value: 2 }], treasury: { 1: [], 2: [], 3: [] } });
+  assert.equal(savedHeatmap({}), null);
+  assert.equal(savedHeatmap({ date: "2026-11-27", companies: [null] }), null);
+  assert.ok(savedHeatmap({ date: "2026-11-27", companies: [{ symbol: "A", name: "A", sector: "B" }] }));
+  assert.ok(Object.is(paise("-0"), 0));
 });

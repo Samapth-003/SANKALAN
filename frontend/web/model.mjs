@@ -26,7 +26,7 @@ export const dateIsValid = date => typeof date === "string" && /^\d{4}-\d{2}-\d{
 export function paise(value) {
   const amount = String(value).trim();
   if (!/^[+-]?\d{1,10}(?:\.\d{1,2})?$/.test(amount)) return null;
-  return Math.round(Number(amount) * 100);
+  return Math.round(Number(amount) * 100) + 0; // never negative zero
 }
 
 // crypto.randomUUID exists only on HTTPS and localhost. A phone on the home network uses plain HTTP.
@@ -109,6 +109,43 @@ function mergePublicationLinks(prior, record) {
     if (!links.has(key) || link.publishedAt) links.set(key, link);
   }
   return [...links.values()];
+}
+
+const isObject = value => value !== null && typeof value === "object" && !Array.isArray(value);
+const isUrl = value => {
+  try { return typeof value === "string" && /^https?:$/.test(new URL(value).protocol); }
+  catch { return false; }
+};
+const textFields = ["title", "url", "summary", "source", "group", "publisher", "publishedAt", "updatedAt", "receivedAt",
+  "collectedAt", "dateOnly", "publicationRaw", "publicationZone", "publicationPrecision", "timeLabel"];
+
+// Browser storage can hold data from an older version or a half-finished write. Keep what is readable.
+export function savedArticles(rows) {
+  if (!Array.isArray(rows)) return [];
+  const strings = value => Array.isArray(value) ? value.filter(entry => typeof entry === "string") : [];
+  return rows.filter(row => isObject(row) && typeof row.title === "string" && isUrl(row.url)).map(row => ({
+    ...Object.fromEntries(textFields.filter(key => typeof row[key] === "string").map(key => [key, row[key]])),
+    symbols: strings(row.symbols), indexes: strings(row.indexes),
+    links: Array.isArray(row.links) ? row.links.filter(link => isObject(link) && isUrl(link.url)) : []
+  }));
+}
+
+export function savedQuotes(rows) {
+  return isObject(rows) ? Object.fromEntries(Object.entries(rows).filter(([, quote]) =>
+    isObject(quote) && Number.isFinite(quote.value) && dateIsValid(quote.date))) : {};
+}
+
+export function savedTrends(data) {
+  const points = rows => Array.isArray(rows)
+    ? rows.filter(point => isObject(point) && Number.isFinite(point.value) && dateIsValid(point.date)) : [];
+  return isObject(data) && isObject(data.treasury)
+    ? { brent: points(data.brent), treasury: Object.fromEntries([1, 2, 3].map(term => [term, points(data.treasury[term])])) } : null;
+}
+
+export function savedHeatmap(snapshot) {
+  return isObject(snapshot) && dateIsValid(snapshot.date) && Array.isArray(snapshot.companies)
+    && snapshot.companies.length && snapshot.companies.every(row => isObject(row)
+      && ["symbol", "name", "sector"].every(key => typeof row[key] === "string")) ? snapshot : null;
 }
 
 export function combineArticles(records) {

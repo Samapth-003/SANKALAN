@@ -1,7 +1,7 @@
 import { bankSymbols, capGroups, catalogue, feeds, indexes, macroLinks, quotes, seedArticles } from "./market-data.mjs";
 import { drawTrends, trendsMarkup } from "./trends.mjs";
 import { heatmapMarkup, renderHeatTiles } from "./heat-view.mjs";
-import { combineArticles, dateIsValid, dayArticles, entryId, inIndia, ledgerSummary, paise, sessions } from "./model.mjs";
+import { combineArticles, dateIsValid, dayArticles, entryId, inIndia, ledgerSummary, paise, savedArticles, savedHeatmap, savedQuotes, savedTrends, sessions } from "./model.mjs";
 
 const top = document.querySelector("#top");
 const main = document.querySelector("#main");
@@ -23,9 +23,8 @@ const archiveKey = "sankalan_market_archive_v1";
 let ledger = loadLedger();
 let displayedMonth = today().slice(0, 7);
 let selectedDay = today();
-const savedArticles = readStorage(archiveKey, []);
-let stories = combineArticles([...seedArticles, ...(Array.isArray(savedArticles) ? savedArticles : [])]);
-let observed = readStorage("sankalan_observations_v1", {});
+let stories = combineArticles([...seedArticles, ...savedArticles(readStorage(archiveKey, []))]);
+let observed = savedQuotes(readStorage("sankalan_observations_v1", {}));
 let statuses = [];
 let updatedAt = "";
 let refreshing;
@@ -38,11 +37,11 @@ let term = "";
 let dialogTrigger;
 let expanding = false;
 let chartRange = "3M";
-let trendData = readStorage("sankalan_trends_v1", null);
+let trendData = savedTrends(readStorage("sankalan_trends_v1", null));
 let chartPending;
 let chartError = false;
 const heatStates = Object.fromEntries(["nifty500", "nifty50", "sensex30"].map(index => [index, {
-  snapshot: readStorage("sankalan_" + index + "_v1", null),
+  snapshot: savedHeatmap(readStorage("sankalan_" + index + "_v1", null)),
   order: "alphabetical", sector: "", query: "", error: false
 }]));
 const hover = window.matchMedia("(min-width: 821px) and (hover: hover) and (pointer: fine)");
@@ -371,7 +370,7 @@ function calendar() {
           return `<button type="button" class="day ${moneyClass(net)}" aria-pressed="${iso === selectedDay}" data-day="${iso}" aria-label="${displayDay(iso)}${rows.length ? ", net " + ledgerAmount(net) : ""}"><span>${n + 1}</span>${rows.length ? `<small>${ledgerAmount(net)}</small>` : ""}</button>`;
         }).join("")}</div></section>
       <section class="ledger"><h3>${displayDay(selectedDay)}</h3>
-        ${daily.length ? `<ul class="ledger-items">${daily.map(row => `<li><div><strong class="${moneyClass(row.amount)}">${ledgerAmount(row.amount)}</strong><p>${escape(row.note)}</p></div><button type="button" class="text-button" data-edit="${escape(row.id)}">Edit</button></li>`).join("")}</ul>` : '<p class="muted">No entries for this day.</p>'}
+        ${daily.length ? `<ul class="ledger-items">${daily.map(row => `<li><div><strong class="${moneyClass(row.amount)}">${ledgerAmount(row.amount)}</strong><p>${escape(row.note)}</p></div><span><button type="button" class="text-button" data-edit="${escape(row.id)}">Edit</button><button type="button" class="text-button" data-delete="${escape(row.id)}">Delete</button></span></li>`).join("")}</ul>` : '<p class="muted">No entries for this day.</p>'}
         <form id="ledger-form"><input type="hidden" name="id">
           <label>Date<input type="date" name="date" required value="${selectedDay}"></label>
           <label>P&amp;L in INR<input name="amount" inputmode="decimal" required placeholder="e.g. 1250 or -500"></label>
@@ -599,6 +598,17 @@ function navigateMonth(delta) {
   rerenderKeepingFocus(`[data-month="${delta}"]`);
 }
 
+function deleteEntry(id) {
+  const row = ledger.find(entry => entry.id === id);
+  if (!row || !confirm(`Delete the entry of ${ledgerAmount(row.amount)} on ${displayDay(row.date)}?`)) return;
+  const next = loadLedger().filter(entry => entry.id !== id);
+  const saved = persistLedger(next);
+  if (saved) ledger = next;
+  calendar();
+  main.querySelector("#ledger-status").textContent = saved ? "Entry deleted." : "This browser could not delete the entry.";
+  main.querySelector("#ledger-form button").focus();
+}
+
 function exportLedger() {
   const cell = value => '"' + String(value).replaceAll('"', '""') + '"';
   const safeNote = value => /^[=+@\-\t\r]/.test(value) ? "'" + value : value;
@@ -701,7 +711,8 @@ main.addEventListener("click", event => {
     form.elements.amount.value = (row.amount / 100).toFixed(2);
     form.elements.note.value = row.note;
     form.elements.amount.focus();
-  } else if ("export" in data) exportLedger();
+  } else if ("delete" in data) deleteEntry(data.delete);
+  else if ("export" in data) exportLedger();
 });
 
 main.addEventListener("change", event => {
