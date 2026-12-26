@@ -34,7 +34,7 @@ const times = x => `<span><b>Extracted ${both(x.updated || x.seen)}</b></span><s
 // What the models found: PRAMAAN compares the story with the other sources, TARKA rates how much it could move the indices
 const impact = x => x.tarkaVerdict === 'Matters' ? `TARKA: Matters, ${esc(x.tarkaSize)}, up or down` : x.tarkaVerdict === 'Watch' ? 'TARKA: Watch' : '';
 const checks = x => x.pramaan || x.tarka ? `<details class="checks${x.tarkaVerdict === 'Matters' ? ' lead-story' : ''}"><summary>${impact(x) || 'Checks'}</summary>
-  ${x.pramaan ? `<p><b>PRAMAAN, other sources:</b> ${esc(x.pramaan)}</p>` : ''}${x.tarka ? `<p><b>TARKA, effect on the indices:</b> ${esc(x.tarka)}</p>` : ''}</details>` : '';
+  ${x.pramaan ? `<p><b>PRAMAAN, other sources:</b> ${esc(x.pramaan)}${x.pramaanLink ? ` <a href="${web(x.pramaanLink)}" target="_blank" rel="noopener">Read the announcement</a>` : ''}</p>` : ''}${x.tarka ? `<p><b>TARKA, effect on the indices:</b> ${esc(x.tarka)}</p>` : ''}</details>` : '';
 const newsItem = x => `<article class="item"><h3><a href="${web(x.url)}" target="_blank" rel="noopener">${esc(x.title)}</a></h3>${x.text || x.summary ? `<p class="t">${esc(x.text || x.summary)}</p>` : ''}
   <p class="meta">${flag(x)}<span>${esc(x.source)}</span>${times(x)}</p>${checks(x)}</article>`;
 function companyItem(x) {
@@ -106,7 +106,7 @@ function morning() {
   const since = D.news.items.filter(x => { const at = Date.parse(x.time?.length > 10 ? x.time : x.seen); return sorted(x) === 'published' && at > w.from && at <= w.to && !(x.time?.length === 10 && x.time < w.last); });
   const points = x => (/ NIFTY /.test(x.tarkaSize) ? 1e6 : 0) + (parseFloat(x.tarkaSize?.replace(/[^\d.]/g, '')) || 0);     // NIFTY points first, then Bank Nifty's
   const hit = since.filter(x => x.tarkaVerdict === 'Matters').sort((a, b) => points(b) - points(a)), watch = since.filter(x => x.tarkaVerdict === 'Watch').length;
-  const support = x => /Supported by /.test(x.pramaan) ? ', also reported by another source' : /No other website/.test(x.pramaan) ? ', not confirmed by another source' : '';
+  const support = x => x.pramaanLink ? ', matched by an announcement of the company' : /Supported by /.test(x.pramaan) ? ', also reported by another source' : /No other website/.test(x.pramaan) ? ', not confirmed by another source' : '';
   return `<section class="morning" aria-label="Before the market opens"><h2>Before the market ${opened ? 'opened' : 'opens'} on ${long(w.day)}</h2>
     <p class="stamp">News since the close on ${long(w.last)} that could move the indices, as rated by TARKA, a program of this site. The sizes are typical moves, up or down. TARKA cannot say which way prices will go, and its ratings of market-wide news are not proven yet.</p>
     ${hit.length ? `<ol>${hit.slice(0, 5).map(x => `<li><h3><a href="${web(x.url)}" target="_blank" rel="noopener">${esc(x.title)}</a></h3><p><b>${esc(x.tarkaSize)}</b>${support(x)}</p><p class="meta"><span>${esc(x.source)}</span><span>${x.time ? 'Published ' + both(x.time) : 'Extracted ' + both(x.seen)}</span></p></li>`).join('')}</ol>`
