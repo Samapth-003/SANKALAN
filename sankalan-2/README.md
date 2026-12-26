@@ -21,13 +21,14 @@ To try it with made-up stories and no internet:
 Open **Websites and topics** in the app. The starting websites, companies and topics come from version 1 of SANKALAN and cover Indian markets. Set:
 
 - **Websites**: a news feed, or a page with headlines. Give each one a trust level.
+  The app reads the first 40 stories of each. For a long feed that mixes subjects, set `"read"` in `defaults.json`, up to 200.
 - **Fact-checkers**: websites that are only used to catch false stories.
 - **Company filings**: exchange announcements. They are kept when the title names a company or word you follow.
 - **Topics**: the words that mean a story affects the team.
 
 ## How a story is judged
 
-1. **Extract.** The app reads the website's feed. If there is none, it reads the headlines on the page and opens up to 12 articles for their summary and date. It follows the website's robots.txt when it reads pages. It keeps only the headline, a short summary, the date and the link.
+1. **Extract.** The app reads the website's feed. If there is none, it reads the headlines on the page and opens up to 12 articles for their summary and date. It follows the website's robots.txt when it reads pages. It keeps only the headline, a short summary, the date and the link. Paid releases that news agencies pass on are left out.
 2. **Check.** Each story gets a credibility score from 0 to 100. It starts from your trust level (high 75, medium 50, low 25). Another website with the same story adds 15, up to 30. Only another website that is not low trust counts. Clickbait, pressure to share, shouting headlines and missing or future dates lower it. A matching fact-check sets it to 10 or less.
 3. **Choose.** 60 or more is publishable, 35 to 59 waits for a person, and under 35 is treated as likely fake. Only stories that mention one of your topics are published. The same story from two websites appears once.
 

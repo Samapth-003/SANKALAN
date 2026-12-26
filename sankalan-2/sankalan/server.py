@@ -13,7 +13,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import urlsplit
 
-from .extract import extract
+from .extract import MAX_ITEMS, extract
 from .fetch import FetchError, check_url
 from .judge import judge_all
 from .store import now_iso
@@ -70,9 +70,13 @@ def clean_settings(data):
             raise BadSettings(f"{name}: choose a trust level and a type")
         if url in used:
             raise BadSettings(f"{name}: this address is on the list twice")
+        read = s.get("read", MAX_ITEMS)
+        if type(read) is not int or not 1 <= read <= 200:
+            raise BadSettings(f"{name}: the number of stories to read must be from 1 to 200")
         used.add(url)
         # The address identifies the website, so a rename keeps its news.
-        sources.append({"id": url, "name": name, "url": url, "trust": s["trust"], "kind": s["kind"], "site": site_of(url)})
+        sources.append({"id": url, "name": name, "url": url, "trust": s["trust"], "kind": s["kind"],
+                        "site": site_of(url), "read": read})
     for t in data["topics"][:50]:
         if not isinstance(t, dict):
             raise BadSettings("A topic is not complete")
@@ -111,7 +115,7 @@ class App:
 
             def read(source):
                 try:
-                    return source, extract(source["url"], self.store.known(source["id"])), None
+                    return source, extract(source["url"], self.store.known(source["id"]), source.get("read", MAX_ITEMS)), None
                 except FetchError as err:
                     return source, [], str(err)
                 except Exception:  # one broken website must not stop the others
