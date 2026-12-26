@@ -74,7 +74,7 @@ const banks = "AUBANK AXISBANK BANKBARODA CANBK FEDERALBNK HDFCBANK ICICIBANK ID
 export const indexes = {
   banks: { label: "Bank Nifty", symbols: banks, reference: "https://www.niftyindices.com/IndexConstituent/ind_niftybanklist.csv", date: "Saved index roster" },
   nifty: { label: "NIFTY 50", symbols: nifty, reference: "https://www.niftyindices.com/IndexConstituent/ind_nifty50list.csv", date: "November 2026 roster" },
-  sensex: { label: "SENSEX 30", symbols: sensex, reference: "https://www.bseindices.com/Downloads/Factsheet/Factsheet_BSESENSEX_Oct2026.pdf", date: "October 2026 roster" }
+  sensex: { label: "SENSEX 30", symbols: sensex, reference: "https://www.bseindices.com/Downloads/Factsheet/Factsheet_BSESENSEX_Oct2026.pdf", date: "October 2026 roster, with the change of 21 December 2026" }
 };
 
 export const capGroups = [["large", "Large Cap"], ["mid", "Mid Cap"], ["small", "Small Cap"]];

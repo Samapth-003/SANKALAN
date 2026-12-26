@@ -21,6 +21,11 @@ test("index rosters contain unique symbols with company records", () => {
     assert.ok(indexes[index].symbols.every(symbol => symbols.has(symbol)));
   }
 });
+test("Shriram Finance is in SENSEX and Trent is not, from 21 December 2026", () => {
+  assert.ok(indexes.sensex.symbols.includes("SHRIRAMFIN"));
+  assert.ok(!indexes.sensex.symbols.includes("TRENT"));
+  assert.ok(indexes.nifty.symbols.includes("SHRIRAMFIN") && indexes.nifty.symbols.includes("TRENT"));
+});
 test("publication links retain identifiers while dropping tracking parameters", () => {
   const example = { ...seedArticles[0], url: "https://example.com/release?id=1" };
   assert.equal(combineArticles([example, { ...example, url: example.url + "&utm_source=feed" }, { ...example, url: "https://example.com/release?id=2" }]).length, 2);
