@@ -170,6 +170,11 @@ function newsSummary() {
       <i></i><strong>${count}</strong><span>${label}</span></${target ? "a" : "div"}>`).join("")}</div>`;
 }
 
+function impactLine(item) {
+  if (item.tarkaVerdict === "Watch") return '<p class="impact">TARKA: Watch</p>';
+  return item.tarkaVerdict === "Matters" ? `<p class="impact"><strong>TARKA: Matters</strong>, ${escape(item.tarkaSize)}, up or down</p>` : "";
+}
+
 function renderHome() {
   main.className = "home";
   main.innerHTML = `<div class="market-board">
@@ -230,6 +235,7 @@ function storyCard(item) {
     <div class="story-meta"><span>${escape(publisher)}${distributor ? `<small>${escape(distributor)}</small>` : ""}</span>${publicationTime(item, item.timeLabel || "Published")}</div>
     <h3><button class="story-title" type="button" data-story="${escape(item.url)}">${escape(item.title)}</button></h3>
     ${item.summary ? `<p>${escape(item.summary)}</p>` : ""}
+    ${impactLine(item)}
     ${item.symbols.length ? `<p class="tickers">${escape(item.symbols.join(" · "))}</p>` : ""}
     <a class="article-link" href="${escape(item.url)}" target="_blank" rel="noopener noreferrer">Read source</a>
   </article>`;
@@ -614,6 +620,7 @@ function openArticle(item, trigger) {
     ${item.receivedAt && item.receivedAt !== item.publishedAt ? `<dt>Exchange receipt</dt><dd>${publicationTime({ publishedAt: item.receivedAt, publicationPrecision: "second" })}</dd>` : ""}
     ${item.checks ? `<dt>Checks</dt><dd>${escape(item.checks)}</dd>` : ""}
     ${item.pramaan ? `<dt>PRAMAAN</dt><dd>${escape(item.pramaan)}</dd>` : ""}
+    ${item.tarka ? `<dt>TARKA</dt><dd>${escape(item.tarka)}</dd>` : ""}
     ${updates}</dl>
     <ul class="article-sources">${item.links.map(link => `
       <li><a href="${escape(link.url)}" target="_blank" rel="noopener noreferrer">Read at ${escape(link.name)}</a>

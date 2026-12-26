@@ -1,0 +1,80 @@
+{
+ "period": "2025-01-01 to 2026-04-02",
+ "reaction_model": "reaction-20261226",
+ "1_unusual_moves": {
+  "company_days": 3763,
+  "sessions": 310,
+  "share_with_big_move": 0.148,
+  "auc": 0.604,
+  "auc_95": [
+   0.571,
+   0.636
+  ],
+  "auc_number_of_stories_only": 0.564,
+  "auc_is_it_about_results_only": 0.587,
+  "average_precision": 0.239,
+  "fifths_from_lowest": [
+   {
+    "said": 0.087,
+    "happened": 0.108
+   },
+   {
+    "said": 0.107,
+    "happened": 0.124
+   },
+   {
+    "said": 0.123,
+    "happened": 0.122
+   },
+   {
+    "said": 0.145,
+    "happened": 0.126
+   },
+   {
+    "said": 0.224,
+    "happened": 0.259
+   }
+  ]
+ },
+ "2_ranking": {
+  "sessions": 295,
+  "what": "mean size of the later effect on NIFTY of the three companies put first, in hundredths of a percent",
+  "tarka": 3.79,
+  "company size": 5.13,
+  "most stories": 3.98,
+  "by chance": 2.64,
+  "best possible": 6.5,
+  "tarka_minus_company_size_95": [
+   -1.68,
+   -1.01
+  ]
+ },
+ "3_whole_market": {
+  "sessions": 310,
+  "variance_after_higher_rated_days_against_lower": 1.33,
+  "variance_ratio_95": [
+   0.91,
+   1.94
+  ],
+  "auc_tarka": 0.556,
+  "auc_tarka_95": [
+   0.475,
+   0.636
+  ],
+  "auc_india_vix": 0.64
+ },
+ "4_up_or_down": {
+  "company": {
+   "cases": 3763,
+   "right": 0.499,
+   "always_saying_the_most_common": 0.511,
+   "auc": 0.502
+  },
+  "NIFTY": {
+   "cases": 310,
+   "right": 0.497,
+   "always_saying_the_most_common": 0.503,
+   "auc": 0.526
+  }
+ }
+}

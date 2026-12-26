@@ -1,0 +1,6 @@
+-r requirements-dev.txt
+numpy>=2
+pandas>=2.2
+pyarrow>=16
+scipy>=1.14
+scikit-learn>=1.10

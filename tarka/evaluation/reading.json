@@ -1,0 +1,22 @@
+{
+ "subject_only": {
+  "headlines": 120,
+  "right": 0.817,
+  "precision": 0.739,
+  "recall": 0.927,
+  "found": 51,
+  "missed": 4,
+  "false_alarm": 18,
+  "rightly_left_out": 47
+ },
+ "with_size": {
+  "headlines": 120,
+  "right": 0.75,
+  "precision": 0.755,
+  "recall": 0.673,
+  "found": 37,
+  "missed": 18,
+  "false_alarm": 12,
+  "rightly_left_out": 53
+ }
+}

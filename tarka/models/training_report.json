@@ -1,0 +1,27 @@
+{
+ "rows_train": 12404,
+ "rows_choose": 2756,
+ "tried": [
+  {
+   "alpha": 30,
+   "auc_2024": 0.612,
+   "average_precision_2024": 0.275
+  },
+  {
+   "alpha": 10,
+   "auc_2024": 0.624,
+   "average_precision_2024": 0.278
+  },
+  {
+   "alpha": 3.3,
+   "auc_2024": 0.632,
+   "average_precision_2024": 0.277
+  },
+  {
+   "alpha": 1,
+   "auc_2024": 0.626,
+   "average_precision_2024": 0.264
+  }
+ ],
+ "alpha": 3.3
+}
