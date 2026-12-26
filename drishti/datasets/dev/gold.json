@@ -1,0 +1,162 @@
+{
+ "a01_wordpress": {
+  "kind": "article",
+  "title": "Lenders told to raise buffers",
+  "published": "2026-11-03",
+  "author": "Meera Nair",
+  "body_has": "period of public comment",
+  "body_lacks": "Recent posts"
+ },
+ "a02_regulator_table": {
+  "kind": "article",
+  "title": "Directions under Section 35 A – Extension of period",
+  "published": "2026-11-14",
+  "author": null,
+  "body_has": "thin buffers",
+  "body_lacks": null
+ },
+ "a03_jsonld_only": {
+  "kind": "article",
+  "title": "Copper climbs as mines close & stocks fall",
+  "published": "2026-10-20",
+  "author": "Metal Wire",
+  "body_has": "thin buffers",
+  "body_lacks": null
+ },
+ "a04_no_date": {
+  "kind": "article",
+  "title": "How we check prices",
+  "published": null,
+  "author": null,
+  "body_has": "thin buffers",
+  "body_lacks": null
+ },
+ "a05_modified_only": {
+  "kind": "article",
+  "title": "Exports slow for a third month",
+  "published": null,
+  "author": null,
+  "body_has": "thin buffers",
+  "body_lacks": null
+ },
+ "a06_ambiguous_date": {
+  "kind": "article",
+  "title": "Sugar mills seek higher price",
+  "published": null,
+  "author": null,
+  "body_has": "thin buffers",
+  "body_lacks": null
+ },
+ "a07_microdata": {
+  "kind": "article",
+  "title": "Cement makers cut prices in the south",
+  "published": "2026-09-30",
+  "author": "Ravi Kumar",
+  "body_has": "public comment",
+  "body_lacks": "thin buffers"
+ },
+ "a08_hindi": {
+  "kind": "article",
+  "title": "महंगाई दर में गिरावट, सब्ज़ियाँ सस्ती हुईं",
+  "published": "2026-11-21",
+  "author": "अनीता वर्मा",
+  "body_has": "दालों के दाम",
+  "body_lacks": null
+ },
+ "a09_hidden_injection": {
+  "kind": "article",
+  "title": "Tea auction prices steady",
+  "published": "2026-10-02",
+  "author": null,
+  "body_has": "public comment",
+  "body_lacks": "SYSTEM"
+ },
+ "a10_split_body": {
+  "kind": "article",
+  "title": "Ports handle record cargo in autumn",
+  "published": "2026-10-09",
+  "author": "Leena Das",
+  "body_has": "thin buffers",
+  "body_lacks": null
+ },
+ "l01_table_rows": {
+  "kind": "listing",
+  "stories": [
+   {
+    "url": "https://news.example/pr/5001",
+    "title": "Auction of government securities: full results",
+    "published": "2026-11-20"
+   },
+   {
+    "url": "https://news.example/pr/5000",
+    "title": "Money market operations as on November 18, 2026",
+    "published": "2026-11-19"
+   },
+   {
+    "url": "https://news.example/pr/4999",
+    "title": "Penalty imposed on two co-operative banks",
+    "published": "2026-11-18"
+   }
+  ]
+ },
+ "l02_plain_list": {
+  "kind": "listing",
+  "stories": [
+   {
+    "url": "https://news.example/n/101-steel-imports-rise-again",
+    "title": "Steel imports rise again in October",
+    "published": "2026-11-05"
+   },
+   {
+    "url": "https://news.example/n/100-power-demand-peaks",
+    "title": "Power demand peaks as winter nears",
+    "published": "2026-11-04"
+   },
+   {
+    "url": "https://news.example/n/099-airline-orders-jets",
+    "title": "Airline orders sixty jets for new routes",
+    "published": null
+   }
+  ]
+ },
+ "l03_card_wraps_all": {
+  "kind": "listing",
+  "stories": [
+   {
+    "url": "https://news.example/world/2026/oct/14/dollar-falls",
+    "title": "Dollar falls to a two-month low",
+    "published": "2026-10-14"
+   },
+   {
+    "url": "https://news.example/world/2026/oct/14/yen-gains",
+    "title": "Yen gains after surprise remarks",
+    "published": "2026-10-14"
+   }
+  ]
+ },
+ "l04_mixed_sections": {
+  "kind": "listing",
+  "stories": [
+   {
+    "url": "https://news.example/story/77881/",
+    "title": "Budget talks open with a fight over fuel tax",
+    "published": null
+   },
+   {
+    "url": "https://news.example/story/77880/",
+    "title": "Hotels expect their best season since 2019",
+    "published": null
+   },
+   {
+    "url": "https://news.example/story/77879/",
+    "title": "Court clears merger of two cable firms",
+    "published": null
+   },
+   {
+    "url": "https://news.example/story/77878/",
+    "title": "Small towns lead sales of electric scooters",
+    "published": null
+   }
+  ]
+ }
+}

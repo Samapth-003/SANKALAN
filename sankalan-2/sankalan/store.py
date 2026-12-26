@@ -1,6 +1,7 @@
 """Everything the app remembers, in one SQLite file."""
 import json
 import os
+import re
 import sqlite3
 import threading
 from datetime import datetime, timedelta, timezone
@@ -51,6 +52,15 @@ class Store:
                     published=COALESCE(excluded.published, published)""",
                     (source_id, i["url"], i["title"], i["summary"], i["published"], now_iso()))
             self.db.execute("DELETE FROM items WHERE COALESCE(published, found) < ? AND choice IS NULL", (oldest,))
+
+    def add_summaries(self, summaries):
+        """Fill in summaries that a website's feed left out. The others stay as they are."""
+        with self.lock, self.db:
+            self.version += 1
+            for id, url in self.db.execute("SELECT id, url FROM items WHERE summary IN ('', title)").fetchall():
+                text = summaries.get(re.sub(r"(?<!:)/{2,}", "/", url))  # the ECB writes // in its addresses
+                if text:
+                    self.db.execute("UPDATE items SET summary=? WHERE id=?", (text, id))
 
     def forget_sources_except(self, source_ids):
         with self.lock, self.db:

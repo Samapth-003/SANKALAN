@@ -1,0 +1,38 @@
+{
+  "SEBI": {
+    "split": "heldout",
+    "pages": 10,
+    "mistakes": [
+      "One page (title and date): its h1 is longer than 300 characters, which was the limit for a heading. The limit is now 500."
+    ],
+    "evidence_ok": true,
+    "right_and_found": {
+      "DRISHTI": {
+        "title": [
+          9,
+          10
+        ],
+        "published": [
+          9,
+          9
+        ]
+      },
+      "Simple rules": {
+        "title": [
+          10,
+          10
+        ],
+        "published": [
+          0,
+          0
+        ]
+      },
+      "SANKALAN today": {
+        "published": [
+          0,
+          0
+        ]
+      }
+    }
+  }
+}

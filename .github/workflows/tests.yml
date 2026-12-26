@@ -50,6 +50,12 @@ jobs:
         run: |
           pip install --quiet -r requirements.txt pytest httpx
           python -m pytest -q
+      - name: DRISHTI tests (those for a browser are skipped)
+        working-directory: drishti
+        shell: bash
+        run: |
+          pip install --quiet . pytest fpdf2
+          python -m pytest -q
       - name: TARKA tests
         working-directory: tarka
         shell: bash

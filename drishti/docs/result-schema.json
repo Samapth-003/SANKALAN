@@ -1,0 +1,594 @@
+{
+  "$defs": {
+    "Duplicate": {
+      "additionalProperties": false,
+      "properties": {
+        "status": {
+          "enum": [
+            "unique",
+            "duplicate"
+          ],
+          "title": "Status",
+          "type": "string"
+        },
+        "of": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Index of the first record with the same address or content.",
+          "title": "Of"
+        },
+        "matched_on": {
+          "anyOf": [
+            {
+              "enum": [
+                "url",
+                "content"
+              ],
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Matched On"
+        }
+      },
+      "required": [
+        "status"
+      ],
+      "title": "Duplicate",
+      "type": "object"
+    },
+    "Evidence": {
+      "additionalProperties": false,
+      "description": "Where a value came from, precisely enough to look it up again.",
+      "properties": {
+        "source_url": {
+          "title": "Source Url",
+          "type": "string"
+        },
+        "document_sha256": {
+          "description": "Hash of the exact bytes that were read.",
+          "title": "Document Sha256",
+          "type": "string"
+        },
+        "xpath": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "The element, for web pages and feeds.",
+          "title": "Xpath"
+        },
+        "attribute": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Set when the value is an attribute of the element.",
+          "title": "Attribute"
+        },
+        "json_pointer": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "The place in JSON, in JSON-LD, in a CSV file (/row/column) or in a PDF's lines.",
+          "title": "Json Pointer"
+        },
+        "page": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "The page of a PDF, counted from 1.",
+          "title": "Page"
+        },
+        "rendered": {
+          "default": false,
+          "description": "True when JavaScript built the page, so the hash is of the built page.",
+          "title": "Rendered",
+          "type": "boolean"
+        },
+        "transform": {
+          "description": "How the text at this place becomes the value.",
+          "title": "Transform",
+          "type": "string"
+        },
+        "text": {
+          "description": "The text at this place, cut to 300 characters.",
+          "title": "Text",
+          "type": "string"
+        }
+      },
+      "required": [
+        "source_url",
+        "document_sha256",
+        "transform",
+        "text"
+      ],
+      "title": "Evidence",
+      "type": "object"
+    },
+    "Failure": {
+      "additionalProperties": false,
+      "properties": {
+        "category": {
+          "$ref": "#/$defs/FailureCategory"
+        },
+        "message": {
+          "title": "Message",
+          "type": "string"
+        },
+        "url": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Url"
+        },
+        "http_status": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Http Status"
+        }
+      },
+      "required": [
+        "category",
+        "message"
+      ],
+      "title": "Failure",
+      "type": "object"
+    },
+    "FailureCategory": {
+      "enum": [
+        "invalid_url",
+        "unsafe_address",
+        "unsafe_redirect",
+        "robots_disallowed",
+        "access_denied",
+        "not_found",
+        "rate_limited",
+        "server_error",
+        "network",
+        "timeout",
+        "too_large",
+        "budget_exhausted",
+        "unsupported_content",
+        "needs_browser",
+        "parse",
+        "internal"
+      ],
+      "title": "FailureCategory",
+      "type": "string"
+    },
+    "FieldValue": {
+      "additionalProperties": false,
+      "properties": {
+        "value": {
+          "title": "Value",
+          "type": "string"
+        },
+        "method": {
+          "$ref": "#/$defs/Method"
+        },
+        "evidence": {
+          "$ref": "#/$defs/Evidence"
+        },
+        "verified": {
+          "default": false,
+          "description": "The value was derived a second time from the evidence and was the same.",
+          "title": "Verified",
+          "type": "boolean"
+        },
+        "agrees": {
+          "description": "Other methods that found the same value.",
+          "items": {
+            "$ref": "#/$defs/Method"
+          },
+          "title": "Agrees",
+          "type": "array"
+        },
+        "differs": {
+          "description": "Other methods that found another value.",
+          "items": {
+            "$ref": "#/$defs/Method"
+          },
+          "title": "Differs",
+          "type": "array"
+        }
+      },
+      "required": [
+        "value",
+        "method",
+        "evidence"
+      ],
+      "title": "FieldValue",
+      "type": "object"
+    },
+    "Method": {
+      "enum": [
+        "feed",
+        "json_ld",
+        "meta",
+        "semantic_html",
+        "layout",
+        "page_title",
+        "label",
+        "data",
+        "pdf",
+        "repeated_links"
+      ],
+      "title": "Method",
+      "type": "string"
+    },
+    "MissingField": {
+      "additionalProperties": false,
+      "properties": {
+        "field": {
+          "title": "Field",
+          "type": "string"
+        },
+        "reason": {
+          "title": "Reason",
+          "type": "string"
+        }
+      },
+      "required": [
+        "field",
+        "reason"
+      ],
+      "title": "MissingField",
+      "type": "object"
+    },
+    "Published": {
+      "additionalProperties": false,
+      "properties": {
+        "value": {
+          "title": "Value",
+          "type": "string"
+        },
+        "method": {
+          "$ref": "#/$defs/Method"
+        },
+        "evidence": {
+          "$ref": "#/$defs/Evidence"
+        },
+        "verified": {
+          "default": false,
+          "description": "The value was derived a second time from the evidence and was the same.",
+          "title": "Verified",
+          "type": "boolean"
+        },
+        "agrees": {
+          "description": "Other methods that found the same value.",
+          "items": {
+            "$ref": "#/$defs/Method"
+          },
+          "title": "Agrees",
+          "type": "array"
+        },
+        "differs": {
+          "description": "Other methods that found another value.",
+          "items": {
+            "$ref": "#/$defs/Method"
+          },
+          "title": "Differs",
+          "type": "array"
+        },
+        "precision": {
+          "enum": [
+            "date",
+            "datetime"
+          ],
+          "title": "Precision",
+          "type": "string"
+        },
+        "timezone_stated": {
+          "description": "False means that the website gave no time zone; none was assumed.",
+          "title": "Timezone Stated",
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "value",
+        "method",
+        "evidence",
+        "precision",
+        "timezone_stated"
+      ],
+      "title": "Published",
+      "type": "object"
+    },
+    "Record": {
+      "additionalProperties": false,
+      "properties": {
+        "source_url": {
+          "title": "Source Url",
+          "type": "string"
+        },
+        "fields": {
+          "additionalProperties": {
+            "$ref": "#/$defs/FieldValue"
+          },
+          "title": "Fields",
+          "type": "object"
+        },
+        "published": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Published"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "missing": {
+          "items": {
+            "$ref": "#/$defs/MissingField"
+          },
+          "title": "Missing",
+          "type": "array"
+        },
+        "duplicate": {
+          "$ref": "#/$defs/Duplicate"
+        },
+        "content_sha256": {
+          "title": "Content Sha256",
+          "type": "string"
+        }
+      },
+      "required": [
+        "source_url",
+        "fields",
+        "content_sha256"
+      ],
+      "title": "Record",
+      "type": "object"
+    },
+    "Status": {
+      "enum": [
+        "ok",
+        "partial",
+        "missing",
+        "blocked",
+        "failed"
+      ],
+      "title": "Status",
+      "type": "string"
+    },
+    "Step": {
+      "additionalProperties": false,
+      "properties": {
+        "name": {
+          "title": "Name",
+          "type": "string"
+        },
+        "outcome": {
+          "enum": [
+            "done",
+            "skipped",
+            "failed"
+          ],
+          "title": "Outcome",
+          "type": "string"
+        },
+        "detail": {
+          "default": "",
+          "title": "Detail",
+          "type": "string"
+        },
+        "duration_ms": {
+          "title": "Duration Ms",
+          "type": "number"
+        }
+      },
+      "required": [
+        "name",
+        "outcome",
+        "duration_ms"
+      ],
+      "title": "Step",
+      "type": "object"
+    },
+    "Validation": {
+      "additionalProperties": false,
+      "properties": {
+        "status": {
+          "enum": [
+            "passed",
+            "failed",
+            "not_run"
+          ],
+          "title": "Status",
+          "type": "string"
+        },
+        "fields_checked": {
+          "default": 0,
+          "title": "Fields Checked",
+          "type": "integer"
+        },
+        "fields_rejected": {
+          "default": 0,
+          "description": "Values dropped because their evidence did not hold.",
+          "title": "Fields Rejected",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "status"
+      ],
+      "title": "Validation",
+      "type": "object"
+    }
+  },
+  "additionalProperties": false,
+  "properties": {
+    "schema_version": {
+      "default": "2.0",
+      "title": "Schema Version",
+      "type": "string"
+    },
+    "task_id": {
+      "title": "Task Id",
+      "type": "string"
+    },
+    "status": {
+      "$ref": "#/$defs/Status"
+    },
+    "instruction": {
+      "title": "Instruction",
+      "type": "string"
+    },
+    "requested_url": {
+      "title": "Requested Url",
+      "type": "string"
+    },
+    "final_url": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Final Url"
+    },
+    "retrieved_at": {
+      "anyOf": [
+        {
+          "format": "date-time",
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Retrieved At"
+    },
+    "method": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/Method"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "description": "The method that found the records."
+    },
+    "records": {
+      "items": {
+        "$ref": "#/$defs/Record"
+      },
+      "title": "Records",
+      "type": "array"
+    },
+    "validation": {
+      "$ref": "#/$defs/Validation"
+    },
+    "confidence": {
+      "default": null,
+      "description": "Always null so far: no calibrated estimate exists yet, and none is made up.",
+      "title": "Confidence",
+      "type": "null"
+    },
+    "missing": {
+      "items": {
+        "$ref": "#/$defs/MissingField"
+      },
+      "title": "Missing",
+      "type": "array"
+    },
+    "errors": {
+      "items": {
+        "$ref": "#/$defs/Failure"
+      },
+      "title": "Errors",
+      "type": "array"
+    },
+    "warnings": {
+      "items": {
+        "type": "string"
+      },
+      "title": "Warnings",
+      "type": "array"
+    },
+    "steps": {
+      "items": {
+        "$ref": "#/$defs/Step"
+      },
+      "title": "Steps",
+      "type": "array"
+    },
+    "requests_made": {
+      "default": 0,
+      "title": "Requests Made",
+      "type": "integer"
+    },
+    "bytes_read": {
+      "default": 0,
+      "title": "Bytes Read",
+      "type": "integer"
+    },
+    "duration_ms": {
+      "default": 0,
+      "title": "Duration Ms",
+      "type": "number"
+    }
+  },
+  "required": [
+    "task_id",
+    "status",
+    "instruction",
+    "requested_url"
+  ],
+  "title": "ExtractionResult",
+  "type": "object"
+}

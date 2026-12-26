@@ -1,6 +1,6 @@
 # Reads the news websites whenever GitHub starts the schedule and puts the page online with GitHub Pages.
 # Lives in .github/workflows/ of the repository; sankalan-2 reads and checks the news,
-# pramaan compares each story with the other websites, frontend is the page.
+# drishti reads official notices that come without a summary, pramaan compares each story with the other websites, frontend is the page.
 name: Publish SANKALAN 2.0 news
 on:
   schedule:
@@ -8,7 +8,7 @@ on:
   workflow_dispatch:
   push:
     branches: [main]
-    paths: ["sankalan-2/**", "pramaan/**", "tarka/**", "smriti/**", "frontend/**", ".github/workflows/publish-news.yml"]
+    paths: ["sankalan-2/**", "drishti/**", "pramaan/**", "tarka/**", "smriti/**", "frontend/**", ".github/workflows/publish-news.yml"]
 permissions:
   contents: read
   pages: write
@@ -31,10 +31,19 @@ jobs:
       - uses: actions/setup-node@v6
         with:
           node-version: 22
+      # The Federal Reserve and the ECB send headlines without a summary. If this fails, the news goes out as before.
+      - name: Write the missing summaries of official notices (DRISHTI)
+        continue-on-error: true
+        timeout-minutes: 4
+        run: |
+          python -m venv /tmp/drishti
+          /tmp/drishti/bin/pip install --quiet ./drishti
+          /tmp/drishti/bin/python -m drishti.sankalan --settings sankalan-2/defaults.json --out summaries.json \
+            --previous "https://${GITHUB_REPOSITORY_OWNER,,}.github.io/${GITHUB_REPOSITORY#*/}/"
       - name: Read and check the news
         working-directory: sankalan-2
         run: >
-          python publish.py --out ../news
+          python publish.py --out ../news --summaries ../summaries.json
           --previous "https://${GITHUB_REPOSITORY_OWNER,,}.github.io/${GITHUB_REPOSITORY#*/}/"
           --edit-url "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/edit/main/sankalan-2/defaults.json"
       # If anything in the PRAMAAN steps fails, the news is published without its results.

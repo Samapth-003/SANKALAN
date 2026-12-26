@@ -1,0 +1,192 @@
+{
+  "pages": 10,
+  "systems": {
+    "DRISHTI": {
+      "title": {
+        "right": 6,
+        "found": 6,
+        "expected": 6,
+        "precision": 1.0,
+        "recall": 1.0,
+        "f1": 1.0
+      },
+      "published": {
+        "right": 4,
+        "found": 5,
+        "expected": 5,
+        "precision": 0.8,
+        "recall": 0.8,
+        "f1": 0.8
+      },
+      "author": {
+        "right": 2,
+        "found": 2,
+        "expected": 2,
+        "precision": 1.0,
+        "recall": 1.0,
+        "f1": 1.0
+      },
+      "body": {
+        "right": 4,
+        "found": 5,
+        "expected": 5,
+        "precision": 0.8,
+        "recall": 0.8,
+        "f1": 0.8
+      },
+      "listed url": {
+        "right": 6,
+        "found": 6,
+        "expected": 8,
+        "precision": 1.0,
+        "recall": 0.75,
+        "f1": 0.857
+      },
+      "listed title": {
+        "right": 6,
+        "found": 6,
+        "expected": 8,
+        "precision": 1.0,
+        "recall": 0.75,
+        "f1": 0.857
+      },
+      "listed published": {
+        "right": 3,
+        "found": 3,
+        "expected": 8,
+        "precision": 1.0,
+        "recall": 0.375,
+        "f1": 0.545
+      },
+      "all fields": {
+        "right": 31,
+        "found": 33,
+        "expected": 42,
+        "precision": 0.939,
+        "recall": 0.738,
+        "f1": 0.827
+      }
+    },
+    "Simple rules": {
+      "title": {
+        "right": 5,
+        "found": 5,
+        "expected": 6,
+        "precision": 1.0,
+        "recall": 0.833,
+        "f1": 0.909
+      },
+      "published": {
+        "right": 1,
+        "found": 1,
+        "expected": 5,
+        "precision": 1.0,
+        "recall": 0.2,
+        "f1": 0.333
+      },
+      "author": {
+        "right": 1,
+        "found": 1,
+        "expected": 2,
+        "precision": 1.0,
+        "recall": 0.5,
+        "f1": 0.667
+      },
+      "listed url": {
+        "right": 6,
+        "found": 8,
+        "expected": 8,
+        "precision": 0.75,
+        "recall": 0.75,
+        "f1": 0.75
+      },
+      "listed title": {
+        "right": 6,
+        "found": 6,
+        "expected": 8,
+        "precision": 1.0,
+        "recall": 0.75,
+        "f1": 0.857
+      },
+      "listed published": {
+        "right": 0,
+        "found": 0,
+        "expected": 8,
+        "precision": 0.0,
+        "recall": 0.0,
+        "f1": 0.0
+      },
+      "all fields": {
+        "right": 19,
+        "found": 21,
+        "expected": 37,
+        "precision": 0.905,
+        "recall": 0.514,
+        "f1": 0.655
+      }
+    },
+    "SANKALAN today": {
+      "published": {
+        "right": 1,
+        "found": 1,
+        "expected": 5,
+        "precision": 1.0,
+        "recall": 0.2,
+        "f1": 0.333
+      },
+      "listed url": {
+        "right": 0,
+        "found": 0,
+        "expected": 8,
+        "precision": 0.0,
+        "recall": 0.0,
+        "f1": 0.0
+      },
+      "listed title": {
+        "right": 0,
+        "found": 0,
+        "expected": 8,
+        "precision": 0.0,
+        "recall": 0.0,
+        "f1": 0.0
+      },
+      "listed published": {
+        "right": 0,
+        "found": 0,
+        "expected": 8,
+        "precision": 0.0,
+        "recall": 0.0,
+        "f1": 0.0
+      },
+      "all fields": {
+        "right": 1,
+        "found": 1,
+        "expected": 29,
+        "precision": 1.0,
+        "recall": 0.034,
+        "f1": 0.067
+      }
+    }
+  },
+  "evidence": {
+    "values": 33,
+    "verified": 33
+  },
+  "milliseconds_per_page": {
+    "median": 0.4,
+    "max": 1.03
+  },
+  "mistakes": [
+    "h02_modern_testids body: found 'wrong', expected 'right'",
+    "h05_related_dates_first published: found '2026-11-20', expected '2026-11-18'",
+    "h07_dated_groups listed published: found None, expected '2026-11-18'",
+    "h07_dated_groups listed published: found None, expected '2026-11-18'",
+    "h07_dated_groups listed published: found None, expected '2026-11-16'",
+    "h08_cards_read_more listed url: found None, expected 'https://news.example/mills-second-shift'",
+    "h08_cards_read_more listed title: found None, expected 'Mills ask for a second shift'",
+    "h08_cards_read_more listed published: found None, expected '2026-11-18'",
+    "h08_cards_read_more listed url: found None, expected 'https://news.example/rail-freight-cut'",
+    "h08_cards_read_more listed title: found None, expected 'Rail freight rates cut for grain'",
+    "h08_cards_read_more listed published: found None, expected '2026-11-17'"
+  ]
+}

@@ -1,0 +1,69 @@
+[build-system]
+requires = ["hatchling>=1.27"]
+build-backend = "hatchling.build"
+
+[project]
+name = "drishti-ai"
+version = "0.2.1"
+description = "DRISHTI reads web pages and feeds and returns structured results, each value backed by evidence."
+readme = "README.md"
+requires-python = ">=3.11"
+license = "Apache-2.0"
+license-files = ["LICENSE"]
+keywords = ["web", "extraction", "evidence", "rss", "news"]
+classifiers = [
+  "Development Status :: 3 - Alpha",
+  "Programming Language :: Python :: 3",
+  "Operating System :: OS Independent",
+]
+dependencies = [
+  "httpx2>=2.13,<3",
+  "lxml>=6,<7",
+  "protego>=0.5,<1",
+  "pydantic>=2.11,<3",
+  "pypdfium2>=5,<6",
+]
+
+[project.optional-dependencies]
+browser = ["playwright>=1.50,<2"]
+dev = ["fpdf2>=2.8", "playwright>=1.50,<2", "mypy>=1.15", "pytest>=8.3", "pytest-cov>=6", "ruff>=0.11"]
+
+[project.scripts]
+drishti = "drishti.cli:main"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/drishti"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["tests"]
+addopts = "-q"
+
+[tool.coverage.run]
+source = ["drishti"]
+branch = true
+concurrency = ["thread", "greenlet"]
+
+[tool.coverage.report]
+fail_under = 85
+show_missing = true
+
+[tool.ruff]
+line-length = 120
+target-version = "py311"
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "B", "UP", "S", "SIM"]
+
+[tool.ruff.lint.per-file-ignores]
+"tests/*" = ["S"]
+"benchmarks/*" = ["S"]
+
+[tool.mypy]
+strict = true
+packages = ["drishti"]
+mypy_path = "src"
+
+[[tool.mypy.overrides]]
+module = ["lxml.*", "protego.*", "pypdfium2.*"]
+ignore_missing_imports = true
