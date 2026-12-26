@@ -8,7 +8,7 @@ on:
   workflow_dispatch:
   push:
     branches: [main]
-    paths: ["sankalan-2/**", "pramaan/**", "tarka/**", "frontend/**", ".github/workflows/publish-news.yml"]
+    paths: ["sankalan-2/**", "pramaan/**", "tarka/**", "smriti/**", "frontend/**", ".github/workflows/publish-news.yml"]
 permissions:
   contents: read
   pages: write
@@ -85,6 +85,25 @@ jobs:
         working-directory: frontend
         run: >
           node scripts/publish.mjs --news ../news --out ../site
+          --previous "https://${GITHUB_REPOSITORY_OWNER,,}.github.io/${GITHUB_REPOSITORY#*/}/"
+      # If anything in the SMRITI steps fails, the page is published without the story history, and the next
+      # run continues from the copy that the cache keeps once a day.
+      - name: Find the date for SMRITI's copy
+        id: today
+        run: echo "date=$(date -u +%F)" >> "$GITHUB_OUTPUT"
+      - name: Keep a copy of the story history (SMRITI)
+        continue-on-error: true
+        uses: actions/cache@v5
+        with:
+          path: smriti/backup
+          key: smriti-history-${{ steps.today.outputs.date }}
+          restore-keys: smriti-history-
+      - name: Remember each story with how the indices moved afterwards (SMRITI)
+        continue-on-error: true
+        timeout-minutes: 3
+        working-directory: smriti
+        run: >
+          python history.py --news ../news --site ../site --backup backup
           --previous "https://${GITHUB_REPOSITORY_OWNER,,}.github.io/${GITHUB_REPOSITORY#*/}/"
       - uses: actions/upload-pages-artifact@v5
         with:
