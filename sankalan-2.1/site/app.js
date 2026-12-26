@@ -187,7 +187,7 @@ const pages = {
       <p class="stamp" id="scopen"></p>${['What is the overall sentiment, and why?', 'Which items are the most negative?', 'Which items are the most positive?', 'Compare the sentiment of the different sources or companies.'].map(q => `<button class="chip" data-ask>${q}</button>`).join('')}
       ${st.chat.length ? '<button class="chip" data-clearchat>Clear the chat</button>' : ''}</aside>
       <section><div id="log" aria-live="polite">${st.chat.length ? st.chat.map(bubble).join('') : '<p class="mute">Choose what to read, then ask a question. Each answer lists the items it is based on.</p>'}</div>
-      <form id="ask"><textarea id="q" aria-label="Your question" placeholder="Ask about sentiment">${esc(st.draft)}</textarea><button class="chip">Ask</button></form><p class="stamp" id="chatnote">${C.helper ? 'Answers come from a free AI model and can be wrong, so check the linked items.' : hosted ? 'Answers come from fixed word rules, without AI. They judge the wording of each item and can miss context, so check the linked items.' : "Answers use your own Claude account's normal usage, with no separate charge. If Claude cannot answer, a simple built-in reader does."}</p></section></div>`;
+      <form id="ask"><textarea id="q" aria-label="Your question" placeholder="Ask about sentiment">${esc(st.draft)}</textarea><button class="chip">Ask</button></form><p class="stamp" id="chatnote">${C.helper ? 'Answers come from a free AI model and can be wrong, so check the linked items.' : hosted ? 'A small AI model and fixed rules for India read each item as good, bad or neither for India or for the company it is about. In our test about 1 in 4 readings was wrong, so check the linked items. This is not advice.' : "Answers use your own Claude account's normal usage, with no separate charge. If Claude cannot answer, a simple built-in reader does."}</p></section></div>`;
   },
 };
 
@@ -252,7 +252,7 @@ const ref = (m, n) => { const r = m.refs?.[n]; return r ? [].concat(r) : null; }
 const inline = (m, t) => esc(t).replace(/\*\*(.+?)\*\*/g, '<b>$1</b>').replace(/\[(\d+(?:, ?\d+)*)\]/g, (s, l) => l.split(/, ?/).map(n => ref(m, n) ? `<a href="${web(ref(m, n)[0])}" target="_blank" rel="noopener" aria-label="Open item ${n}">[${n}]</a>` : `[${n}]`).join(' '));
 const block = (m, b) => b.kind === 'head' ? `<h3>${inline(m, b.text)}</h3>` : b.kind === 'text' ? `<p>${inline(m, b.text)}</p>` : b.kind === 'list' ? `<ul>${b.items.map(t => `<li>${inline(m, t)}</li>`).join('')}</ul>`
   : `<h3 class="tone ${b.label}">${b.label[0].toUpperCase() + b.label.slice(1)}</h3><ul>${b.items.map(x => { const [u, by] = ref(m, x.n) || []; return `<li>${inline(m, x.text)}<span>${u ? `<a href="${web(u)}" target="_blank" rel="noopener">${esc(by || 'Open item')}</a>` : ''}${x.why ? `<i>${esc(x.why)}</i>` : ''}</span></li>`; }).join('')}</ul>`;
-const bubble = m => m.role === 'user' ? `<p class="me">${esc(m.text)}</p>` : `<div class="bot">${TONE.layout(m.text).map(b => block(m, b)).join('')}${m.by ? '<small>Read by fixed word rules, without AI.</small>' : ''}</div>`;
+const bubble = m => m.role === 'user' ? `<p class="me">${esc(m.text)}</p>` : `<div class="bot">${TONE.layout(m.text).map(b => block(m, b)).join('')}${m.by ? `<small>Read by ${m.by === 'model' ? 'a small AI model and fixed rules for India' : 'fixed word rules, without AI'}.</small>` : ''}</div>`;
 const RULES = `You are the sentiment reader on SANKALAN, a site that extracts Indian market news. Your only job is to analyse the sentiment of the numbered items given to you.
 - Label sentiment as positive, negative or neutral, and say which words or facts in the item led you to it.
 - Use only the items. Cite them as [3] or [3, 7]. Say so if the items do not cover the question. Never invent facts, figures or items.
@@ -302,8 +302,8 @@ async function ask(q) {
   const simple = why => {                      // the built-in reader in tone.js, which needs no outside service
     const l = hit.length ? hit : base, about = ws.map(w => `"${w}"`).join(', ');
     const head = ws.length && !hit.length ? `No extracted item mentions ${about}. This is the reading of ${from} instead.\n` : hit.length ? `Items that match ${about}${wide ? `, from everything extracted, because ${from} has too little on this` : ` in ${from}`}.\n` : '';
-    const order = []; const text = head + TONE.answer(q, l.map(x => ({name: by(x), title: x.title, text: x.text}))).replace(/\[([\d, ]+)\]|(?<=^\w+ \| )\d+/gm, (s, g) => { const to = (g || s).split(', ').map(n => { if (!order.includes(n)) order.push(n); return order.indexOf(n) + 1; }).join(', '); return g ? `[${to}]` : to; });   // number the items in the order they are named
-    finish({role: 'bot', text, by: 'words', refs: Object.fromEntries(order.map((n, i) => [i + 1, refer(l[n - 1])]))}, `${why}It judges the wording of each item and can miss context, so check the linked items. Extracted up to ${both(D.news.updated)}.`);
+    const order = []; const text = head + TONE.answer(q, l.map(x => ({name: by(x), title: x.title, text: x.text, tone: x.tone}))).replace(/\[([\d, ]+)\]|(?<=^\w+ \| )\d+/gm, (s, g) => { const to = (g || s).split(', ').map(n => { if (!order.includes(n)) order.push(n); return order.indexOf(n) + 1; }).join(', '); return g ? `[${to}]` : to; });   // number the items in the order they are named
+    finish({role: 'bot', text, by: l.some(x => x.tone) ? 'model' : 'words', refs: Object.fromEntries(order.map((n, i) => [i + 1, refer(l[n - 1])]))}, `${why}It can miss context, so check the linked items. Extracted up to ${both(D.news.updated)}.`);
   };
   try {
     const sample = C.helper ? helper : await Promise.race([self.claude?.use?.('sample') ?? null, new Promise(r => setTimeout(r, 20000, null))]);

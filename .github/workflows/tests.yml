@@ -71,6 +71,12 @@ jobs:
         run: |
           pip install --quiet -r requirements-dev.txt
           python -m pytest -q
+      - name: Sentiment tests
+        working-directory: sentiment
+        shell: bash
+        run: |
+          pip install --quiet -r ../pramaan/requirements.txt
+          python -m unittest discover -v tests
       - name: SMRITI story history tests
         working-directory: smriti
         shell: bash
