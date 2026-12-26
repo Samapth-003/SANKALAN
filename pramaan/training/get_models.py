@@ -4,6 +4,7 @@
     python -m training.get_models
 
 The encoder is downloaded as it is. The nli model is converted to a smaller format, which needs PyTorch.
+Only its word table is made smaller. Whole-number calculations can differ between processors.
 """
 import hashlib
 import os
@@ -42,7 +43,7 @@ def get_nli():
     with tempfile.TemporaryDirectory() as folder:
         torch.onnx.export(model, (x["input_ids"], x["attention_mask"]), f"{folder}/full.onnx", input_names=["input_ids", "attention_mask"],
                           output_names=["logits"], dynamic_axes=axes, opset_version=17, dynamo=False)
-        quantize_dynamic(f"{folder}/full.onnx", f"{folder}/model.onnx", weight_type=QuantType.QInt8, per_channel=True)
+        quantize_dynamic(f"{folder}/full.onnx", f"{folder}/model.onnx", weight_type=QuantType.QInt8, op_types_to_quantize=["Gather"])
         tokenizer.save_pretrained(folder)
         (MODELS / "nli").mkdir(parents=True, exist_ok=True)
         for file in ("tokenizer.json", "model.onnx"):

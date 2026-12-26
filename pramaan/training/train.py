@@ -29,7 +29,7 @@ def _score(rows):
 def stance_features(split, size, workers=2):
     """Model scores are kept in datasets/cache, because they take the longest."""
     rows = stance_rows(split, size)
-    cache = ROOT / "datasets" / "cache" / f"nli-{split}-{size}.npy"
+    cache = ROOT / "datasets" / "cache" / f"nli-{split}-{size}-{(models.FOLDER / 'nli' / 'model.onnx').stat().st_size}.npy"
     if cache.is_file():
         logits = np.load(cache)
         x = [features(r["claim"], r["evidence"], l) for r, l in zip(rows, logits)]

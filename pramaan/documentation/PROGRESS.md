@@ -9,33 +9,40 @@ Measured by `training/train.py` and `evaluation/evaluate.py`. `evaluation/evalua
 | | Accuracy | Calibration error |
 |---|---|---|
 | Always the most common answer | 49.2% | |
-| Open model alone | 75.2% | 7.9 points |
-| With PRAMAAN's trained layer | 78.7% | 0.9 points |
+| Open model alone | 77.4% | 9.6 points |
+| With PRAMAAN's trained layer | 78.9% | 2.1 points |
 
-When it says "contradicts", it is right 79% of the time, and it finds 76% of the contradictions.
+When it says "contradicts", it is right 81% of the time, and it finds 75% of the contradictions.
 
 **48 claims about real SANKALAN stories, 24 true and 24 false, written by hand**
 
 | | True claims supported | False claims contradicted | False claims supported |
 |---|---|---|---|
 | PRAMAAN, first run | 20 of 24 | 19 of 24 | 1 |
-| PRAMAAN after the fix below | 20 of 24 | 19 of 24 | 0 |
+| PRAMAAN 0.1.1, after the changes below | 20 of 24 | 21 of 24 | 0 |
 | Open model alone, closest passage | 24 of 24 | 22 of 24 | 1 |
 
 - The first run marked one false claim ("was appointed" for a director who resigned) as Verified. A check for opposite words was added after that, so the second row is no longer a clean test.
 - On these easy claims the open model alone finds more than PRAMAAN does. PRAMAAN gives up some answers to be careful.
 - Two true claims also got contradicting evidence, so they came out as Conflicting Evidence.
-- The final status is stricter still: 6 of the 24 false claims became Contradicted and 18 Unverified, because one news source alone is not enough.
+- The final status is stricter still: 7 of the 24 false claims became Contradicted and 17 Unverified, because one news source alone is not enough.
 
 **185 real headlines, each checked against the other websites**
 
-None was called Contradicted. 2 were Verified, 12 Partially Verified, 1 Conflicting and 170 Unverified. Most headlines have no second report in the 399 short summaries that SANKALAN holds. More evidence is what would help most.
+None was called Contradicted. 1 was Verified, 9 Partially Verified, 1 Conflicting and 174 Unverified. Most headlines have no second report in the 399 short summaries that SANKALAN holds. More evidence is what would help most.
 
 **Claim sorting on ClaimBuster**: 82.2% for fact or not a fact, against 65.7% for always giving the most common answer.
 
 **Search**: the right document is first for 95.8% of the 48 claims and in the first five for all. Keyword search alone does as well on this small set.
 
-**Tests**: 75 automated tests pass on Linux with Python 3.13.
+**Full article text**: DRISHTI collected the text of 47 stories from RBI, SEBI, Alt News, the Federal Reserve and the ECB. Added to the evidence, it verified no more of the 159 news headlines: 10 with it and 10 without. Those websites wrote about other subjects. Text from other news websites is what is missing.
+
+**Tests**: 76 automated tests pass on Linux with Python 3.13.
+
+**Changes in 0.1.1**
+
+- The first conversion of the language model calculated in whole numbers. On GitHub, 4 headlines lost the support that they had on the test computer. The likely reason is that such calculations differ on processors without VNNI. This was not reproduced on such a processor. Now only the word table is compressed. The file grew from 172 MB to 273 MB, and a check takes about twice as long.
+- Company filings that name SEBI's insider trading rules had "verified" a story about new SEBI proposals. Evidence must now be closer to the claim before it can confirm it.
 
 ## Modules
 
