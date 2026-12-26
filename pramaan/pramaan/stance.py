@@ -60,6 +60,7 @@ def features(claim, evidence, logits):
 
 SURE = 0.6        # confidence needed before a passage counts for or against a claim
 CLOSE = 0.5        # a passage must be this close in meaning before it can contradict a claim
+CLOSE_SUPPORT = 0.6  # and this close before it can confirm one: company filings that name a regulator are not about its plans
 VERY_SURE = 0.9    # what the open model must give when no exact check points to a difference
 
 
@@ -75,6 +76,8 @@ def _guard(claim, unit, chance, raw, closeness):
     if names is not None and names < 0.5:
         return "neutral", ["This source may be about someone or something else"]
     if stance == "supports":
+        if closeness is not None and closeness < CLOSE_SUPPORT:
+            return "neutral", ["This source seems to be about another subject"]
         if q["conflicts"] or q["missing"] or d["conflicts"]:
             return "neutral", differences + [f"This source does not state {m}" for m in q["missing"]]
         if _opposite(claim, unit):

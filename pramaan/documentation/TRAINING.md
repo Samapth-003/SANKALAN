@@ -4,7 +4,7 @@
 
 | Model | Job | Made by |
 |---|---|---|
-| nli, 172 MB | Reads a claim beside a sentence | Open model, not trained here |
+| nli, 273 MB | Reads a claim beside a sentence | Open model, not trained here |
 | encoder, 23 MB | Turns text into vectors | Open model, not trained here |
 | stance, 4 KB | Joins the nli scores with the exact checks | Trained here on 4,000 pairs |
 | claim_type, 44 KB | Scores how much a statement needs checking | Trained here on ClaimBuster |
@@ -18,6 +18,8 @@ The nli model was chosen on VitaminC's dev part. Accuracy when used alone:
 | The same, compressed | 60.0% | 240 |
 | cross-encoder/nli-deberta-v3-base, compressed | 57.1% | 240 |
 | cross-encoder/nli-deberta-v3-small, compressed | 53.8% | 240 |
+
+These figures come from the first conversion of each model. The version in use since 0.1.1 is right on 77.4% of the 2,000 test pairs when used alone.
 
 The chosen model had seen the train part of VitaminC, which the others had not. So PRAMAAN does not train on that part. It uses dev, divided by Wikipedia page, and measures on test.
 

@@ -48,6 +48,12 @@ def test_a_source_cannot_confirm_itself(engine):
     assert engine.check("RBI cuts repo rate to 5.25%").status is Status.PARTIAL
 
 
+def test_a_routine_filing_does_not_confirm_news_about_the_regulator(engine):
+    engine.memory.add([{"title": "NIBE Limited: Trading Window", "url": "https://nsearchives.nseindia.in/a", "text": "NIBE Limited has informed the "
+                        "Exchange regarding the Trading Window closure pursuant to SEBI (Prohibition of Insider Trading) Regulations, 2015"}])
+    assert not engine.check("Sebi proposes tighter curbs on insider trading across all UPSI events").supporting
+
+
 def test_other_stories_of_the_same_website_can_be_left_out(engine):
     engine.memory.add([RBI])
     claim, own = "The Reserve Bank of India raised the repo rate by 50 basis points", "https://www.rbi.org.in/other"
