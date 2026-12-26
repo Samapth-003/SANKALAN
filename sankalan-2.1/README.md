@@ -9,7 +9,7 @@ The page at https://samapth-003.github.io/SANKALAN/. It comes from the [SANKALAN
 - Prices come from official sources instead of Yahoo Finance, for the same reason. `build/prices.py` says which. Gold, foreign share indices, the dollar index, the UAE dirham and the Sensex level have no such source and are not shown.
 - **Live Brent**: TradingView's free mini chart in a frame (`live()` in `site/app.js`). "Refresh price" loads that frame again and nothing else. Keep the TradingView link, which is the condition for using it. ICE forbids reading its website.
 - **Indian basket crude oil**: from PPAC, read about every 30 minutes. PPAC's terms allow reuse with the source named. Its website policy also asks for permission by e-mail, which has not been requested.
-- **Checks** under a story: what PRAMAAN found at the other sources and how TARKA rates its effect on the indices.
+- **Checks** under a story: what PRAMAAN found at the other sources and in the company's own NSE announcements, and how TARKA rates its effect on the indices.
 - **Before the market opens** at the top of the first page: up to five stories since the last close that TARKA rates Matters.
 - **Extract now** never leaves the page. It loads the newest extraction and says when the next is due. Starting one from the page needs the helper of the 2.1 project.
 - It updates about every 15 minutes on every day, started by `.github/workflows/news-timer.yml`. The wait timer of the environment `news-timer` (Settings, Environments) sets the time, and the page takes it over by itself (`minutes` in `site/config.js`). The NSE and the Indian basket are read about every 30 minutes and some other sources every hour: `REST` in `build/collect.py`, `every` in `../sankalan-2/defaults.json`.
@@ -40,6 +40,7 @@ If PRAMAAN, TARKA or SMRITI fails, the page goes online without that part. If th
 ## Change it
 
 - What matters to retail traders, and the trust in each publisher: `build/topics.json`.
+- Company announcements for PRAMAAN: `ANNOUNCEMENTS` in `build/join.py`. `('BSE',)` leaves out NSE and `()` turns this check off. The page's own list of announcements is not affected.
 - The feeds: `FEEDS` in `build/collect.py`. The extra websites: `sankalan-2/defaults.json`, and `SOURCES` in `build/join.py`.
 
 Tests: `node --test tests/*.mjs`, and `python3 tests/test_join.py`, `test_judge.py`, `test_days.py`, `test_prices.py` and `test_safety.py`.

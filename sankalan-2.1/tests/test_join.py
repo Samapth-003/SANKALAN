@@ -53,6 +53,30 @@ class Join(unittest.TestCase):
         self.assertEqual(join.add_checks(news['items'], models), 1)
         self.assertEqual([x.get('tarkaSize') for x in news['items']], ['about 50 NIFTY points', None]); self.assertNotIn('tarka', news['items'][1])
 
+class Announcements(unittest.TestCase):
+    def filing(self, symbol='GRASIM', time='2026-12-25T12:16:00+05:30', **more):
+        return dict(id='1', nse=symbol, subject='Issue of Securities', text='The committee approved debentures of up to Rs. 1,380 crores.', url='https://nsearchives.nseindia.in/1.pdf', time=time, seen=time) | more
+    def found(self, title, *filings):
+        x = story(title=title, time='2026-12-26T15:16:00+05:30')
+        return [a['company'] for a in join.announcements([x], filings).get(x['id'], [])]
+    def test_the_company_in_the_headline(self):
+        self.assertEqual(self.found('Grasim Industries plans to raise up to ₹1,380 crore', self.filing()), ['Grasim Industries Limited'])
+        self.assertEqual(self.found('Tata Power plans to raise ₹1,380 crore', self.filing(), self.filing('TATATECH')), [])          # Tata alone is no company
+        self.assertEqual(self.found('Gold prices rise', self.filing()), [])
+        self.assertEqual(self.found('Adani Ports shares rise', self.filing('ADANIENT')), [])
+        self.assertEqual(self.found('Reserve Bank of India (Digital Payments) Directions, 2026', self.filing('BANKINDIA')), [])
+    def test_only_the_same_days(self):
+        self.assertEqual(self.found('Grasim Industries plans to raise money', self.filing(time='2026-12-18T12:16:00+05:30')), [])
+    def test_an_exchange_can_be_left_out(self):
+        kept = join.ANNOUNCEMENTS
+        try:
+            join.ANNOUNCEMENTS = ('BSE',); self.assertEqual(self.found('Grasim Industries plans to raise money', self.filing()), [])
+        finally: join.ANNOUNCEMENTS = kept
+    def test_the_models_get_them(self):
+        news = page(story(title='Grasim Industries plans to raise money', time='2026-12-26', sort='published'))
+        models, _ = join.for_models(news, view(), {'items': []}, [self.filing()])
+        self.assertEqual([a['exchange'] for a in models['items'][0]['announcements']], ['NSE'])
+
 class Start(unittest.TestCase):
     def setUp(self):
         self.folder = tempfile.TemporaryDirectory(); self.kept, collect.DATA = collect.DATA, Path(self.folder.name)

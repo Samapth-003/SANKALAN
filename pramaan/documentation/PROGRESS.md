@@ -50,7 +50,19 @@ None was called Contradicted. 1 was Verified, 9 Partially Verified, 1 Conflictin
 
 The SANKALAN pairs were labelled by hand from 188 stories and also used to choose the rule. A separate model trained on HLGD found nothing more in them, so it is not used. On the live page of 26 December, one more of 63 headlines shows another report.
 
-**Tests**: 79 automated tests pass on Linux with Python 3.13.
+**A company's own announcement**: a headline that names a listed company is compared with that company's stock exchange announcements, up to five days older and two days newer. An announcement that states the headline gives "Verified". One that only gives the same amount of money gives "Partially Verified". An announcement never counts against a headline, because a company files many on other matters.
+
+| Live page of 26 December 2026 | Result |
+|---|---|
+| News stories that PRAMAAN compares | 211 |
+| With a matching announcement | 10: 3 confirmed, 7 with the same figure |
+| Matches that were wrong, read by eye | 0 of 10 |
+| Stories with any support from another website or the company | 28, against 20 without the announcements |
+| Stories with an announcement that covers the same fact, but not matched | 5 or 6, for example Indian Bank and Canara Bank, whose ₹9,000 crore is a sum of two amounts |
+
+The rules were chosen on these same stories, so new ones may do worse. In a harder test, the first sentences of 225 announcements were compared with other announcements of the same company: 36 matched, of which about 6 were doubtful. The check depends on NSE and BSE data that SANKALAN already collects. `ANNOUNCEMENTS` in `sankalan-2.1/build/join.py` turns it off.
+
+**Tests**: 90 automated tests pass on Linux with Python 3.13.
 
 **Changes in 0.1.1**
 
@@ -80,6 +92,7 @@ The SANKALAN pairs were labelled by hand from 188 stories and also used to choos
 - English only.
 - Prices that change during the day look like contradictions when the claim has no date. Send `claim_date`.
 - Tables, such as RBI auction results, are read poorly.
+- Two companies that do similar things on the same days can look like a contradiction: Straive's ₹3,000 crore share sale was compared with Quest Global's of ₹10,766 crore.
 - An amount in dollars is not compared with the same amount in rupees.
 - "Verified" from one official source rests on the model reading it correctly. Look at the evidence shown before acting on it.
 

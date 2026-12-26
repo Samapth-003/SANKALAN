@@ -11,7 +11,7 @@ _VERB = (r"(?:is|are|was|were|has|have|had|will|would|rose|fell|said|says|grew|c
 _SPLIT = re.compile(rf";\s+|,?\s+(?:while|whereas|but)\s+|,?\s+and\s+(?=(?:(?:the|its|a|an)\s+)?(?:[\w&'-]+\s+){{1,4}}?{_VERB}\b)", re.I)
 _ASSUMPTION = re.compile(r"^\s*(?:if|assuming|suppose|supposing|provided that|in case|were)\b|\bassum(?:e|es|ing|ption)\b|\bhypothetical", re.I)
 _PREDICTION = re.compile(r"\b(?:will|won't|shall|going to|(?:is|are|was|were) (?:expected|likely|set|poised|projected|forecast|slated|due|tipped) to|"
-                         r"(?:expects?|forecasts?|predicts?|projects?|sees|anticipates?|estimates?)\b.*\b(?:to|will|by|in)|may|might|could|"
+                         r"(?:expects?|forecasts?|predicts?|projects|sees|anticipates?|estimates?)\b.*\b(?:to|will|by|in)|(?<!till )(?<!until )(?<!in )(?<!by )(?<!from )(?<!since )may(?! \d)|might|could|"
                          r"target price|price target|outlook|next (?:week|month|quarter|year)|by (?:FY)?20[3-9]\d|likely to|set to|to (?:rise|fall|grow|hit|reach|launch|open))\b", re.I)
 _OPINION = re.compile(r"\b(?:i|we) (?:think|believe|feel|hope|suspect)\b|\b(?:should|must|ought|best|worst|great|terrible|awful|amazing|beautiful|"
                       r"excellent|disappointing|attractive|worrying|unfair|wonderful|horrible|sadly|unfortunately|arguably|perhaps|seems?|appears?|"

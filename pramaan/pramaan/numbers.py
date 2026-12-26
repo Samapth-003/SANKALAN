@@ -15,8 +15,8 @@ MONTHS = {m: i + 1 for i, m in enumerate("jan feb mar apr may jun jul aug sep oc
 _LONG = "crores|crore|lakhs|lakh|lac|thousand|million|billion|trillion|mln|bln|trn|mn|bn|tn|cr"
 
 _NUMBER = re.compile(
-    r"(?P<cur>us\$|₹|\$|€|£|¥|\brs\.?|\binr\b|\busd\b|\beur\b|\bgbp\b)?\s*"
-    r"(?P<sign>(?<![\w)])[-−+])?(?<![\w.,])(?P<num>\d+(?:,\d+)*(?:\.\d+)?)"
+    r"(?P<cur>us\$|₹|\$|€|£|¥|\brs\.?|\b(?:inr|usd|eur|gbp)(?![a-z]))?\s*"
+    r"(?P<sign>(?<![\w)])[-−+])?(?:(?<![\w.,])|(?<=\brs\.)|(?<=\brs)|(?<=\b(?:inr|usd|eur|gbp)))(?P<num>\d+(?:,\d+)*(?:\.\d+)?)"
     rf"(?:(?P<short>[kmbt])\b)?(?:[\s-]*(?P<scale>{_LONG})\b)?"
     r"(?:\s*(?P<per>%|per\s?cent\b|percent\b|percentage points?\b|pp\b)|\s*(?P<bps>bps\b|basis points?\b)"
     r"|[\s-]*(?P<times>x\b|times\b|-?fold\b)|\s+(?P<cur2>rupees?|dollars?|euros?|pounds|yen)\b|[\s-]+(?P<span>day|week|month|year)s?\b)?", re.I)
