@@ -12,8 +12,9 @@ The page at https://samapth-003.github.io/SANKALAN/. It comes from the [SANKALAN
 - **Extract now** never leaves the page. It loads the newest extraction and says when the next is due. Starting one from the page needs the helper of the 2.1 project.
 - It updates about every 30 minutes on every day, started by `.github/workflows/news-timer.yml`.
 - There is no `data` branch. Each run takes the news of the last 7 days back from the page that is online.
+- The words speak to retail traders in India, not to a team (Sam's decision, 26 December 2026).
 
-`build/judge.py` and `site/tone.js` are exact copies. To take over a newer version of the 2.1 project, copy those again, and compare `build/collect.py`, `site/app.js`, `site/app.css`, `site/index.html`, `site/config.js` and `build/topics.json` by hand.
+`site/tone.js` is an exact copy. To take over a newer version of the 2.1 project, copy it again, and compare `build/judge.py`, `build/collect.py`, `site/app.js`, `site/app.css`, `site/index.html`, `site/config.js` and `build/topics.json` by hand.
 
 ## One update
 
@@ -27,7 +28,7 @@ If PRAMAAN, TARKA or SMRITI fails, the page goes online without that part. If th
 
 ## Change it
 
-- What matters to the team, and the trust in each publisher: `build/topics.json`.
+- What matters to retail traders, and the trust in each publisher: `build/topics.json`.
 - The feeds: `FEEDS` in `build/collect.py`. The extra websites: `sankalan-2/defaults.json`, and `SOURCES` in `build/join.py`.
 
 Tests: `node --test tests/*.mjs`, and `python3 tests/test_join.py`, `test_judge.py` and `test_days.py`.

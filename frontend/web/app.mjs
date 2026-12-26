@@ -35,7 +35,7 @@ let day = today();
 let dayChosen = false;
 let leftOut = [];
 let checked = [];
-let team = "our team";
+let team = "retail traders";
 let session = "";
 let term = "";
 let dialogTrigger;
@@ -189,7 +189,7 @@ function morningSummary() {
   const support = item => /Supported by /.test(item.pramaan) ? " · also reported by another website"
     : /No other website/.test(item.pramaan) ? " · not confirmed by another website" : "";
   return `<h2>Before the market ${opened ? "opened" : "opens"} on ${weekday(span.day)}</h2>
-    <p class="muted">News since the close on ${weekday(span.closed)} that TARKA rates Matters. Sizes are typical moves, up or down. Ratings of market-wide news are not proven yet.</p>
+    <p class="muted">News since the close on ${weekday(span.closed)} that TARKA rates Matters. Sizes are typical moves, up or down. TARKA cannot say which way prices will go, and its ratings of market-wide news are not proven yet.</p>
     ${rows.length ? `<ol>${rows.map(item => `<li><button class="story-title" type="button" data-story="${escape(item.url)}">${escape(item.title)}</button>
       <p><strong>${escape(item.tarkaSize)}</strong>${support(item)}</p>
       <p class="muted">${escape(item.source)} · ${item.publishedAt ? indiaMoment(item.publishedAt) : displayDay(item.dateOnly)}</p></li>`).join("")}</ol>`

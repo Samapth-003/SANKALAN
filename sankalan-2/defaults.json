@@ -1,5 +1,5 @@
 {
-  "team": "our team",
+  "team": "retail traders",
   "refresh_minutes": 15,
   "sources": [
     {
@@ -181,7 +181,7 @@
       "ignore": []
     },
     {
-      "name": "Other companies we follow",
+      "name": "Other companies",
       "keywords": [
         "Sun Pharmaceutical Industries",
         "HCL Technologies",

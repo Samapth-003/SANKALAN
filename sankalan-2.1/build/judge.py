@@ -1,4 +1,4 @@
-"""Sorts the collected stories: which matter to our team, which need a look, which are likely fake, which are left out.
+"""Sorts the collected stories: which matter to retail traders, which need a look, which are likely fake, which are left out.
 
 The rules come from Sam's first SANKALAN 2.0 page. They look for warning signs and prove nothing, so every
 story keeps its reasons and the site shows them. The topics and the trust in each publisher are in topics.json.
@@ -72,7 +72,7 @@ def judge(items, checks, now, at):
         x['on'] = [name for name, _ in hits]
         x['also'] = []
         if hits: why.insert(0, 'About ' + '; '.join(f"{name} ({', '.join(found[:3])})" for name, found in hits[:3]))
-        else: why = ['Touches none of our topics']
+        else: why = ['Touches none of the market topics']
         x['why'], x['score'] = why, score
         x['sort'] = 'off_topic' if not hits else 'published' if score >= PUBLISH_AT else 'fake' if score < FAKE_BELOW else 'unsure'
     kept = set()                                                    # one entry per story: the most trusted, then the newest

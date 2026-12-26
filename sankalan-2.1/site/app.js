@@ -86,9 +86,9 @@ const sorted = x => st.choice[x.id] || x.sort;
 function panel(on) {
   const all = D.news.items.filter(x => x.sort), n = Object.fromEntries(Object.entries(GROUPS).map(([k, [, l]]) => [k, all.filter(x => l.includes(sorted(x))).length]));
   if (!all.length) return '';
-  return `<section class="panel" aria-label="How the collected stories were sorted"><div class="wrap"><h2>${n.published.toLocaleString('en-IN')} of ${count(all.length, 'story', 'stories')} matter to our team</h2>
+  return `<section class="panel" aria-label="How the collected stories were sorted"><div class="wrap"><h2>${n.published.toLocaleString('en-IN')} of ${count(all.length, 'story', 'stories')} matter to retail traders</h2>
     <div class="split">${Object.entries(GROUPS).map(([k, [l]]) => `<a href="#stories/${k}" class="${k}${n[k] ? '' : ' none'}" style="flex-grow:${n[k]}"${on === k ? ' aria-current="true"' : ''}><i></i><b>${n[k]}</b>${l}</a>`).join('')}</div>
-    <p>Every news story collected in the last 7 days, sorted ${both(D.news.updated)}.</p></div></section>`;
+    <p>Market news for retail traders in India, from every story collected in the last 7 days. Sorted ${both(D.news.updated)}. This is information, not advice to buy or sell.</p></div></section>`;
 }
 const storyItem = x => { const now = sorted(x), mine = st.choice[x.id]; return newsItem(x).replace('</article>', `<p class="why">${mine ? (mine === 'hidden' ? 'You hid this story.' : 'You published this story.') + ' ' : ''}${x.why.map(w => esc(w) + '.').join(' ')}${x.check ? ` <a href="${web(x.check)}" target="_blank" rel="noopener">Read the fact-check</a>` : ''}${x.also.length ? ` Also at ${x.also.map(([w, u]) => `<a href="${web(u)}" target="_blank" rel="noopener">${esc(w)}</a>`).join(', ')}.` : ''}
   <button class="star" data-pick="${esc(x.id)}" data-as="${mine ? '' : now === 'published' ? 'hidden' : 'published'}">${mine ? 'Undo' : now === 'published' ? 'Hide' : 'Publish'}</button></p></article>`); };
@@ -108,7 +108,7 @@ function morning() {
   const hit = since.filter(x => x.tarkaVerdict === 'Matters').sort((a, b) => points(b) - points(a)), watch = since.filter(x => x.tarkaVerdict === 'Watch').length;
   const support = x => /Supported by /.test(x.pramaan) ? ', also reported by another source' : /No other website/.test(x.pramaan) ? ', not confirmed by another source' : '';
   return `<section class="morning" aria-label="Before the market opens"><h2>Before the market ${opened ? 'opened' : 'opens'} on ${long(w.day)}</h2>
-    <p class="stamp">News since the close on ${long(w.last)} that TARKA rates Matters. Sizes are typical moves, up or down. Ratings of market-wide news are not proven yet.</p>
+    <p class="stamp">News since the close on ${long(w.last)} that could move the indices, as rated by TARKA, a program of this site. The sizes are typical moves, up or down. TARKA cannot say which way prices will go, and its ratings of market-wide news are not proven yet.</p>
     ${hit.length ? `<ol>${hit.slice(0, 5).map(x => `<li><h3><a href="${web(x.url)}" target="_blank" rel="noopener">${esc(x.title)}</a></h3><p><b>${esc(x.tarkaSize)}</b>${support(x)}</p><p class="meta"><span>${esc(x.source)}</span><span>${x.time ? 'Published ' + both(x.time) : 'Extracted ' + both(x.seen)}</span></p></li>`).join('')}</ol>`
     : `<p class="empty">${Date.parse(D.news.updated) <= w.from ? 'No news has been read since the close yet.' : opened ? 'No story was rated Matters.' : 'No story is rated Matters so far.'}</p>`}
     ${hit.length > 5 || watch ? `<p class="stamp">${hit.length > 5 ? `${hit.length - 5} more rated Matters. ` : ''}${watch ? `${watch} rated Watch.` : ''}</p>` : ''}</section>`;
@@ -120,15 +120,16 @@ const tally = (items, f) => { const n = {}; for (const x of items) for (const k 
 const pages = {
   stories() {
     const k = part || 'published', [name, sorts] = GROUPS[k], hit = D.news.items.filter(x => sorts.includes(sorted(x)));
-    const about = {published: 'These touch one of our topics, and come from an official or established source or from two sources.', check: 'These touch one of our topics, but only one less certain source reports them. Read them before you rely on them.',
-      fake: 'These touch one of our topics, but a fact-checker disputes a similar claim or they show several warning signs. This is a warning, not proof.', other: 'These touch none of our topics, repeat a story already published, or were hidden by you.'}[k];
+    const about = {published: 'These touch one of the market topics, and come from an official or established source or from two sources.', check: 'These touch one of the market topics, but only one less certain source reports them. Read them before you rely on them.',
+      fake: 'These touch one of the market topics, but a fact-checker disputes a similar claim or they show several warning signs. This is a warning, not proof.', other: 'These touch none of the market topics, repeat a story already published, or were hidden by you.'}[k];
     return `${panel(k)}<h1>${{published: 'Stories that matter', check: 'Stories that need a look', fake: 'Likely fake stories', other: 'Other subjects, repeats and hidden'}[k]}</h1><p class="lead">${about}</p>
       ${list(hit, storyItem).replace('Nothing extracted here in the last 7 days.', k === 'fake' ? 'No collected story looks fake.' : 'No stories here.')}
       <details><summary>How stories are sorted</summary><p class="lead">A program sorts each story by fixed rules. It does not use AI, and it cannot prove that a story is true or false.</p><ul class="rules">
-      <li><b>Our topics.</b> Indian markets, index companies, other companies we follow, RBI and interest rates, the economy, rules and policy, commodities, oil and world events. A story counts when it uses a word on the topic list.</li>
+      <li><b>Market topics.</b> Indian markets, index companies, other companies, RBI and interest rates, the economy, rules and policy, commodities, oil and world events. A story counts when it uses a word on the topic list.</li>
       <li><b>Published.</b> Official bodies and established news sources count on their own. Other sources need a second publisher with the same story.</li>
       <li><b>Likely fake.</b> Alt News or Snopes disputes a similar claim, or the story has several warning signs: pressure to share it, clickbait wording, shouting headlines or no publication time.</li>
       <li><b>Checks.</b> PRAMAAN compares a story with the other sources. TARKA rates how much it could move NIFTY, Bank Nifty and Sensex, but not in which direction. Neither changes how a story is sorted.</li>
+      <li><b>Stock tips.</b> A tip in a headline is the publisher's view. This site does not check whether a tip is good and does not recommend any share.</li>
       <li><b>Your choices.</b> Hide and Publish change the count only in this browser.</li></ul></details>`;
   },
   foreign() {

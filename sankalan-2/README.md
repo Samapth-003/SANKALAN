@@ -2,7 +2,7 @@
 
 The page online, https://samapth-003.github.io/SANKALAN/, is in `sankalan-2.1`. This folder reads more news websites for it, and `sankalan-2.1/build/join.py` adds their stories. The page in `web/` here is only used by `run.py`.
 
-One page with the news that affects your team. The app reads the websites you choose, leaves out likely fake news and stories on other subjects, and publishes the rest.
+One page with the news that affects your readers. On the public page, those are retail traders in India. The app reads the websites you choose, leaves out likely fake news and stories on other subjects, and publishes the rest.
 
 ## Start it
 
