@@ -2,7 +2,7 @@
 
     python page.py --data ../sankalan-2.1/site/data
 
-Each item gets tone: [label, the rule that decided, the words it found, how sure the model was]. Items that the page does
+Each item gets tone: [label (positive, negative, neutral or unsure), the rule that decided, the words it found, how sure the model was]. Items that the page does
 not show get none. The page falls back to its word lists (site/tone.js) for an item without one.
 """
 import argparse
@@ -40,7 +40,7 @@ def main():
     done = [add(data["items"], filing) for _, data, filing in files]      # both are read before anything is written
     for path, data, _ in files: save(path, data)
     for name, items in zip(("stories", "announcements"), done):
-        print(len(items), name + ":", ", ".join(f"{sum(x['tone'][0] == k for x in items)} {k}" for k in ("positive", "negative", "neutral")))
+        print(len(items), name + ":", ", ".join(f"{sum(x['tone'][0] == k for x in items)} {k}" for k in ("positive", "negative", "neutral", "unsure")))
 
 
 if __name__ == "__main__":

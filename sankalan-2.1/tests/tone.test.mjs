@@ -24,6 +24,15 @@ test('the reading of the update comes before the word lists', () => {
   assert.equal(read('Net profit jumps', '', ['great']).label, 'positive');
   assert.deepEqual(read('x', '', ['negative', 'a|b', 'c [1] "d"', 1]).why, ['c  1   d']);
 });
+test('a reading that the model was not sure of', () => {
+  const l = [['Alpha to invest more', 'unsure'], ['Beta wins order', 'positive'], ['Gamma profit falls', 'negative'], ['Delta wins order', 'positive']].map(([title, k]) => ({name: 'Mint', title, tone: [k, '', '', k === 'unsure' ? 0.4 : 0.9]}));
+  assert.deepEqual([read('Net profit jumps', '', ['unsure', '', '', 0.4]).label, read('Net profit jumps', '', ['unsure', '', '', 0.4]).score], ['not sure', 0]);
+  const a = answer('What is the overall sentiment?', l);
+  assert.match(a, /2 positive, 1 negative, 0 neutral and 1 not sure, from 4 items/); assert.match(a, /^Not sure \| 1 \| Alpha to invest more \| $/m);
+  assert.deepEqual(layout(a).map(b => b.label || b.kind), ['text', 'positive', 'negative', 'not sure']);
+  assert.match(answer('Compare the sources', l), /2 positive, 1 negative, 0 neutral, 1 not sure \[/);
+  assert.match(answer('Why?', l.slice(0, 1)), /The sentiment is \*\*not clear\*\*: 0 positive, 0 negative, 0 neutral and 1 not sure, from 1 item\./);
+});
 test('words of a question', () => {
   assert.deepEqual(words('What is the overall sentiment, and why?'), []);
   assert.deepEqual(words('Compare the sentiment of the different sources or companies.'), []);

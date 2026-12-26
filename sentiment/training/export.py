@@ -18,10 +18,10 @@ def main(folder):
     tokenizer = AutoTokenizer.from_pretrained(folder)
     model = AutoModelForSequenceClassification.from_pretrained(folder, dtype=torch.float32).eval()
     x = tokenizer(["Profit rises 5%", "The bank was fined"], return_tensors="pt", padding=True)
-    axes = {name: {0: "batch", 1: "length"} for name in ("input_ids", "attention_mask", "token_type_ids")}
+    axes = {name: {0: "batch", 1: "length"} for name in ("input_ids", "attention_mask")}
     with tempfile.TemporaryDirectory() as temporary:
         full = f"{temporary}/full.onnx"
-        torch.onnx.export(model, (x["input_ids"], x["attention_mask"], x["token_type_ids"]), full, input_names=list(axes), output_names=["logits"],
+        torch.onnx.export(model, (x["input_ids"], x["attention_mask"]), full, input_names=list(axes), output_names=["logits"],
                           dynamic_axes=axes | {"logits": {0: "batch"}}, opset_version=17, dynamo=False)
         OUT.mkdir(exist_ok=True)
         # reduce_range: older processors without the newest instructions give the same answers
