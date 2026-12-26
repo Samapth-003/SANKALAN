@@ -62,6 +62,7 @@ SURE = 0.6        # confidence needed before a passage counts for or against a c
 CLOSE = 0.5        # a passage must be this close in meaning before it can contradict a claim
 CLOSE_SUPPORT = 0.6  # and this close before it can confirm one: company filings that name a regulator are not about its plans
 CLOSE_CONTRADICT = 0.6  # the same for a contradiction in which no figure differs: market reports share many words
+HALF_SURE = 0.5    # what it must give when only a direction word or a "not" differs: "under scrutiny" is no fall
 VERY_SURE = 0.9    # what the open model must give when no exact check points to a difference
 
 
@@ -89,6 +90,8 @@ def _guard(claim, unit, chance, raw, closeness):
     differs = q["conflicts"] or _direction(claim) * _direction(unit) < 0 or bool(_NEGATION.search(claim)) != bool(_NEGATION.search(unit)) or _opposite(claim, unit)
     if not differs and q["matched"] and not q["missing"]:
         return "neutral", ["This source gives the same figures, so it does not contradict the claim"]
+    if not q["conflicts"] and raw[2] < HALF_SURE and not _opposite(claim, unit):
+        return "neutral", ["The language model does not see a contradiction"]
     if closeness is not None and (closeness < (CLOSE if q["conflicts"] else CLOSE_CONTRADICT) or (not differs and raw[2] < VERY_SURE)):
         return "neutral", ["This source seems to be about a related but different event"]
     return stance, differences
