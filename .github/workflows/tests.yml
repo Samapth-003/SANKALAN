@@ -56,6 +56,10 @@ jobs:
         run: |
           pip install --quiet -r requirements-dev.txt
           python -m pytest -q
+      - name: SMRITI story history tests
+        working-directory: smriti
+        shell: bash
+        run: python -m unittest -v
       - name: The dashboard in index.html loads completely
         if: runner.os == 'Linux'
         run: python tests/check_dashboard.py

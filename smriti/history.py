@@ -1,0 +1,247 @@
+"""Remember every story with how NIFTY, Bank Nifty and SENSEX moved afterwards (SMRITI).
+
+    python history.py --news ../news --site ../site --previous https://name.github.io/repository/ --backup backup
+
+Runs after the page has been written and adds one file to it, api/story-history.json. There is no database:
+the earlier history comes from the page that is online, or from the backup copy when the page has none.
+README.md explains every field. Only Python's standard library is needed.
+"""
+import argparse
+import csv
+import io
+import json
+import sys
+import time
+import urllib.error
+import urllib.request
+from datetime import date, datetime, timedelta, timezone
+from pathlib import Path
+
+INDIA = timezone(timedelta(hours=5, minutes=30))
+OPEN, CLOSE = "09:15", "15:30"
+VERSION = 1
+FILE = "api/story-history.json"
+WEIGHTS = Path(__file__).resolve().parent.parent / "tarka" / "models" / "market.json"
+INDICES = ("NIFTY", "BANKNIFTY", "SENSEX")
+NSE_NAMES = {"Nifty 50": "NIFTY", "Nifty Bank": "BANKNIFTY"}
+NSE_FILE = "https://nsearchives.nseindia.com/content/indices/ind_close_all_{:%d%m%Y}.csv"
+LOOK_BACK = 10  # days in which a session that was missed can still be filled in
+KEPT = ("published", "fake", "unsure")  # what readers see. Off-topic stories and repeats are left out
+
+
+class Unavailable(Exception):
+    """The address could not be read now. This says nothing about whether the file exists."""
+
+
+def download(address, tries=1):
+    """The text at an address, or None when the website answers that there is no such file."""
+    for attempt in range(tries):
+        try:
+            request = urllib.request.Request(address, headers={"User-Agent": "Sankalan/2.0"})
+            with urllib.request.urlopen(request, timeout=10) as reply:
+                return reply.read().decode("utf-8-sig")
+        except (OSError, ValueError) as error:  # URLError and timeouts are kinds of OSError
+            if isinstance(error, urllib.error.HTTPError) and error.code == 404:
+                return None
+            if attempt + 1 == tries:
+                raise Unavailable(f"{address}: {error}") from error
+            time.sleep(3)
+
+
+# ---- The history that exists already ----
+
+def read_history(text):
+    """A saved history. Raises ValueError for anything else, so that a damaged copy is never built upon."""
+    history = json.loads(text)
+    if not isinstance(history, dict) or history.get("version") != VERSION:
+        raise ValueError(f"This is not a story history of version {VERSION}")
+    return history
+
+
+def earlier(previous, backup, get=download):
+    """The page's history joined with the backup, so that nothing is lost when the last page was written without it."""
+    online = unreadable = None
+    if previous:
+        try:
+            text = get(previous.rstrip("/") + "/" + FILE, 3)
+            online = read_history(text) if text else None
+        except (Unavailable, ValueError) as error:
+            unreadable = error
+    kept = read_history(backup.read_text("utf-8")) if backup and backup.exists() else None
+    if unreadable and not kept:
+        # Starting again here would replace the online history with an almost empty one
+        raise RuntimeError(f"The earlier history could not be read, so nothing was written. {unreadable}")
+    history = {"version": VERSION, "sessions": {}, "closed": [], "stories": []}
+    for copy in filter(None, (kept, online)):  # the page is newer, so it comes last
+        history["sessions"].update(copy["sessions"])
+        history["closed"] = sorted({*history["closed"], *copy["closed"]})
+        history["stories"] = list({s["url"]: s for s in history["stories"] + copy["stories"]}.values())
+    return history
+
+
+# ---- Stories ----
+
+def add_stories(history, view):
+    """Add the stories on the page. What was known at first is never changed later; only empty ratings are filled in."""
+    now = view["last_refresh"]["at"]
+    known = {story["url"]: story for story in history["stories"]}
+    added = 0
+    for item in view["items"]:
+        if item["status"] not in KEPT:
+            continue
+        story = known.get(item["url"])
+        if not story:
+            story = known[item["url"]] = {
+                "url": item["url"], "title": item["title"], "source": item["source_name"],
+                "published": item["published"], "found": item["found"], "status": item["status"]}
+            history["stories"].append(story)
+            added += 1
+        for system, text in (("tarka", item.get("tarkaVerdict")), ("pramaan", (item.get("pramaan") or "").split(".")[0])):
+            if text and system not in story:
+                story[system] = {"verdict": text, "at": now}
+    history["stories"].sort(key=lambda story: (story["found"], story["url"]))
+    return added
+
+
+# ---- Trading sessions ----
+
+def read_nse(text, day):
+    """Closing level and change in percent of NIFTY and Bank Nifty from NSE's daily index file, or None."""
+    out = {}
+    for row in csv.DictReader(io.StringIO(text)):
+        index = NSE_NAMES.get((row.get("Index Name") or "").strip())
+        if not index or (row.get("Index Date") or "").strip() != f"{day:%d-%m-%Y}":
+            continue
+        try:
+            close, points = float(row["Closing Index Value"]), float(row["Points Change"])
+        except (KeyError, TypeError, ValueError):
+            continue
+        if 0 < close < float("inf") and abs(points) < close / 2:
+            out[index] = {"close": close, "change": round(points / (close - points) * 100, 3)}
+    return out if len(out) == len(NSE_NAMES) else None
+
+
+def estimate(heatmap, market):
+    """Each index's change calculated from its companies' changes, for when no official value is available."""
+    changes = {c["symbol"]: c["change"] for c in heatmap["companies"] if isinstance(c.get("change"), (int, float))}
+    out = {}
+    for index in INDICES:
+        weights = market["indices"][index]["weights"]
+        found = {symbol: weight for symbol, weight in weights.items() if symbol in changes}
+        if sum(found.values()) >= 0.97 * sum(weights.values()):
+            change = sum(weight * changes[symbol] for symbol, weight in found.items()) / sum(found.values())
+            out[index] = {"change": round(change, 3), "estimate": True}
+    return out
+
+
+def add_sessions(history, heatmap, market, now, get=download):
+    """Add the sessions since the last run. An official value replaces an estimate, never the other way round."""
+    today = now.astimezone(INDIA).date()
+    first = today - timedelta(days=LOOK_BACK)
+    sessions = history["sessions"]
+    if heatmap and first.isoformat() <= heatmap["date"] <= today.isoformat():
+        session = sessions.setdefault(heatmap["date"], {})
+        for index, value in estimate(heatmap, market).items():
+            if session.get(index, value).get("estimate"):
+                session[index] = value
+    for offset in range(LOOK_BACK + 1):
+        day = first + timedelta(days=offset)
+        name = day.isoformat()
+        if "close" in sessions.get(name, {}).get("NIFTY", {}) or name in history["closed"]:
+            continue
+        if day == today and f"{now.astimezone(INDIA):%H:%M}" < CLOSE:
+            continue
+        try:
+            text = get(NSE_FILE.format(day))
+        except Unavailable as error:
+            print("NSE's index file could not be read now:", error)
+            break  # the other days would fail in the same way
+        if text is None:
+            # The exchange was closed. Wait two days before believing it, because a file can come late. If no
+            # file was ever read, the address may be wrong, and then a missing file says nothing.
+            works = any("close" in value for session in sessions.values() for value in session.values())
+            if works and name not in sessions and (today - day).days > 2:
+                history["closed"].append(name)
+        elif values := read_nse(text, day):
+            sessions.setdefault(name, {}).update(values)
+        else:
+            print("NSE's index file for", name, "was not in the expected form")
+    history["closed"].sort()
+    history["sessions"] = {day: sessions[day] for day in sorted(sessions) if sessions[day]}
+
+
+# ---- What happened after each story ----
+
+def unaccounted(start, end, sessions, closed):
+    """Weekdays between two dates of which it is not known whether the exchange was open."""
+    days = (start + timedelta(days=n) for n in range(1, (end - start).days))
+    return [d.isoformat() for d in days if d.weekday() < 5 and d.isoformat() not in sessions and d.isoformat() not in closed]
+
+
+def moves(days, sessions):
+    """Each index's change over these sessions together, in percent."""
+    out = {}
+    for index in INDICES:
+        total = 1.0
+        for day in days:
+            if index not in sessions[day]:
+                break
+            total *= 1 + sessions[day][index]["change"] / 100
+        else:
+            out[index] = round((total - 1) * 100, 3)
+    return out
+
+
+def add_moves(history):
+    """Work out the moves again for every story, so that a session that was filled in late is counted."""
+    sessions, closed = history["sessions"], set(history["closed"])
+    days = sorted(sessions)
+    done = 0
+    for story in history["stories"]:
+        story.pop("after", None)
+        found = datetime.fromisoformat(story["found"]).astimezone(INDIA)
+        day, clock = found.date(), f"{found:%H:%M}"
+        # The first session that closed after SANKALAN found the story. Nothing earlier can be "afterwards".
+        start = day if clock < CLOSE else day + timedelta(days=1)
+        following = [d for d in days if d >= start.isoformat()][:5]
+        if not following:
+            continue
+        story["after"] = {"session": following[0], "next": moves(following[:1], sessions)}
+        if following[0] == day.isoformat() and clock >= OPEN:
+            story["after"]["during"] = True
+        if len(following) == 5:
+            story["after"]["five"] = moves(following, sessions)
+        if gap := unaccounted(start - timedelta(days=1), date.fromisoformat(following[-1]), sessions, closed):
+            story["after"]["unaccounted"] = gap
+        done += 1
+    return done
+
+
+def main(args=None, get=download, now=None):
+    parser = argparse.ArgumentParser(description="Remember each story with how the indices moved afterwards.")
+    parser.add_argument("--news", required=True, help="folder with view.json")
+    parser.add_argument("--site", required=True, help="folder with the finished page")
+    parser.add_argument("--previous", default="", help="address of the page that is online now")
+    parser.add_argument("--backup", default="", help="folder for a second copy")
+    args = parser.parse_args(args)
+    site, now = Path(args.site), now or datetime.now(timezone.utc)
+    backup = Path(args.backup) / "story-history.json" if args.backup else None
+
+    history = earlier(args.previous, backup, get)
+    added = add_stories(history, json.loads((Path(args.news) / "view.json").read_text("utf-8")))
+    heatmap = site / "api" / "heatmap" / "nifty500"
+    market = json.loads(WEIGHTS.read_text("utf-8"))
+    add_sessions(history, json.loads(heatmap.read_text("utf-8")) if heatmap.exists() else None, market, now, get)
+    done = add_moves(history)
+    history["updated"] = now.isoformat(timespec="seconds")
+
+    text = json.dumps(history, ensure_ascii=False, separators=(",", ":"))
+    for path in filter(None, (site / FILE, backup)):
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(text, "utf-8")
+    print(f"{len(history['stories'])} stories remembered, {added} of them new; {done} have a session afterwards;",
+          f"{len(history['sessions'])} sessions, the last on {max(history['sessions'], default='none')}")
+
+
+if __name__ == "__main__":
+    sys.exit(main())
