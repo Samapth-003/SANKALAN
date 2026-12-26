@@ -1,0 +1,84 @@
+"""Prices from official sources. They replace Yahoo Finance, which does not allow automatic reading.
+
+- Bond yields: the US Treasury's daily file.
+- Currencies: the European Central Bank's daily reference rates. Rupee values are calculated from its two rates.
+- Oil: the US Energy Information Administration's spot prices, from the file that FRED offers. Two to five days old.
+- Nifty 50 and Bank Nifty: the NSE's market status, which collect.py reads anyway, and the closing levels that SMRITI keeps.
+There is no such source for gold, for foreign share indices or for the level of the Sensex, so they are not shown.
+"""
+import csv, io, re
+from datetime import datetime, timedelta
+
+KEEP = 23                          # days in a chart
+OIL_EVERY = timedelta(hours=6)     # the file changes once a day at most
+ECB = 'https://www.ecb.europa.eu/stats/eurofxref/eurofxref-hist-90d.xml'
+TREASURY = 'https://home.treasury.gov/resource-center/data-chart-center/interest-rates/'
+FRED = 'https://fred.stlouisfed.org/graph/fredgraph.csv?id=DCOILBRENTEU,DCOILWTICO&cosd='
+NSE = 'https://www.nseindia.in/'
+OIL = {'DCOILBRENTEU': 'Brent crude', 'DCOILWTICO': 'WTI crude'}
+YIELDS = {'10 Yr': 'US 10-year', '5 Yr': 'US 5-year', '30 Yr': 'US 30-year'}
+LABELS = [*OIL.values(), *YIELDS.values(), 'US dollar', 'Euro', 'British pound', 'Japanese yen (100)', 'Chinese yuan', 'Euro in dollars', 'Nifty 50', 'Bank Nifty']
+
+def make(group, label, unit, days, source, url, stamp, old=None, time=None, move=None):
+    """One price with its last days. days: {date: value}. Days that the source no longer lists come from the earlier page."""
+    if not days: raise ValueError('no values')
+    if old and old.get('source') == source: days = dict(old['days']) | days
+    rows = sorted(days.items())[-KEEP:]
+    q = dict(group=group, label=label, unit=unit, value=rows[-1][1], time=time or rows[-1][0], seen=stamp, source=source, url=url, days=[list(r) for r in rows])
+    if move is None and len(rows) > 1: move = rows[-1][1] - rows[-2][1]
+    if move is not None: q['change'], q['pct'] = round(move, 4), round(move / (q['value'] - move) * 100, 2)
+    return q
+
+def number(text):
+    try: return float(text)
+    except (TypeError, ValueError): return None
+
+def oil(text, stamp, old):
+    rows = list(csv.DictReader(io.StringIO(text)))
+    day = lambda r: r.get('observation_date') or r.get('DATE')
+    return [make('oil', label, '$', {day(r): v for r in rows if (v := number(r.get(key))) is not None}, 'US Energy Information Administration, from FRED', 'https://fred.stlouisfed.org/series/' + key, stamp, old.get(label))
+            for key, label in OIL.items()]
+
+def yields(text, stamp, old):
+    rows = [(datetime.strptime(r['Date'], '%m/%d/%Y').date().isoformat(), r) for r in csv.DictReader(io.StringIO(text))]
+    return [make('bond', label, '%', {d: v for d, r in rows if (v := number(r.get(key))) is not None}, 'US Treasury', TREASURY + 'TextView?type=daily_treasury_yield_curve', stamp, old.get(label))
+            for key, label in YIELDS.items()]
+
+def currencies(text, stamp, old):
+    days = {d: {c: float(r) for c, r in re.findall(r'currency="(\w+)" rate="([\d.]+)"', part)} for d, part in re.findall(r'<Cube time="([\d-]+)">(.*?)</Cube>\s*(?=<Cube time|</Cube>)', text, re.S)}
+    def pair(label, unit, value, needs):
+        return make('fx', label, unit, {d: round(value(r), 4) for d, r in days.items() if all(c in r for c in needs)}, 'European Central Bank', 'https://www.ecb.europa.eu/stats/policy_and_exchange_rates/euro_reference_exchange_rates/html/index.en.html', stamp, old.get(label))
+    return [pair('US dollar', '₹', lambda r: r['INR'] / r['USD'], ('INR', 'USD')), pair('Euro', '₹', lambda r: r['INR'], ('INR',)), pair('British pound', '₹', lambda r: r['INR'] / r['GBP'], ('INR', 'GBP')),
+            pair('Japanese yen (100)', '₹', lambda r: 100 * r['INR'] / r['JPY'], ('INR', 'JPY')), pair('Chinese yuan', '₹', lambda r: r['INR'] / r['CNY'], ('INR', 'CNY')), pair('Euro in dollars', '$', lambda r: r['USD'], ('USD',))]
+
+def india(status, sessions, stamp, old):
+    """status: the NSE's market status. sessions: SMRITI's closing levels, {date: {'NIFTY': {'close', 'change'}}}."""
+    closes = lambda index: {d: s[index]['close'] for d, s in sessions.items() if 'close' in s.get(index, {})}
+    out = []
+    m = next((m for m in status.get('marketState', []) if m.get('index') == 'NIFTY 50' and number(m.get('last'))), None)
+    if m:
+        t = datetime.strptime(m['tradeDate'], '%d-%b-%Y %H:%M')
+        out.append(make('india', 'Nifty 50', '', closes('NIFTY') | {t.date().isoformat(): float(m['last'])}, 'NSE', NSE, stamp, old.get('Nifty 50'), t.isoformat(timespec='seconds') + '+05:30', number(m.get('variation'))))
+    if days := closes('BANKNIFTY'):
+        last = max(days); change = sessions[last]['BANKNIFTY'].get('change')
+        out.append(make('india', 'Bank Nifty', '', days, 'NSE', NSE, stamp, old.get('Bank Nifty'), last + 'T15:30:00+05:30', None if change is None else round(days[last] - days[last] / (1 + change / 100), 2)))
+    return out
+
+def read(get, status, sessions, now, old):
+    """All prices, and the errors by source. A source that fails keeps its earlier prices, with their earlier extraction time."""
+    stamp, found, errors = now.isoformat(timespec='seconds'), {}, {}
+    text = lambda url, **more: get(url, **more).decode('utf-8-sig')
+    start = (now - timedelta(days=45)).date().isoformat()
+    start = f'{start},{start}'          # one for each series, or FRED sends all days since 1986
+    waited = lambda: not all(l in old for l in OIL.values()) or now - datetime.fromisoformat(old['Brent crude']['seen']) >= OIL_EVERY
+    jobs = {
+        'US Treasury': lambda: yields(text(f'{TREASURY}daily-treasury-rates.csv/{now.year}/all?type=daily_treasury_yield_curve&field_tdr_date_value={now.year}&_format=csv'), stamp, old),
+        'European Central Bank': lambda: currencies(text(ECB), stamp, old),
+        # FRED answers Python under its own name, and lets a program that calls itself a browser wait
+        'oil prices': lambda: oil(text(FRED + start, agent=None), stamp, old) if waited() else [],
+        'NSE index levels': lambda: india(status(), sessions, stamp, old),
+    }
+    for name, job in jobs.items():
+        try: found |= {q['label']: q for q in job()}
+        except Exception as e: errors['price: ' + name] = f'{type(e).__name__}: {e}'[:160]
+    return [q for label in LABELS if (q := found.get(label) or old.get(label))], errors

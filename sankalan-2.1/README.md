@@ -5,12 +5,15 @@ The page at https://samapth-003.github.io/SANKALAN/. It comes from the [SANKALAN
 ## What is different from the 2.1 project
 
 - More stories: `build/join.py` adds those that only `sankalan-2` reads, such as Economic Times, CNBC and the US Bureau of Labor Statistics.
+- Fewer publishers: Business Today, Trade Brains, The Hindu and BusinessLine are left out, because their terms forbid automatic reading (Sam's decision, 26 December 2026). `BARRED` in `build/collect.py` also keeps them out of other feeds.
+- Prices come from official sources instead of Yahoo Finance, for the same reason. `build/prices.py` says which. Gold, foreign share indices, the dollar index, the UAE dirham and the Sensex level have no such source and are not shown.
 - **Checks** under a story: what PRAMAAN found at the other sources and how TARKA rates its effect on the indices.
 - **Before the market opens** at the top of the first page: up to five stories since the last close that TARKA rates Matters.
+- **Extract now** never leaves the page. It loads the newest extraction and says when the next is due. Starting one from the page needs the helper of the 2.1 project.
 - It updates about every 30 minutes on every day, started by `.github/workflows/news-timer.yml`.
 - There is no `data` branch. Each run takes the news of the last 7 days back from the page that is online.
 
-`build/collect.py`, `build/judge.py` and `site/tone.js` are exact copies. To take over a newer version of the 2.1 project, copy those again, and compare `site/app.js`, `site/app.css`, `site/index.html`, `site/config.js` and `build/topics.json` by hand.
+`build/judge.py` and `site/tone.js` are exact copies. To take over a newer version of the 2.1 project, copy those again, and compare `build/collect.py`, `site/app.js`, `site/app.css`, `site/index.html`, `site/config.js` and `build/topics.json` by hand.
 
 ## One update
 

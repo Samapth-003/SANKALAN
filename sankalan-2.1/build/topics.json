@@ -2,8 +2,8 @@
  "note": "Edit this file to change what matters to our team. topics: a story is kept when it has one of these words. ignore: a story with one of these words is left out. trust: how far each publisher is believed on its own.",
  "trust": {
   "official": ["The White House", "US Federal Register", "US Federal Reserve", "European Central Bank", "Reserve Bank of India", "SEBI", "Press Information Bureau", "US Bureau of Labor Statistics"],
-  "high": ["BBC", "CNBC", "Business Standard", "Business Today", "NDTV Profit", "The Hindu", "Mint", "BusinessLine", "Economic Times", "CNBC-TV18", "Financial Express"],
-  "medium": ["Investing.com", "Trade Brains", "Moneycontrol", "India's News.Net"],
+  "high": ["BBC", "CNBC", "Business Standard", "NDTV Profit", "Mint", "Economic Times", "CNBC-TV18", "Financial Express"],
+  "medium": ["Investing.com", "Moneycontrol", "India's News.Net"],
   "low": []
  },
  "ignore": ["Recovery Certificate", "RC No", "Box Office", "Quote of the Day"],

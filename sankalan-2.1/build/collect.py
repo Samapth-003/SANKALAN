@@ -15,6 +15,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / 'build'))
+import prices
 from judge import judge
 DATA, HISTORY = ROOT / 'site/data', ROOT / 'history'
 KEEP_DAYS = 7
@@ -48,10 +49,10 @@ FEEDS = [  # id, page of the site, publisher, address, keep only market items?
     ('bs-companies', 'media', 'Business Standard', BS + 'companies-101.rss', False),
     ('bs-economy', 'media', 'Business Standard', BS + 'economy-102.rss', False),
     ('bs-finance', 'media', 'Business Standard', BS + 'finance-103.rss', False),
-    ('business-today', 'media', 'Business Today', 'https://www.businesstoday.in/rssfeeds/?id=225346', False),
-    ('trade-brains', 'media', 'Trade Brains', 'https://tradebrains.in/feed/', False),
     ('pulse', 'media', 'Zerodha Pulse', 'https://pulse.zerodha.com/feed.php', False),
 ]
+# Publishers whose terms forbid automatic reading. Zerodha Pulse passes on some of them.
+BARRED = re.compile(r'https?://([^/]+\.)?(businesstoday\.in|tradebrains\.in|thehindu\.com|thehindubusinessline\.com)(/|$)', re.I)
 CHECKERS = [('alt-news', '', 'Alt News', 'https://www.altnews.in/feed/', False), ('snopes', '', 'Snopes', 'https://www.snopes.com/feed/', False)]   # fact-checkers, used only to catch false stories
 MARKET = re.compile(r'\b(oil|crude|brent|opec|gas|lng|tariffs?|sanction\w*|trade|export\w*|import\w*|econom\w+|inflation|interest rates?|central bank|currenc\w+|dollar|yuan|rupee|bonds?|'
                     r'stocks?|markets?|bank\w*|chips?|semiconductors?|rare earths?|offshor\w+|outsourc\w+|visas?|h-1b|india\w*|hormuz|red sea|houthi\w*|iran\w*|israel\w*|'
@@ -73,18 +74,10 @@ TOPICS = [
 ROUTINE = re.compile(r'newspaper|trading window|loss of share|duplicate share|certificate under|reg(ulation)?\.? ?74|investor presentation|analysts?/|con\.? ?call|'
                      r'shareholders? meeting|book closure|esop|esps|compliance|postal ballot|address change|voting result|scrutini|annual general|record date', re.I)
 BSE_ROUTINE = re.compile(r'regulation\s*(29|31|40|7\s?\()|closure of|prohibition of insider trading', re.I)
-QUOTES = [  # group, label, unit, Yahoo symbol
-    ('oil', 'Brent crude', '$', 'BZ'), ('oil', 'WTI crude', '$', 'CL'), ('oil', 'Gold', '$', 'GC=F'),
-    ('bond', 'US 10-year', '%', '^TNX'), ('bond', 'US 5-year', '%', '^FVX'), ('bond', 'US 30-year', '%', '^TYX'),
-    ('fx', 'US dollar', '₹', 'INR=X'), ('fx', 'Euro', '₹', 'EURINR=X'), ('fx', 'British pound', '₹', 'GBPINR=X'), ('fx', 'Japanese yen (100)', '₹', 'JPYINR=X'),
-    ('fx', 'UAE dirham', '₹', 'AEDINR=X'), ('fx', 'Chinese yuan', '₹', 'CNYINR=X'), ('fx', 'Euro in dollars', '$', 'EURUSD=X'), ('fx', 'Dollar index', '', 'DX-Y.NYB'),
-    ('world', 'S&P 500', '', '^GSPC'), ('world', 'Nasdaq', '', '^IXIC'), ('world', 'Dow Jones', '', '^DJI'), ('world', 'Nikkei 225', '', '^N225'), ('world', 'Hang Seng', '', '^HSI'),
-    ('india', 'Nifty 50', '', '^NSEI'), ('india', 'Sensex', '', '^BSESN'), ('india', 'Bank Nifty', '', '^NSEBANK'),
-]
 
 # ---------- helpers ----------
-def get(url, tries=2):
-    req = urllib.request.Request(url, headers={'User-Agent': 'Mozilla/5.0', 'Accept': '*/*'})
+def get(url, tries=2, agent='Mozilla/5.0'):
+    req = urllib.request.Request(url, headers={'Accept': '*/*'} | ({'User-Agent': agent} if agent else {}))
     for n in range(tries):
         try: return urllib.request.urlopen(req, timeout=30).read()
         except OSError:
@@ -139,12 +132,12 @@ def read_feed(feed):
         for title, link, text, pub in raw:
             title, link = clean(title), (link or '').strip().split('#')[0].split('?at_medium')[0]
             text = '' if fid in ('rbi', 'rbi-rules', 'oil', 'world-economy', 'forex') else clean(text)
-            if not title or not re.match(r'https?://', link): continue
+            if not title or not re.match(r'https?://', link) or BARRED.match(link): continue
             hay = title + ' ' + text
             if strict and not MARKET.search(hay): continue
             x = dict(id=link, feed=fid, page=page, source=who, title=title, url=link)
             if fid == 'pulse':
-                x['source'] = {'ndtvprofit.com': 'NDTV Profit', 'thehindu.com': 'The Hindu', 'livemint.com': 'Mint', 'thehindubusinessline.com': 'BusinessLine', 'moneycontrol.com': 'Moneycontrol',
+                x['source'] = {'ndtvprofit.com': 'NDTV Profit', 'livemint.com': 'Mint', 'moneycontrol.com': 'Moneycontrol',
                     'economictimes.indiatimes.com': 'Economic Times', 'cnbctv18.com': 'CNBC-TV18', 'financialexpress.com': 'Financial Express', 'business-standard.com': 'Business Standard'
                     }.get(h := re.sub(r'^www\.', '', urllib.parse.urlparse(link).netloc), h)
             if text and text != title: x['text'] = text
@@ -211,37 +204,6 @@ def session(x, holidays):
     return day.isoformat(), 'pre' if t < '09:15' else 'live' if t < '15:30' else 'post'
 
 # ---------- prices ----------
-def yahoo(sym, rng='1mo'):
-    r = json.loads(get(f'https://query1.finance.yahoo.com/v8/finance/chart/{urllib.parse.quote(sym)}?range={rng}&interval=1d'))['chart']['result'][0]
-    m = r['meta']; tz = timezone(timedelta(seconds=m.get('gmtoffset', 0)))
-    day = lambda t: datetime.fromtimestamp(t, tz).date().isoformat()
-    bars = [[day(t), c] for t, c in zip(r.get('timestamp', []), r['indicators']['quote'][0].get('close', [])) if c is not None]
-    return m['regularMarketPrice'], m['regularMarketTime'], day(m['regularMarketTime']), bars, m.get('regularMarketChangePercent')
-
-def quote(q):
-    group, label, unit, sym = q
-    try:
-        if sym in ('BZ', 'CL'):       # the continuous series jumps when it moves to the next month, so follow one contract
-            price = yahoo(sym + '=F')[0]; got = None
-            for k in range(1, 6):
-                y, m = divmod(NOW.month - 1 + k, 12)
-                try: c = yahoo(f'{sym}{"FGHJKMNQUVXZ"[m]}{(NOW.year + y) % 100}.NYM')
-                except Exception: continue
-                if abs(c[0] - price) < .011: got = c; break
-            if not got: return label, None, 'no matching contract'
-        else: got = yahoo(sym)
-        last, at, today, bars, moved = got
-        if bars and bars[-1][0] >= today: last = bars.pop()[1]                   # today's bar carries the latest or closing price
-        prev = bars[-1][1] if bars else None
-        k = 100 if 'yen' in label else 1
-        x = dict(group=group, label=label, unit=unit, value=round(last * k, 4), time=datetime.fromtimestamp(at, IST).isoformat(timespec='seconds'), seen=STAMP,
-                 source='Yahoo Finance', url='https://finance.yahoo.com/quote/' + urllib.parse.quote(sym + ('=F' if sym in ('BZ', 'CL') else '')))
-        if prev: x['change'], x['pct'] = round((last - prev) * k, 4), round((last / prev - 1) * 100, 2)
-        elif moved is not None: x['change'], x['pct'] = round((last - last / (1 + moved / 100)) * k, 4), round(moved, 2)   # no daily history: the source's own change
-        x['days'] = [[d, round(c * k, 4)] for d, c in bars[-22:]] + [[today, x['value']]]
-        return label, x, None
-    except Exception as e: return label, None, f'{type(e).__name__}: {e}'[:160]
-
 def rbi_rates():
     """Policy rates, as printed on the RBI home page."""
     t = clean(re.sub(r'<(script|style).*?</\1>', ' ', get('https://www.rbi.org.in/').decode('utf-8', 'replace'), flags=re.S), 10 ** 6)
@@ -289,7 +251,10 @@ def main():
         print('Not due yet.'); tell(False); return 0
     limit = NOW - timedelta(days=KEEP_DAYS)
     errors, holidays, got = {}, market.get('holidays', {}), []
-    old_quotes = {q['label']: q for q in market.get('quotes', [])}
+    news['items'] = [x for x in news['items'] if not BARRED.match(x['url'])]
+    old_quotes = {q['label']: q for q in market.get('quotes', []) if q['source'] != 'Yahoo Finance'}
+    try: sessions = json.loads((HISTORY / 'indices.json').read_text(encoding='utf-8'))['sessions']
+    except (OSError, ValueError, KeyError): sessions = {}
     with ThreadPoolExecutor(12) as pool:
         nse = pool.submit(read_nse, 2 if comp['items'] and runs and NOW - datetime.fromisoformat(runs[0]['time']) < timedelta(days=1.5) else KEEP_DAYS)
         bse = pool.submit(read_bse)
@@ -297,7 +262,7 @@ def main():
         hol = pool.submit(lambda: json.loads(get('https://www.nseindia.in/api/holiday-master?type=trading'))['CM'])
         state = pool.submit(lambda: json.loads(get('https://www.nseindia.in/api/marketStatus')))
         stocks = pool.submit(lambda: json.loads(get('https://www.nseindia.in/api/live-analysis-stocksTraded'))['total']['data'])
-        quotes = list(pool.map(quote, QUOTES))
+        quotes = pool.submit(prices.read, get, state.result, sessions, NOW, old_quotes)
         checked = list(pool.map(read_feed, CHECKERS))
         for fid, items, err in pool.map(read_feed, FEEDS):
             got += items
@@ -319,13 +284,7 @@ def main():
         if err: errors[fid] = err
         for c in found: checks.setdefault(c['url'], {k: c[k] for k in ('source', 'title', 'text', 'url', 'time') if k in c} | {'seen': STAMP})
     # prices
-    qs = []
-    for label, q, err in quotes:
-        if err: errors['price: ' + label] = err
-        if q and 'pct' not in q and label in old_quotes:                          # the source gives no history, so use earlier extractions
-            days = [d for d in old_quotes[label]['days'] if d[0] < q['days'][-1][0]][-22:]
-            if days: q['days'], q['change'], q['pct'] = days + q['days'], round(q['value'] - days[-1][1], 4), round((q['value'] / days[-1][1] - 1) * 100, 2)
-        if q or label in old_quotes: qs.append(q or old_quotes[label])            # an old quote keeps its old extraction time
+    qs, wrong = quotes.result(); errors.update(wrong)
     try: market['rbi'] = rbi.result()
     except Exception as e: errors['rbi rates'] = str(e)[:160]
     try: holidays.update({datetime.strptime(h['tradingDate'], '%d-%b-%Y').date().isoformat(): h['description'].strip('*') for h in hol.result()})

@@ -7,7 +7,7 @@
     python3 build/join.py finish --news ../news --joined ../joined
         puts what the models found into the page's news
 
-Only Python's standard library is needed. collect.py and judge.py are those of the 2.1 project, unchanged.
+Only Python's standard library is needed. judge.py is that of the 2.1 project, unchanged.
 """
 import argparse, json, re, sys, urllib.error, urllib.request
 from datetime import datetime, timedelta, timezone
@@ -62,6 +62,8 @@ def start(previous, first='', get=fetch):
         texts = {f: get(f'{page.rstrip("/")}/data/{f}.json') for f in FILES}
         if all(texts.values()):
             for f, text in texts.items(): json.loads(text); (collect.DATA / f'{f}.json').write_bytes(text)
+            if text := get(f'{page.rstrip("/")}/api/story-history.json'):       # SMRITI's closing levels of the indices, for the charts
+                json.loads(text); collect.HISTORY.mkdir(exist_ok=True); (collect.HISTORY / 'indices.json').write_bytes(text)
             return page
     return None
 

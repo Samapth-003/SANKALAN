@@ -10,6 +10,7 @@ import argparse
 import csv
 import io
 import json
+import re
 import sys
 import time
 import urllib.error
@@ -26,6 +27,8 @@ INDICES = ("NIFTY", "BANKNIFTY", "SENSEX")
 NSE_NAMES = {"Nifty 50": "NIFTY", "Nifty Bank": "BANKNIFTY"}
 NSE_FILE = "https://nsearchives.nseindia.com/content/indices/ind_close_all_{:%d%m%Y}.csv"
 LOOK_BACK = 10  # days in which a session that was missed can still be filled in
+# Publishers whose terms forbid automatic reading. Sam had them removed on 26 December 2026, also from the history.
+REMOVED = re.compile(r"https?://([^/]+\.)?(businesstoday\.in|tradebrains\.in|thehindu\.com|thehindubusinessline\.com)(/|$)", re.I)
 KEPT = ("published", "fake", "unsure")  # what readers see. Off-topic stories and repeats are left out
 
 
@@ -75,7 +78,8 @@ def earlier(previous, backup, get=download):
     for copy in filter(None, (kept, online)):  # the page is newer, so it comes last
         history["sessions"].update(copy["sessions"])
         history["closed"] = sorted({*history["closed"], *copy["closed"]})
-        history["stories"] = list({s["url"]: s for s in history["stories"] + copy["stories"]}.values())
+        history["stories"] = list({s["url"]: s for s in history["stories"] + copy["stories"]
+                                   if not REMOVED.match(s["url"])}.values())
     return history
 
 

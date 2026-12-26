@@ -2,7 +2,7 @@
 {
 // The files in data/ are written by build/collect.py. This page re-reads them every minute.
 const FILES = ['news', 'company', 'market', 'members', 'prices'];
-const C = self.SANKALAN || {}, hosted = !!C.actions;       // config.js: the address of the helper, and the run page
+const C = self.SANKALAN || {}, hosted = !!C.minutes;       // config.js: the address of the helper, and the minutes between extractions
 let D = {}, member = new Map(), byQuote = {}, sources = null;
 
 // ---------- helpers ----------
@@ -153,7 +153,7 @@ const pages = {
   nifty: () => index('nifty', 'Nifty 50'), sensex: () => index('sensex', 'Sensex'), banknifty: () => index('banknifty', 'Bank Nifty'), companies: () => index('companies'),
   media() {
     const all = news('media'), hit = all.filter(x => !st.outlet || x.source === st.outlet);
-    return `<h1>Indian media</h1><p class="lead">Market, company and economy stories from the channels that allow automatic reading. Mint and CNBC-TV18 block it, so their pages are linked at the end.</p>
+    return `<h1>Indian media</h1><p class="lead">Market, company and economy stories. Some channels do not allow automatic reading, such as Business Today, Trade Brains, The Hindu, Mint and CNBC-TV18, so their pages are linked at the end.</p>
       <div class="row" role="group" aria-label="Channel">${chips([['', 'All channels'], ...tally(all, x => [x.source]).map(([k, n]) => [k, `${k} (${n})`])], st.outlet, 'outlet')}</div>
       ${list(hit, newsItem)}${directory('media', 'Every news channel, with its market pages')}`;
   },
@@ -227,7 +227,7 @@ function index(page, quote) {
   const days = [...new Set(D.company.items.map(x => x.day))].sort().slice(-6), today = lastRun()?.slice(0, 10) || '';
   const day = days.includes(st.day) ? st.day : days.filter(d => hit.some(x => x.day === d)).at(-1) || days.at(-1);
   const part = (p, name, when, on) => { const l = hit.filter(x => x.day === day && x.part === p && (!on || dayOf(x) === on)); return `<section><h2>${name}</h2><p>${when}</p>${list(l, companyItem, '').replace('in the last 7 days', 'for this day')}</section>`; };
-  return `<div class="level"><div><h1>${title}${cap ? ` <span class="size">${label(page, cap)}</span>` : ''}</h1><p class="lead">${about(page)}</p>${q ? `<div class="price"><span class="big">${num(q.value)}</span><b>${move(q)}</b></div><p class="stamp">Extracted ${both(q.seen)}. Level as of ${both(q.time)}.</p>` : ''}</div>${q ? svg(q, 'spark') : ''}</div>
+  return `<div class="level"><div><h1>${title}${cap ? ` <span class="size">${label(page, cap)}</span>` : ''}</h1><p class="lead">${about(page)}</p>${q ? `<div class="price"><span class="big">${num(q.value)}</span><b>${move(q)}</b></div><p class="stamp">Extracted ${both(q.seen)}. Level as of ${both(q.time)}.</p>` : page === 'sensex' ? '<p class="stamp">We have no source for the Sensex level that allows automatic reading. <a href="https://www.bseindia.com/" target="_blank" rel="noopener">See it at the BSE</a>.</p>' : ''}</div>${q ? svg(q, 'spark') : ''}</div>
     <div class="days" role="group" aria-label="Day">${days.map(d => `<button data-set="day" data-val="${d}" aria-pressed="${d === day}"><b>${date(d, {weekday: 'long'})}</b><span>${date(d)}, ${count(hit.filter(x => x.day === d).length, 'item')}${closed(d) ? '<br>Market closed' : ''}</span></button>`).join('')}</div>
     ${closed(day || today) ? before(day, today, part) : `<div class="parts">${part('pre', 'Pre-market', 'Before 9:15 am')}${part('live', 'Market hours', '9:15 am to 3:30 pm')}${part('post', 'Post-market', 'After 3:30 pm')}</div>`}`;
 }
@@ -387,9 +387,19 @@ main.addEventListener('input', e => {
 // ---------- the "Extract now" button ----------
 const pull = $('#pull');
 pull.hidden = !hosted;
+// Without the helper nothing can start an extraction from the page, so the button gets the newest one and says when the next is due.
+async function newest(say) {
+  pull.disabled = true; pull.textContent = 'Checking…'; say('Checking for newer information…');
+  try {
+    const [fresh] = await Promise.all([load(), new Promise(r => setTimeout(r, 600))]), last = Date.parse(lastRun()), next = last + (C.minutes + 4) * 60000;   // a run takes about four minutes to be online
+    if (fresh) { status(); if (!busy) redraw(); }
+    say(`${fresh ? 'New information loaded, extracted' : 'You have the newest information, extracted'} ${both(lastRun())}. ${next > Date.now() ? `The next automatic extraction should be here at about ${clock(next)}.` : 'The next automatic extraction is due any minute.'}`);
+  } catch { say('The page could not be reached. Check your connection and try again.'); }
+  pull.disabled = false; pull.textContent = 'Extract now';
+}
 pull.addEventListener('click', async () => {
-  if (!C.helper) { window.open(C.actions, '_blank', 'noopener'); return; }
   const say = t => { $('#run').textContent = t; };
+  if (!C.helper) { newest(say); return; }
   pull.disabled = true; pull.textContent = 'Extracting…'; say('Starting an extraction…');
   try {
     const r = await fetch(C.helper + '/run', {method: 'POST'}); if (!r.ok) throw 0;
