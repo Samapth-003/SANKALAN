@@ -1,9 +1,9 @@
-# Reads the news websites about once an hour and puts the page online with GitHub Pages.
+# Reads the news websites whenever GitHub starts the schedule and puts the page online with GitHub Pages.
 # Lives in .github/workflows/ of the repository; the app is in the sankalan-2 folder.
 name: Publish SANKALAN 2.0 news
 on:
   schedule:
-    - cron: "7,37 * * * *" # twice an hour, because GitHub starts some runs late and skips others
+    - cron: "7,22,37,52 * * * *" # GitHub skips most of these: asking twice an hour gave a run about every 4 hours
   workflow_dispatch:
   push:
     branches: [main]
