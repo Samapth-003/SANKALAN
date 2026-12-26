@@ -30,7 +30,8 @@ export function marketPayload(view, observed) {
       symbols: local ? symbolsFor(group === "filings" ? item.title : text) : [],
       indexes: group === "channels" ? indexesFor(text) : [],
       links: item.also.map(other => ({ name: other.name, url: other.url })),
-      checks: `Credibility ${item.score} of 100. ` + item.reasons.join(". ") + "."
+      checks: `Credibility ${item.score} of 100. ` + item.reasons.join(". ") + ".",
+      ...(item.pramaan ? { pramaan: item.pramaan } : {})
     };
   };
   return {

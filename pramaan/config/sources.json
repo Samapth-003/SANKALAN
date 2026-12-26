@@ -1,0 +1,9 @@
+{
+  "official_endings": [".gov.in", ".nic.in", ".gov", ".gov.uk", ".europa.eu", ".rbi.org.in"],
+  "hosts": {
+    "official": ["rbi.org.in", "sebi.gov.in", "bseindia.com", "nseindia.com", "nseindia.in", "ccilindia.com", "nabard.org", "pfrda.org.in", "imf.org", "worldbank.org", "bankofengland.co.uk"],
+    "fact_checker": ["snopes.com", "altnews.in", "boomlive.in", "factly.in", "politifact.com", "factcheck.org", "fullfact.org", "newschecker.in"],
+    "news": ["economictimes.indiatimes.com", "business-standard.com", "moneycontrol.com", "livemint.com", "cnbc.com", "bbc.co.uk", "bbc.com", "bbci.co.uk", "reuters.com", "bloomberg.com", "thehindu.com", "thehindubusinessline.com", "financialexpress.com", "ndtv.com", "indianexpress.com", "apnews.com", "ft.com", "wsj.com", "cnbctv18.com", "zeebiz.com", "businesstoday.in", "techcrunch.com"],
+    "social": ["facebook.com", "x.com", "twitter.com", "instagram.com", "youtube.com", "reddit.com", "t.me", "whatsapp.com", "tiktok.com"]
+  }
+}

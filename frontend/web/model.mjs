@@ -117,7 +117,7 @@ const isUrl = value => {
   catch { return false; }
 };
 const textFields = ["title", "url", "summary", "source", "group", "publisher", "publishedAt", "updatedAt", "receivedAt",
-  "collectedAt", "dateOnly", "publicationRaw", "publicationZone", "publicationPrecision", "timeLabel", "checks"];
+  "collectedAt", "dateOnly", "publicationRaw", "publicationZone", "publicationPrecision", "timeLabel", "checks", "pramaan"];
 
 // Browser storage can hold data from an older version or a half-finished write. Keep what is readable.
 export function savedArticles(rows) {
@@ -169,7 +169,8 @@ export function combineArticles(records) {
     const basis = earlier || wellSourced ? record : prior;
     const summary = basis.summary || (basis.source === record.source && basis.url === record.url ? record.summary : "");
     const newestUpdate = [prior?.updatedAt, record.updatedAt].filter(Boolean).sort().at(-1);
-    stories.set(key, { ...basis, summary, updatedAt: newestUpdate, links: mergePublicationLinks(prior, record) });
+    // The latest check counts, also for a story that this browser saved earlier.
+    stories.set(key, { ...basis, summary, pramaan: record.pramaan ?? prior?.pramaan, updatedAt: newestUpdate, links: mergePublicationLinks(prior, record) });
   }
   return [...stories.values()].sort((left, right) =>
     (right.publishedAt ?? right.dateOnly ?? right.updatedAt ?? "").localeCompare(left.publishedAt ?? left.dateOnly ?? left.updatedAt ?? ""));

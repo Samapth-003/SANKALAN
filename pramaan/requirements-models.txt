@@ -1,0 +1,7 @@
+# Only for training/get_models.py
+torch==2.16.0
+transformers==5.27.1
+onnx==1.24.0
+onnxscript==0.7.2
+onnxruntime==1.32.0
+sentencepiece==0.2.3

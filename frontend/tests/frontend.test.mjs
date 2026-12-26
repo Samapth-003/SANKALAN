@@ -279,8 +279,17 @@ test("checked news reaches the page with its section, companies and checks", asy
   assert.equal(payload.articles[0].publisher, "Torrent Power Limited");
   assert.deepEqual(payload.articles[1].indexes, ["nifty"]);
   assert.equal(payload.articles[1].dateOnly, "2026-12-24");
+  assert.equal("pramaan" in payload.articles[0], false);
+  assert.equal(marketPayload({ ...view, items: [{ ...item, pramaan: "Verified." }] }, {}).articles[0].pramaan, "Verified.");
   assert.deepEqual(payload.leftOut.map(story => story.url), ["https://example.com/3"]);
   assert.deepEqual(payload.statuses, [{ source: "NSE", group: "filings", available: true }, { source: "BBC Business", group: "world", available: false }]);
+});
+
+test("a new PRAMAAN result reaches a story that was saved earlier", () => {
+  const saved = { title: "Rates cut", url: "https://example.com/1", source: "Mint", group: "channels", publishedAt: "2026-12-24T10:00:00.000Z", symbols: [], links: [] };
+  assert.equal(combineArticles([saved, { ...saved, pramaan: "Verified." }])[0].pramaan, "Verified.");
+  assert.equal(combineArticles([{ ...saved, pramaan: "Verified." }, saved])[0].pramaan, "Verified.");
+  assert.equal(savedArticles([{ ...saved, pramaan: "Verified." }])[0].pramaan, "Verified.");
 });
 
 test("a news section opens on its latest day with stories", async () => {

@@ -1,0 +1,53 @@
+{
+ "datasets": [
+  {
+   "name": "VitaminC",
+   "use": "stance model: claim against evidence",
+   "source": "https://huggingface.co/datasets/tals/vitaminc",
+   "collected": "2026-12-26",
+   "version": "be6febb7",
+   "licence": "CC BY-SA 3.0",
+   "labels": [
+    "SUPPORTS",
+    "NOT ENOUGH INFO",
+    "REFUTES"
+   ],
+   "split": "dev is divided by Wikipedia page into train (4 of 5) and calibrate (1 of 5); test is used only for measuring",
+   "quality": "Wikipedia edits, English. Exact duplicate pairs are removed.",
+   "files": [
+    {
+     "name": "vc_dev.jsonl",
+     "url": "https://huggingface.co/datasets/tals/vitaminc/resolve/be6febb761b0b2807687e61e0b5282e459df2fa0/dev.jsonl",
+     "sha256": "544934677f5d133873e6d38f4557f8966f4efa5d3d70874ffe6913f2091b86b5"
+    },
+    {
+     "name": "vc_test.jsonl",
+     "url": "https://huggingface.co/datasets/tals/vitaminc/resolve/be6febb761b0b2807687e61e0b5282e459df2fa0/test.jsonl",
+     "sha256": "7ad1808dbc30c62e0a1427a53022d0dfaff668a1fde3c4b612a2d266edd753ad"
+    }
+   ]
+  },
+  {
+   "name": "ClaimBuster",
+   "use": "claim type model",
+   "source": "https://huggingface.co/datasets/Nithiwat/claimbuster",
+   "collected": "2026-12-26",
+   "version": "22070db5",
+   "licence": "CC BY-SA 4.0",
+   "labels": [
+    "unimportant fact",
+    "fact to check",
+    "not a fact"
+   ],
+   "split": "by hash of the sentence: 70% train, 10% calibrate, 20% test",
+   "quality": "Sentences from US election debates, so the style differs from market news. Repeated sentences are removed.",
+   "files": [
+    {
+     "name": "claimbuster.parquet",
+     "url": "https://huggingface.co/datasets/Nithiwat/claimbuster/resolve/22070db560e13c40e8035108e3f965dc86243273/data/train-00000-of-00001-5f01fa457a7cb014.parquet",
+     "sha256": "d073a07db46c833022e3d1dbd9caff5534f76f8a434b680d27079f36f5cccc55"
+    }
+   ]
+  }
+ ]
+}
