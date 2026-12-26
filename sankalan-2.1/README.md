@@ -10,7 +10,8 @@ The page at https://samapth-003.github.io/SANKALAN/. It comes from the [SANKALAN
 - **Live Brent**: TradingView's free mini chart in a frame (`live()` in `site/app.js`). "Refresh price" loads that frame again and nothing else. Keep the TradingView link, which is the condition for using it. ICE forbids reading its website.
 - **Indian basket crude oil**: from PPAC at every update. PPAC's terms allow reuse with the source named, and its website policy also asks for permission by e-mail.
 - **Checks** under a story: what PRAMAAN found at the other sources and how TARKA rates its effect on the indices.
-- **Before the market opens** at the top of the first page: up to five stories since the last close that TARKA rates Matters.
+- **Before the market opens** at the top of the first page: up to five stories since the last close that TARKA rates Matters, as slides.
+- **Design** (Sam, 26 December 2026): the look stays navy, white and newspaper type, but `site/index.html`, `site/app.css` and much of `site/app.js` are no longer the 2.1 project's. Five places replace the eleven tabs: Today, News, Companies, Watchlist and Ask (`PLACES` in `app.js`). Today opens on slides (`briefing()`), and "Present" shows them on the whole screen. Search and a page for each company (`#company/SYMBOL`) are new. Old links keep working.
 - **Extract now** never leaves the page. It loads the newest extraction and says when the next is due. Starting one from the page needs the helper of the 2.1 project.
 - It updates about every 30 minutes on every day, started by `.github/workflows/news-timer.yml`.
 - There is no `data` branch. Each run takes the news of the last 7 days back from the page that is online.
