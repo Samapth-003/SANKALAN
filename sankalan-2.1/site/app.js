@@ -137,8 +137,8 @@ const pages = {
   foreign() {
     const b = byQuote['Brent crude'], all = news('foreign'), hit = all.filter(x => (!st.country || x.countries.includes(st.country)) && (!st.topic || x.topics.includes(st.topic)));
     const oil = group('oil').map(q => q === b ? {...q, label: 'Brent, official daily price'} : q), bond = group('bond'), basket = group('basket')[0];
-    return `${panel()}${morning()}<h1>Foreign policy and world markets</h1><div class="front"><section><h2>Brent crude oil</h2><div id="live"><div id="tv"></div>
-      <p class="stamp">Live from TradingView, in dollars a barrel. This is a contract for difference (CFD) on Brent at the broker OANDA. It changes by itself while that market is open, stands still at other times, and can differ a little from the Brent futures price at ICE.</p></div>
+    return `${panel()}${morning()}<h1>Foreign policy and world markets</h1><div class="front"><section><div class="again"><h2>Brent crude oil</h2><button class="chip" data-brent>Refresh price</button></div><p class="stamp" id="said" role="status"></p><div id="live"><div id="tv"></div>
+      <p class="stamp"><a href="https://www.tradingview.com/symbols/BCOUSD/?exchange=OANDA" target="_blank" rel="noopener">Brent crude chart</a> by TradingView, live, in dollars a barrel. This is a contract for difference (CFD) on Brent at the broker OANDA. It changes by itself while that market is open, stands still at other times, and can differ a little from the Brent futures price at ICE.</p></div>
       <div id="daily" hidden><p class="stamp">The live price did not load. This is the official daily price.</p>${b ? `<div class="price"><span class="big">${show(b)}</span><b>${move(b)}</b><span class="mute">a barrel</span></div>
       <p class="stamp">Extracted ${both(b.seen)}. Price as of ${both(b.time)}.</p>${svg(b, 'chart', true)}` : '<p class="empty">The Brent price has not been extracted yet.</p>'}</div></section>
       <section>${basket ? `<h2>Indian basket crude oil</h2><div class="price"><span class="big mid">${show(basket)}</span>${basket.pct == null ? '' : `<b>${move(basket)}</b>`}<span class="mute">a barrel</span></div>
@@ -351,22 +351,43 @@ for (const [el, ev] of [[bar, 'scroll'], [window, 'resize']]) el.addEventListene
 addEventListener('scroll', () => { if (open) open.lastElementChild.style.top = bar.getBoundingClientRect().bottom + 'px'; }, {passive: true});
 new ResizeObserver(() => document.documentElement.style.setProperty('--mast', mast.offsetHeight + 'px')).observe(mast);
 
-// ---------- the live Brent price: TradingView's free widget, which the reader's own browser loads and TradingView keeps up to date ----------
-let brent, widget;
+// ---------- the live Brent price: TradingView's free mini chart in a frame, which TradingView keeps up to date ----------
+// The frame belongs to TradingView's own address, so its program cannot reach this page. Keep the TradingView link under it: it is the condition for the free use.
+const dark = () => document.documentElement.dataset.theme === 'dark' || document.documentElement.dataset.theme !== 'light' && matchMedia('(prefers-color-scheme:dark)').matches;
+const TV = 'https://www.tradingview-widget.com';
+let asked = null, late;                    // what waits for the frame's answer, and for how long
 function live() {
-  const box = $('#tv'); if (!box) return;
-  if (!brent) { brent = document.createElement('tv-mini-chart'); brent.setAttribute('symbol', 'OANDA:BCOUSD'); brent.setAttribute('transparent', ''); }
-  brent.setAttribute('theme', getComputedStyle(document.documentElement).colorScheme === 'dark' || document.documentElement.dataset.theme !== 'light' && matchMedia('(prefers-color-scheme:dark)').matches ? 'dark' : 'light');
-  box.append(brent);
-  widget ||= import('https://widgets.tradingview-widget.com/w/en/tv-mini-chart.js').then(() => true, () => { widget = null; return false; });
-  widget.then(ok => { if (!ok && $('#live')) { $('#live').hidden = true; $('#daily').hidden = false; drawAll(); } });
+  const box = $('#tv'); if (!box || box.firstChild) return;
+  const f = document.createElement('iframe'), set = {symbol: 'OANDA:BCOUSD', width: '100%', height: '100%', dateRange: '1D', colorTheme: dark() ? 'dark' : 'light', isTransparent: true, autosize: true,
+    utm_source: location.hostname, utm_medium: 'widget', utm_campaign: 'mini-symbol-overview', 'page-uri': location.host + location.pathname};
+  f.title = 'Live Brent crude oil price from TradingView'; f.setAttribute('sandbox', 'allow-scripts allow-same-origin allow-popups allow-popups-to-escape-sandbox');
+  f.src = TV + '/embed-widget/mini-symbol-overview/?locale=en#' + encodeURIComponent(JSON.stringify(set)); box.append(f);
+  clearTimeout(late); late = setTimeout(brentIs, 20000, false);
+}
+function brentIs(ok) { clearTimeout(late); if ($('#live')) { $('#live').hidden = !ok; $('#daily').hidden = ok; if (!ok) drawAll(); } asked?.(ok); asked = null; }
+addEventListener('message', e => { if (e.origin === TV && e.source === $('#tv iframe')?.contentWindow && e.data?.name === 'tv-widget-ready') brentIs(true); });
+// The button beside the price. A new frame asks TradingView for the present price, and nothing else on the page changes.
+async function refreshBrent(button) {
+  button.disabled = true; $('#said').textContent = 'Asking TradingView for the present price…';
+  $('#live').hidden = false; $('#daily').hidden = true; $('#tv').replaceChildren();      // a hidden chart never reports that it is ready
+  const answer = new Promise(r => asked = r); live(); const ok = await answer;
+  button.disabled = false; if (!$('#said')) return;
+  $('#said').textContent = ok ? `Loaded again at ${new Date().toLocaleTimeString('en-IN', {timeZone: 'Asia/Kolkata', hour: 'numeric', minute: '2-digit', second: '2-digit'})}. The price stays the same while the oil market is closed.` : 'TradingView did not answer. Try again in a minute.';
+}
+// Draws a page. The live chart stays where it is when only something else on its page changes.
+function paint(html) {
+  const old = $('.front'), t = document.createElement('template'); t.innerHTML = html; const next = t.content.querySelector('.front');
+  if (!old || !next) { main.replaceChildren(t.content); return; }
+  const all = [...t.content.childNodes], at = all.indexOf(next);
+  for (const n of [...main.childNodes]) if (n !== old) n.remove();
+  old.before(...all.slice(0, at)); old.after(...all.slice(at + 1)); old.lastElementChild.replaceWith(next.lastElementChild); $('#daily').innerHTML = next.querySelector('#daily').innerHTML;
 }
 
 // ---------- drawing and moving between pages ----------
 const still = matchMedia('(prefers-reduced-motion:reduce)');
 function draw() {
   const [h, c] = location.hash.slice(1).split('/'); view = pages[h] ? h : 'foreign'; cap = INDEX[view] && SIZE[c] ? c : ''; part = view === 'stories' && GROUPS[c] ? c : '';
-  main.innerHTML = pages[view]();
+  paint(pages[view]());
   for (const a of bar.querySelectorAll('a')) a.toggleAttribute('aria-current', a.hash === '#' + view + (cap && a.closest('.drop') ? '/' + cap : ''));
   const a = bar.querySelector(`a[href="#${view}"]`), r = a.getBoundingClientRect(), w = bar.getBoundingClientRect(); if (r.left < w.left || r.right > w.right) bar.scrollLeft += r.left - w.left - 40;
   if (view === 'sentiment') scope();
@@ -381,7 +402,8 @@ addEventListener('hashchange', () => { shown = 40; stop?.abort(); go(draw, view 
 
 main.addEventListener('click', e => {
   const b = e.target.closest('button'); if (!b) return; const d = b.dataset;
-  if (d.set) { st[d.set] = d.val; shown = 40; keep(); redraw(); }
+  if ('brent' in d) refreshBrent(b);
+  else if (d.set) { st[d.set] = d.val; shown = 40; keep(); redraw(); }
   else if ('more' in d) { shown += 40; redraw(); }
   else if (d.watch) { const i = st.watch.indexOf(d.watch); i < 0 ? st.watch.push(d.watch) : st.watch.splice(i, 1); keep();
     if (view === 'watchlist') redraw(); else for (const x of main.querySelectorAll('[data-watch]')) if (x.dataset.watch === d.watch) { x.textContent = i < 0 ? 'Watching' : 'Watch'; x.setAttribute('aria-pressed', i < 0); } }

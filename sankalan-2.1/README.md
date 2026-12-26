@@ -7,7 +7,7 @@ The page at https://samapth-003.github.io/SANKALAN/. It comes from the [SANKALAN
 - More stories: `build/join.py` adds those that only `sankalan-2` reads, such as Economic Times, CNBC and the US Bureau of Labor Statistics.
 - Fewer publishers: Business Today, Trade Brains, The Hindu and BusinessLine are left out, because their terms forbid automatic reading (Sam's decision, 26 December 2026). `BARRED` in `build/collect.py` also keeps them out of other feeds.
 - Prices come from official sources instead of Yahoo Finance, for the same reason. `build/prices.py` says which. Gold, foreign share indices, the dollar index, the UAE dirham and the Sensex level have no such source and are not shown.
-- **Live Brent**: TradingView's free widget, loaded by the reader's browser (`live()` in `site/app.js`). Keep its TradingView link, which is the condition for using it. ICE forbids reading its website.
+- **Live Brent**: TradingView's free mini chart in a frame (`live()` in `site/app.js`). "Refresh price" loads that frame again and nothing else. Keep the TradingView link, which is the condition for using it. ICE forbids reading its website.
 - **Indian basket crude oil**: from PPAC at every update. PPAC's terms allow reuse with the source named, and its website policy also asks for permission by e-mail.
 - **Checks** under a story: what PRAMAAN found at the other sources and how TARKA rates its effect on the indices.
 - **Before the market opens** at the top of the first page: up to five stories since the last close that TARKA rates Matters.
