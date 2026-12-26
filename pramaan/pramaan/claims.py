@@ -87,7 +87,7 @@ def name_keys(name):
     keys = set()
     for w in words:
         keys |= {w} | set(_ACRONYMS.get(w, "").split())
-    return {k for k in keys if k not in _LOWER_JOIN and len(k) > 1} - {"ltd", "limited", "inc", "corp", "company", "bank", "india", "group", "plc"}
+    return {k for k in keys if k not in _LOWER_JOIN and len(k) > 1} - {"ltd", "limited", "inc", "corp", "company", "bank", "india", "group", "plc", "ai", "ipo", "ceo"}
 
 
 def shared_names(claim, evidence):

@@ -7,7 +7,7 @@ from fastapi.testclient import TestClient
 from pramaan import feed, models
 from pramaan.claims import extract_claims
 from pramaan.memory import Memory, passages_of
-from pramaan.sankalan import add_results
+from pramaan.sankalan import add_results, describe
 from pramaan.schemas import Document, Status
 from pramaan.server import create_app
 from pramaan.verify import Pramaan
@@ -58,6 +58,26 @@ def test_a_report_with_the_same_figures_does_not_contradict(engine):
     engine.memory.add([{"title": "Two newcomers make positive market debut; Hotel Polo Towers lists at 10% discount", "url": "https://www.example.com/debut",
                         "text": "Two newcomers make positive market debut; Hotel Polo Towers lists at 10% discount"}])
     assert not engine.check("Hotel Polo Towers makes a weak debut, lists at a 10% discount to IPO price").contradicting
+
+
+def test_two_reports_of_one_event_are_recognised_in_both_directions(engine):
+    short = {"title": "US and China agree to extend trade truce by six months", "url": "https://www.bbc.co.uk/a", "text": "Both governments confirmed it.",
+             "published": "2026-12-24T10:00:00+00:00"}
+    long = {"title": "U.S., China extend trade truce by six months as Trump weighs AI chip export bill", "url": "https://www.cnbc.com/a",
+            "text": "The bill would tighten controls.", "published": "2026-12-23T22:00:00+00:00"}
+    engine.memory.add([short, long])
+    result = engine.check(long["title"], own_url=long["url"], claim_date=long["published"])
+    assert result.status is Status.UNVERIFIED and not result.supporting  # the shorter report does not mention the bill
+    assert [e.url for e in result.same_event] == [short["url"]]
+    assert describe(result, {short["url"]: "BBC"}) == "Unverified. BBC reports the same event, but does not confirm every detail of this headline."
+    assert not engine.check(long["title"], own_url=long["url"], claim_date="2026-12-30T10:00:00+00:00").same_event
+
+
+def test_a_shared_general_term_does_not_make_two_companies_one(engine):
+    engine.memory.add([{"title": "OpenAI’s ‘wedding’ report shows the risks of humanizing AI, experts say", "url": "https://www.cnbc.com/b",
+                        "text": "Experts say humanizing AI can shape how much people trust it and obscure who sets its limits, "
+                                "oversees its use and answers when things go wrong."}])
+    assert not engine.check("Anthropic's internal AI agents could cheat safety controls, report says").supporting
 
 
 def test_other_stories_of_the_same_website_can_be_left_out(engine):
