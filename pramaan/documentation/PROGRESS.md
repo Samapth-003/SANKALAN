@@ -35,9 +35,11 @@ None was called Contradicted. 1 was Verified, 9 Partially Verified, 1 Conflictin
 
 **Search**: the right document is first for 95.8% of the 48 claims and in the first five for all. Keyword search alone does as well on this small set.
 
-**Full article text**: DRISHTI collected the text of 47 stories from RBI, SEBI, Alt News, the Federal Reserve and the ECB. Added to the evidence, it verified no more of the 159 news headlines: 10 with it and 10 without. Those websites wrote about other subjects. Text from other news websites is what is missing.
+**Full article text**: DRISHTI collected the text of 47 stories from RBI, SEBI, Alt News, the Federal Reserve and the ECB. Added to the evidence, it verified no more of the 159 news headlines: 10 with it and 10 without. Those websites wrote about other subjects.
 
-**Tests**: 76 automated tests pass on Linux with Python 3.13.
+**Full text of other news websites**: DRISHTI then collected 33 articles from Business Today and Goodreturns and matched them by hand to 36 SANKALAN headlines. With them, 5 of the 36 were verified or partially verified, against 2 without them; of all 185 headlines, 14 against 11. The articles also showed a fault: some that agree with a headline were read as contradicting it. Two rules now prevent most of this: a source that gives the same figures cannot contradict, and a contradiction without a differing figure needs a source closer in meaning. Contradicting passages fell from 18 to 11. The rules were chosen on these same headlines, so new ones may do worse. On the market claims the found evidence did not change, but one false claim fell from Contradicted to Unverified (6 of 24 now).
+
+**Tests**: 77 automated tests pass on Linux with Python 3.13.
 
 **Changes in 0.1.1**
 

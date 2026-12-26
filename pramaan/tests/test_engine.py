@@ -54,6 +54,12 @@ def test_a_routine_filing_does_not_confirm_news_about_the_regulator(engine):
     assert not engine.check("Sebi proposes tighter curbs on insider trading across all UPSI events").supporting
 
 
+def test_a_report_with_the_same_figures_does_not_contradict(engine):
+    engine.memory.add([{"title": "Two newcomers make positive market debut; Hotel Polo Towers lists at 10% discount", "url": "https://www.example.com/debut",
+                        "text": "Two newcomers make positive market debut; Hotel Polo Towers lists at 10% discount"}])
+    assert not engine.check("Hotel Polo Towers makes a weak debut, lists at a 10% discount to IPO price").contradicting
+
+
 def test_other_stories_of_the_same_website_can_be_left_out(engine):
     engine.memory.add([RBI])
     claim, own = "The Reserve Bank of India raised the repo rate by 50 basis points", "https://www.rbi.org.in/other"
