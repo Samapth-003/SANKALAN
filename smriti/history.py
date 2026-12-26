@@ -138,6 +138,12 @@ def estimate(heatmap, market):
     return out
 
 
+def resting(heatmap, now):
+    """The step before this one notes in the heatmap when it last asked the NSE, at most every 30 minutes. This step asks in the same runs."""
+    asked = (heatmap or {}).get("asked")
+    return bool(asked) and now - datetime.fromisoformat(asked) > timedelta(minutes=10)
+
+
 def add_sessions(history, heatmap, market, now, get=download):
     """Add the sessions since the last run. An official value replaces an estimate, never the other way round."""
     today = now.astimezone(INDIA).date()
@@ -148,7 +154,7 @@ def add_sessions(history, heatmap, market, now, get=download):
         for index, value in estimate(heatmap, market).items():
             if session.get(index, value).get("estimate"):
                 session[index] = value
-    for offset in range(LOOK_BACK + 1):
+    for offset in range(0 if resting(heatmap, now) else LOOK_BACK + 1):
         day = first + timedelta(days=offset)
         name = day.isoformat()
         if "close" in sessions.get(name, {}).get("NIFTY", {}) or name in history["closed"]:

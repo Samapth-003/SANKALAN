@@ -168,6 +168,7 @@ class Safety(unittest.TestCase):
         self.assertEqual(len(good["sources"]), len(DEFAULTS["sources"]))
         for change in ({"team": ""}, {"sources": [{"name": "x"}]}, {"topics": [{"name": "x", "keywords": []}]},
                        {"sources": [{**DEFAULTS["sources"][0], "read": 0}]}, {"sources": [{**DEFAULTS["sources"][0], "read": "all"}]},
+                       {"sources": [{**DEFAULTS["sources"][0], "every": -5}]},
                        {"refresh_minutes": "soon"}, {"sources": DEFAULTS["sources"][:1] * 2}, {"topics": None}):
             with self.assertRaises(BadSettings):
                 clean_settings({**DEFAULTS, **change})
@@ -292,6 +293,24 @@ class PlainFiles(unittest.TestCase):
             self.assertEqual(publish.written_summaries(folder + "/bad.json"), {})
             Path(folder, "good.json").write_text('{"https://a.eu/1": "Up <b>now</b><script>x()</script>"}', "utf-8")
             self.assertEqual(publish.written_summaries(folder + "/good.json"), {"https://a.eu/1": "Up now"})
+
+    def test_some_websites_are_read_less_often(self):
+        from sankalan import server
+        with tempfile.TemporaryDirectory() as folder:
+            store = Store(folder + "/news.db", clean_settings({**DEFAULTS, "sources": [{**s, "every": e} for s, e in zip(DEFAULTS["sources"], (0, 30))]}))
+            always, seldom = (s["id"] for s in store.get("settings")["sources"])
+            read = []
+            with mock.patch.object(server, "extract", lambda url, *_: read.append(url) or []):
+                app = App(store)
+                app.refresh()
+                app.refresh()
+                self.assertEqual((read.count(always), read.count(seldom)), (2, 1))
+                report = store.get("last_refresh")
+                report["sources"][seldom]["asked"] = "2026-01-01T00:00:00+00:00"
+                store.set("last_refresh", report)
+                app.refresh()
+                self.assertEqual((read.count(always), read.count(seldom)), (3, 2))
+            store.db.close()
 
     def test_second_run_keeps_earlier_stories(self):
         import publish

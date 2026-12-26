@@ -84,6 +84,14 @@ ROUTINE = re.compile(r'newspaper|trading window|loss of share|duplicate share|ce
                      r'shareholders? meeting|book closure|esop|esps|compliance|postal ballot|address change|voting result|scrutini|annual general|record date', re.I)
 BSE_ROUTINE = re.compile(r'regulation\s*(29|31|40|7\s?\()|closure of|prohibition of insider trading', re.I)
 
+# Some sources are read less often than the page is updated. The NSE and PPAC have been asked for permission, so they are read
+# about every 30 minutes at most. The feeds named here ask for an hour themselves, and the two price files change once a day.
+# source: (minutes until it is read again, its names in the list of errors)
+REST = {
+    'nse': (30, ('nse', 'holidays', 'nse status', 'stock prices', 'price: NSE index levels')), 'Indian basket': (30, ('price: Indian basket',)),
+    'US Treasury': (60, ('price: US Treasury',)), 'European Central Bank': (60, ('price: European Central Bank',)),
+} | {feed: (60, (feed,)) for feed in ('white-house', 'sebi', 'alt-news', 'snopes')}
+
 # ---------- helpers ----------
 MAX_BYTES = 20_000_000
 
@@ -256,6 +264,16 @@ def rbi_rates():
     out = dict(rates=[[n, pick(n)] for n in ('Policy Repo Rate', 'Standing Deposit Facility Rate', 'Marginal Standing Facility Rate', 'Bank Rate', 'CRR', 'SLR') if pick(n)], seen=STAMP, url='https://www.rbi.org.in/')
     return out
 
+def read_status(state, market, quotes, errors):
+    """The NSE's market status, and the GIFT Nifty that comes with it."""
+    try:
+        s = state.result(); g = s.get('giftnifty') or {}
+        market['nse'] = dict(status=next(m['marketStatus'] for m in s['marketState'] if m['market'] == 'Capital Market'), seen=STAMP)
+        if prices.number(g.get('LASTPRICE')):
+            quotes.append(dict(group='world', label='GIFT Nifty', unit='', value=float(g['LASTPRICE']), change=float(g['DAYCHANGE']), pct=float(g['PERCHANGE']), source='NSE', url='https://www.nseindia.in/',
+                               time=datetime.strptime(g['TIMESTMP'], '%d-%b-%Y %H:%M').replace(tzinfo=IST).isoformat(), seen=STAMP))
+    except Exception as e: errors['nse status'] = str(e)[:160]
+
 # ---------- timetable ----------
 def every(now, holidays):
     """Minutes between extractions. The same rule is in cloud/worker.js: change both."""
@@ -269,6 +287,10 @@ def tell(ran):
     """Lets the GitHub workflow know whether there is anything to put online."""
     if os.environ.get('GITHUB_OUTPUT'):
         with open(os.environ['GITHUB_OUTPUT'], 'a') as f: f.write(f"ran={'yes' if ran else 'no'}\n")
+
+def resting(asked, now):
+    """The sources that were read too recently to be read again. asked: {source: when}. Three minutes are allowed for runs that start unevenly."""
+    return {name for name, (minutes, _) in REST.items() if name in asked and now - datetime.fromisoformat(asked[name]) < timedelta(minutes=minutes - 3)}
 
 # ---------- one run ----------
 def merge(old, got, fields):
@@ -294,21 +316,27 @@ def main():
     if '--if-due' in sys.argv and not due(NOW, runs and datetime.fromisoformat(runs[0]['time']), market.get('holidays', {})):
         print('Not due yet.'); tell(False); return 0
     limit = NOW - timedelta(days=KEEP_DAYS)
-    errors, holidays, got = {}, market.get('holidays', {}), []
+    rest = resting(market.get('asked', {}), NOW); nse_too = 'nse' not in rest
+    market['asked'] = {name: market['asked'][name] if name in rest else STAMP for name in REST}
+    # a source that did not answer is still named while it rests
+    errors = {k: v for name in rest for k in REST[name][1] if (v := (runs[0]['errors'] if runs else {}).get(k))}
+    holidays, got = market.get('holidays', {}), []
     news['items'] = [x for x in news['items'] if not BARRED.match(x['url']) and belongs(x['url'], x['source'])]
     old_quotes = {q['label']: q for q in market.get('quotes', []) if q['source'] != 'Yahoo Finance'}
     try: sessions = json.loads((HISTORY / 'indices.json').read_text(encoding='utf-8'))['sessions']
     except (OSError, ValueError, KeyError): sessions = {}
     with ThreadPoolExecutor(12) as pool:
-        nse = pool.submit(read_nse, 2 if comp['items'] and runs and NOW - datetime.fromisoformat(runs[0]['time']) < timedelta(days=1.5) else KEEP_DAYS)
+        # the NSE
+        nse = nse_too and pool.submit(read_nse, 2 if comp['items'] and runs and NOW - datetime.fromisoformat(runs[0]['time']) < timedelta(days=1.5) else KEEP_DAYS)
+        hol = nse_too and pool.submit(lambda: json.loads(get('https://www.nseindia.in/api/holiday-master?type=trading'))['CM'])
+        state = nse_too and pool.submit(lambda: json.loads(get('https://www.nseindia.in/api/marketStatus')))
+        stocks = nse_too and pool.submit(lambda: json.loads(get('https://www.nseindia.in/api/live-analysis-stocksTraded'))['total']['data'])
+        # everything else
         bse = pool.submit(read_bse)
         rbi = pool.submit(rbi_rates)
-        hol = pool.submit(lambda: json.loads(get('https://www.nseindia.in/api/holiday-master?type=trading'))['CM'])
-        state = pool.submit(lambda: json.loads(get('https://www.nseindia.in/api/marketStatus')))
-        stocks = pool.submit(lambda: json.loads(get('https://www.nseindia.in/api/live-analysis-stocksTraded'))['total']['data'])
-        quotes = pool.submit(prices.read, get, state.result, sessions, NOW, old_quotes)
-        checked = list(pool.map(read_feed, CHECKERS))
-        for fid, items, err in pool.map(read_feed, FEEDS):
+        quotes = pool.submit(prices.read, get, state.result if state else dict, sessions, NOW, old_quotes, rest)
+        checked = list(pool.map(read_feed, (f for f in CHECKERS if f[0] not in rest)))
+        for fid, items, err in pool.map(read_feed, (f for f in FEEDS if f[0] not in rest)):
             got += items
             if err: errors[fid] = err
     # items
@@ -317,7 +345,7 @@ def main():
     once = {}                                                   # two feeds of one publisher can carry the same story
     for x in got: once.setdefault(x['id'], x)
     items, new, upd = merge(news['items'], filter(dated, once.values()), ('title', 'text'))
-    _, cgot, err = nse.result()
+    _, cgot, err = nse.result() if nse else ('nse', [], None)
     if err: errors['nse'] = err
     _, bgot, err = bse.result()
     if err: errors['bse'] = err
@@ -331,17 +359,12 @@ def main():
     qs, wrong = quotes.result(); errors.update(wrong)
     try: market['rbi'] = rbi.result()
     except Exception as e: errors['rbi rates'] = str(e)[:160]
-    try: holidays.update({datetime.strptime(h['tradingDate'], '%d-%b-%Y').date().isoformat(): h['description'].strip('*') for h in hol.result()})
+    try: holidays.update({datetime.strptime(h['tradingDate'], '%d-%b-%Y').date().isoformat(): h['description'].strip('*') for h in (hol.result() if hol else [])})
     except Exception as e: errors['holidays'] = str(e)[:160]
+    if state: read_status(state, market, qs, errors)
+    if 'GIFT Nifty' in old_quotes and not any(q['label'] == 'GIFT Nifty' for q in qs): qs.append(old_quotes['GIFT Nifty'])   # the NSE did not answer, or was not asked
     try:
-        s = state.result(); g = s.get('giftnifty') or {}
-        market['nse'] = dict(status=next(m['marketStatus'] for m in s['marketState'] if m['market'] == 'Capital Market'), seen=STAMP)
-        if prices.number(g.get('LASTPRICE')):
-            qs.append(dict(group='world', label='GIFT Nifty', unit='', value=float(g['LASTPRICE']), change=float(g['DAYCHANGE']), pct=float(g['PERCHANGE']), source='NSE', url='https://www.nseindia.in/',
-                           time=datetime.strptime(g['TIMESTMP'], '%d-%b-%Y %H:%M').replace(tzinfo=IST).isoformat(), seen=STAMP))
-    except Exception as e: errors['nse status'] = str(e)[:160]
-    if 'GIFT Nifty' in old_quotes and not any(q['label'] == 'GIFT Nifty' for q in qs): qs.append(old_quotes['GIFT Nifty'])   # the NSE did not answer
-    try: save('prices.json', {'seen': STAMP, 'stocks': {r['symbol']: [r['lastPrice'], r['pchange']] for r in stocks.result() if r['series'] in ('EQ', 'BE', 'SM', 'ST', 'BZ') and all(isinstance(r[k], (int, float)) for k in ('lastPrice', 'pchange'))}})
+        if stocks: save('prices.json', {'seen': STAMP, 'stocks': {r['symbol']: [r['lastPrice'], r['pchange']] for r in stocks.result() if r['series'] in ('EQ', 'BE', 'SM', 'ST', 'BZ') and all(isinstance(r[k], (int, float)) for k in ('lastPrice', 'pchange'))}})
     except Exception as e: errors['stock prices'] = str(e)[:160]
     market.update(quotes=qs, holidays=holidays, updated=STAMP)
     # write

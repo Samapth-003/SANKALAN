@@ -86,8 +86,8 @@ def india(status, sessions, stamp, old):
         out.append(make('india', 'Bank Nifty', '', days, 'NSE', NSE, stamp, old.get('Bank Nifty'), last + 'T15:30:00+05:30', None if change is None else round(days[last] - days[last] / (1 + change / 100), 2)))
     return out
 
-def read(get, status, sessions, now, old):
-    """All prices, and the errors by source. A source that fails keeps its earlier prices, with their earlier extraction time."""
+def read(get, status, sessions, now, old, rest=()):
+    """All prices, and the errors by source. A source that fails, or is named in rest, keeps its earlier prices, with their earlier extraction time."""
     stamp, found, errors = now.isoformat(timespec='seconds'), {}, {}
     text = lambda url, **more: get(url, **more).decode('utf-8-sig')
     start = (now - timedelta(days=45)).date().isoformat()
@@ -102,6 +102,7 @@ def read(get, status, sessions, now, old):
         'NSE index levels': lambda: india(status(), sessions, stamp, old),
     }
     for name, job in jobs.items():
+        if name in rest: continue
         try: found |= {q['label']: q for q in job()}
         except Exception as e: errors['price: ' + name] = f'{type(e).__name__}: {e}'[:160]
     return [q for label in LABELS if (q := found.get(label) or old.get(label))], errors

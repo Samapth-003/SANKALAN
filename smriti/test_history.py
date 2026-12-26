@@ -95,6 +95,12 @@ class Sessions(unittest.TestCase):
         h.add_sessions(history, heatmap, MARKET, at("2026-12-28T20:00"), fail)
         self.assertEqual((history["closed"], list(history["sessions"])), ([], ["2026-12-24"]))
 
+    def test_rests_when_the_heatmap_was_not_read_in_this_run(self):
+        for asked, times in (("2026-12-28T19:58", 1), ("2026-12-28T19:44", 0)):
+            addresses, heatmap = [], {"date": "2026-12-24", "companies": [], "asked": at(asked).isoformat()}
+            h.add_sessions({"sessions": {}, "closed": []}, heatmap, MARKET, at("2026-12-28T20:00"), lambda url: addresses.append(url))
+            self.assertEqual(bool(addresses), bool(times))
+
     def test_does_not_ask_for_today_before_the_close(self):
         asked = []
         h.add_sessions(empty(), None, MARKET, at("2026-12-28T15:29"), lambda url: asked.append(url))

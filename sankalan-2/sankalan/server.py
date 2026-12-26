@@ -9,6 +9,7 @@ import secrets
 import threading
 import time
 from concurrent.futures import ThreadPoolExecutor
+from datetime import datetime, timedelta, timezone
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import urlsplit
@@ -73,10 +74,13 @@ def clean_settings(data):
         read = s.get("read", MAX_ITEMS)
         if type(read) is not int or not 1 <= read <= 200:
             raise BadSettings(f"{name}: the number of stories to read must be from 1 to 200")
+        every = s.get("every", 0)
+        if type(every) is not int or not 0 <= every <= 1440:
+            raise BadSettings(f"{name}: the minutes between two readings must be from 0 to 1440")
         used.add(url)
         # The address identifies the website, so a rename keeps its news.
         sources.append({"id": url, "name": name, "url": url, "trust": s["trust"], "kind": s["kind"],
-                        "site": site_of(url), "read": read})
+                        "site": site_of(url), "read": read, "every": every})
     for t in data["topics"][:50]:
         if not isinstance(t, dict):
             raise BadSettings("A topic is not complete")
@@ -113,6 +117,12 @@ class App:
             before = (self.store.get("last_refresh") or {"sources": {}})["sources"]
             report = {}
 
+            def resting(source):
+                """Some websites are read less often than the others. Three minutes are allowed for uneven starts."""
+                asked = before.get(source["id"], {}).get("asked")
+                return bool(asked and source.get("every")) and (
+                    datetime.now(timezone.utc) - datetime.fromisoformat(asked) < timedelta(minutes=source["every"] - 3))
+
             def read(source):
                 try:
                     return source, extract(source["url"], self.store.known(source["id"]), source.get("read", MAX_ITEMS)), None
@@ -123,11 +133,14 @@ class App:
                     return source, [], "This page could not be read"
 
             with ThreadPoolExecutor(6) as pool:
-                for source, items, error in pool.map(read, sources):
+                for source in filter(resting, sources):
+                    report[source["id"]] = before[source["id"]]
+                asked = now_iso()
+                for source, items, error in pool.map(read, [s for s in sources if s["id"] not in report]):
                     if items:
                         self.store.add_items(source["id"], items)
                     report[source["id"]] = {
-                        "count": len(items), "error": error,
+                        "count": len(items), "error": error, "asked": asked,
                         "last_ok": now_iso() if not error else before.get(source["id"], {}).get("last_ok")}
             self.store.set("last_refresh", {"at": now_iso(), "sources": report})
             return True

@@ -12,7 +12,7 @@ The page at https://samapth-003.github.io/SANKALAN/. It comes from the [SANKALAN
 - **Checks** under a story: what PRAMAAN found at the other sources and how TARKA rates its effect on the indices.
 - **Before the market opens** at the top of the first page: up to five stories since the last close that TARKA rates Matters.
 - **Extract now** never leaves the page. It loads the newest extraction and says when the next is due. Starting one from the page needs the helper of the 2.1 project.
-- It updates about every 30 minutes on every day, started by `.github/workflows/news-timer.yml`.
+- It updates about every 15 minutes on every day, started by `.github/workflows/news-timer.yml`. The wait timer of the environment `news-timer` (Settings, Environments) sets the time, and the page takes it over by itself (`minutes` in `site/config.js`). The NSE and the Indian basket are read about every 30 minutes and some other sources every hour: `REST` in `build/collect.py`, `every` in `../sankalan-2/defaults.json`.
 - There is no `data` branch. Each run takes the news of the last 7 days back from the page that is online.
 - The page is for retail traders in India, not for a team (Sam's decision, 26 December 2026). `build/judge.py` also counts news about any listed company, such as results, orders and share moves, and leaves out stock tips.
 

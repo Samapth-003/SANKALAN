@@ -353,3 +353,11 @@ test("the page and TARKA know the same market holidays", async () => {
   const { readFile } = await import("node:fs/promises");
   assert.deepEqual(holidays, JSON.parse(await readFile("../tarka/config/settings.json", "utf8")).holidays);
 });
+
+test("the NSE's daily files are asked for at most every 30 minutes", async () => {
+  const { resting } = await import("../scripts/publish.mjs");
+  const now = Date.parse("2026-12-28T10:30:00Z");
+  assert.equal(resting("2026-12-28T10:15:00Z", now), true);
+  assert.equal(resting("2026-12-28T10:00:00Z", now), false);
+  assert.equal(resting(undefined, now), false);
+});

@@ -7,6 +7,9 @@ on:
   schedule:
     - cron: "7,22,37,52 * * * *" # GitHub skips most of these: asking twice an hour gave a run about every 4 hours
   workflow_dispatch:
+    inputs:
+      minutes:
+        description: Leave this empty. The news timer writes here how often it starts an update
   push:
     branches: [main]
     paths: ["sankalan-2.1/**", "sankalan-2/**", "drishti/**", "pramaan/**", "tarka/**", "smriti/**", "frontend/**", ".github/workflows/publish-news.yml"]
@@ -103,7 +106,12 @@ jobs:
           pip install --quiet --only-binary :all: --require-hashes -r requirements.lock
           python -m tarka page ../joined
       - name: Write the SANKALAN page
+        env:
+          MINUTES: ${{ inputs.minutes }}
         run: |
+          # how often the page is updated: from the news timer, or as the page online says
+          [[ "$MINUTES" =~ ^[0-9]{1,3}$ ]] || MINUTES=$(curl -sf "${PAGE}config.js" | sed -nE 's/^ *minutes: ([0-9]{1,3}),.*/\1/p' || true)
+          [ -z "$MINUTES" ] || sed -i -E "s/^( *minutes: )[0-9]+/\1$MINUTES/" sankalan-2.1/site/config.js
           (cd sankalan-2.1 && python build/join.py finish --news ../news --joined ../joined)
           mkdir -p online/api
           cp -r sankalan-2.1/site/. online/

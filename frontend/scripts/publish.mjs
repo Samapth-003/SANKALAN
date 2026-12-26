@@ -7,6 +7,9 @@ import { fileURLToPath } from "node:url";
 import { feeds } from "../web/market-data.mjs";
 import { collectQuotes, indexesFor, symbolsFor } from "../worker/collect.mjs";
 
+// The NSE's daily files are asked for at most every 30 minutes. Three minutes are allowed for uneven starts.
+export const resting = (asked, now = Date.now()) => now - Date.parse(asked) < 27 * 60_000;
+
 function publication(iso, group) {
   if (!iso) return {};
   // Midnight in UTC or India means that the website gave a date without a time.
@@ -81,9 +84,9 @@ async function main(args) {
   for (const term of Object.keys(history.treasury)) history.treasury[term] = later(history.treasury[term], before?.treasury?.[term]);
   await save("api/history", history);
   for (const index of ["nifty500", "nifty50", "sensex30"]) {
-    const now = await ask("api/heatmap/" + index);
     const then = await earlier("api/heatmap/" + index);
-    await save("api/heatmap/" + index, then?.date > now.date ? then : now);
+    const now = resting(then?.asked) ? then : { ...await ask("api/heatmap/" + index), asked: new Date().toISOString() };
+    await save("api/heatmap/" + index, then?.date > now.date ? { ...then, asked: now.asked } : now);
     console.log(index, "heatmap of", then?.date > now.date ? then.date : now.date);
   }
   console.log(market.articles.length, "stories,", market.leftOut.length, "left out as fake or not confirmed; quotes:",

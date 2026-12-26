@@ -25,6 +25,7 @@
       "url": "https://feeds.indiasnews.net/rss/701ee96610c884a6",
       "trust": "medium",
       "kind": "news",
+      "every": 60,
       "read": 100
     },
     {
@@ -37,7 +38,8 @@
       "name": "NSE",
       "url": "https://www.nseindia.in/api/corporate-announcements?index=equities",
       "trust": "high",
-      "kind": "filings"
+      "kind": "filings",
+      "every": 30
     },
     {
       "name": "BSE",
@@ -85,13 +87,15 @@
       "name": "Alt News",
       "url": "https://www.altnews.in/feed/",
       "trust": "high",
-      "kind": "checker"
+      "kind": "checker",
+      "every": 60
     },
     {
       "name": "Snopes",
       "url": "https://www.snopes.com/feed/",
       "trust": "high",
-      "kind": "checker"
+      "kind": "checker",
+      "every": 60
     }
   ],
   "topics": [

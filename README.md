@@ -4,7 +4,7 @@ Market news for retail traders in India, checked for signs of fake news.
 
 **Open it: https://samapth-003.github.io/SANKALAN/**
 
-The page is in [sankalan-2.1](sankalan-2.1), the design of the 2.1 project. It is updated about every 30 minutes by `.github/workflows/publish-news.yml`, and its README explains how. The rest of this file is about the first prototype, `index.html`.
+The page is in [sankalan-2.1](sankalan-2.1), the design of the 2.1 project. It is updated about every 15 minutes by `.github/workflows/publish-news.yml`, and its README explains how. The rest of this file is about the first prototype, `index.html`.
 
 ## The first prototype: SANKALAN — Financial news intelligence (development prototype)
 

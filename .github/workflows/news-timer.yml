@@ -1,7 +1,8 @@
-# Starts a news update about every 30 minutes, because GitHub's own schedule skips most runs.
+# Starts a news update again and again, because GitHub's own schedule skips most runs.
 # The job belongs to the "news-timer" environment. Its wait timer (repository Settings,
-# Environments) holds the job back without using a machine. Then the job starts the update
-# and the next round of this timer.
+# Environments) sets the time between two updates and holds the job back without using a machine.
+# Then the job starts the update and the next round of this timer. 15 minutes is the shortest that
+# makes sense: an update takes up to 4 minutes, and browsers may keep the page for 10.
 name: News timer
 on:
   workflow_dispatch:
@@ -24,19 +25,23 @@ jobs:
       API: repos/${{ github.repository }}/actions
     steps:
       - name: Start the next round
+        id: round
         run: |
           begun=$(gh api "$API/runs/$GITHUB_RUN_ID" -q .created_at)
           waited=$(( ($(date +%s) - $(date -d "$begun" +%s)) / 60 ))
           echo "Waited $waited minutes"
           if [ "$waited" -ge 10 ]; then
             gh api -X POST "$API/workflows/news-timer.yml/dispatches" -f ref=main
+            echo "minutes=$(( (waited + 2) / 5 * 5 ))" >> "$GITHUB_OUTPUT" # what the page says about its updates
           else
             # Without the wait timer the rounds would follow each other without a pause.
-            echo "::warning::The timer stopped. Set a wait timer of 30 minutes on the news-timer environment."
+            echo "::warning::The timer stopped. Set a wait timer of 15 minutes on the news-timer environment."
           fi
       - name: Update the news
         if: always()
-        run: gh api -X POST "$API/workflows/publish-news.yml/dispatches" -f ref=main
+        env:
+          MINUTES: ${{ steps.round.outputs.minutes }}
+        run: gh api -X POST "$API/workflows/publish-news.yml/dispatches" -f ref=main -f "inputs[minutes]=$MINUTES"
       - name: Keep the schedules on (GitHub pauses them after 60 quiet days)
         if: always()
         run: |
