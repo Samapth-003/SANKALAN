@@ -2,6 +2,7 @@
 
 The rules come from Sam's first SANKALAN 2.0 page. They look for warning signs and prove nothing, so every
 story keeps its reasons and the site shows them. The topics and the trust in each publisher are in topics.json.
+A story about a listed company counts when its headline reports an event. Stock tips are left out (Sam's decision, 26 December 2026).
 """
 import json, re
 from collections import Counter, defaultdict
@@ -41,6 +42,24 @@ def finder(phrases):
 TOPICS = [(name, finder(phrases)) for name, phrases in SET['topics'].items()]
 IGNORE = finder(SET['ignore'])
 
+def listed():
+    """The names of the listed companies as headlines write them. One-word names are too often ordinary words, so topics.json lists the useful ones."""
+    names = set(SET['companies'])
+    for r in json.loads((Path(__file__).parent.parent / 'site/data/members.json').read_text(encoding='utf-8')):
+        name = re.sub(r'\s+(?:Limited|Ltd\.?)$', '', re.sub(r'\s*\((?:India|I)\)', '', r[1]).strip(), flags=re.I)
+        if ' ' in name: names.add(name)
+        short = re.sub(r'\s+(?:Company|Corporation|Industries|Technologies|India|Enterprises)$', '', name)
+        if ' ' in short and not re.search(r' (?:of|and|&)$', short, re.I): names.add(short)
+    return finder(sorted(names - set(SET['not_companies'])))
+COMPANY = listed()
+EVENT = re.compile(r"\b(?:orders?|contracts?|acqui\w+|stakes?|merge\w*|deals?|profits?|loss(?:es)?|revenue|results?|bonus|split|resigns?|quits|steps? down|appoint\w*|CEO|CFO|plants?|capacity|launch\w*|penalty|fined?|defaults?|fraud|cyber\s?attack|probe|raises?|shares?|stocks?|analysts?|"
+                   r"(?:up|down|falls?|rises?|jumps?|surges?|slips?|tanks?|gains?|rall(?:y|ies)|soars?|plunges?|drops?|sinks?|zooms?|climbs?|declines?)\s+(?:up to |by |nearly |over |around |about )?\d+(?:\.\d+)?%)", re.I)
+
+# Headlines whose point is to tell the reader what to trade. News about a share that also names a broker's rating is not one.
+TIP = re.compile(r"\b(?:stocks?|shares?|scrips?|funds?) to (?:buy|sell|bet on|add|accumulate)\b|\b(?:stock|top|share) picks?\b|\bbuy(?: more)?,? (?:sell,? )?or (?:sell|hold|avoid|book)\b|\btime to (?:buy|invest)\b|\bbuy (?:the|this) dips?\b|\b(?:should|must) (?:you|investors|i|we)\b.{0,20}\b(?:buy|sell|hold|subscribe|invest)\b|"
+                 r"\b(?:multibagger\w*|upside potential|trade spotlight|trading guide|trading ideas?|stock radar|stock of the day|ideas for profit|stock bets|check target)\b|['‘’\"]buy['‘’\"]|\bhow should you trade\b|\d+% (?:upside|returns? potential)|\bupside of\b|\b(?:shares?|stocks?) can (?:gain|rally|rise|jump|surge)\b|"
+                 r"\b(?:buy|sell|hold|accumulate)\b.{0,60}\btarget\b|\btarget (?:price )?of (?:rs|₹)|\b(?:experts?|analysts?|brokerages?)\b.{0,30}\b(?:recommends?|suggests?|picks?)\b|\btop \w+ bets\b|\bbuy these\b", re.I)
+
 def judge(items, checks, now, at):
     """Adds to every story: sort (published, unsure, fake, off_topic or repeat), why, topics, and also (others with the same story)."""
     trust = {who: level for level, l in SET['trust'].items() for who in l}
@@ -69,10 +88,13 @@ def judge(items, checks, now, at):
         x.pop('check', None)
         if c: score = min(score, 10); why.append(f"{c['source']} disputes a similar claim"); x['check'] = c['url']
         hits = [] if IGNORE(text) else [(name, found) for name, f in TOPICS if (found := f(text))]
+        if not hits and not IGNORE(text) and level != 'official' and EVENT.search(x['title']) and (found := COMPANY(x['title'])): hits = [('Listed companies', found)]
+        tip = level != 'official' and TIP.search(x['title']); x.pop('tip', None)
         x['on'] = [name for name, _ in hits]
         x['also'] = []
         if hits: why.insert(0, 'About ' + '; '.join(f"{name} ({', '.join(found[:3])})" for name, found in hits[:3]))
         else: why = ['Touches none of the market topics']
+        if tip and hits: x['tip'], why, hits = True, ['Tells readers what to buy or sell, and this page leaves out stock tips'], []
         x['why'], x['score'] = why, score
         x['sort'] = 'off_topic' if not hits else 'published' if score >= PUBLISH_AT else 'fake' if score < FAKE_BELOW else 'unsure'
     kept = set()                                                    # one entry per story: the most trusted, then the newest

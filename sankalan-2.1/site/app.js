@@ -81,7 +81,7 @@ main.addEventListener('toggle', async e => {
 }, true);
 
 // ---------- the panel: which collected stories matter ----------
-const GROUPS = {published: ['published', ['published']], check: ['need a look', ['unsure']], fake: ['likely fake', ['fake']], other: ['other subjects, repeats or hidden', ['off_topic', 'repeat', 'hidden']]};
+const GROUPS = {published: ['published', ['published']], check: ['need a look', ['unsure']], fake: ['likely fake', ['fake']], other: ['other subjects, stock tips, repeats or hidden', ['off_topic', 'repeat', 'hidden']]};
 const sorted = x => st.choice[x.id] || x.sort;
 function panel(on) {
   const all = D.news.items.filter(x => x.sort), n = Object.fromEntries(Object.entries(GROUPS).map(([k, [, l]]) => [k, all.filter(x => l.includes(sorted(x))).length]));
@@ -121,15 +121,15 @@ const pages = {
   stories() {
     const k = part || 'published', [name, sorts] = GROUPS[k], hit = D.news.items.filter(x => sorts.includes(sorted(x)));
     const about = {published: 'These touch one of the market topics, and come from an official or established source or from two sources.', check: 'These touch one of the market topics, but only one less certain source reports them. Read them before you rely on them.',
-      fake: 'These touch one of the market topics, but a fact-checker disputes a similar claim or they show several warning signs. This is a warning, not proof.', other: 'These touch none of the market topics, repeat a story already published, or were hidden by you.'}[k];
-    return `${panel(k)}<h1>${{published: 'Stories that matter', check: 'Stories that need a look', fake: 'Likely fake stories', other: 'Other subjects, repeats and hidden'}[k]}</h1><p class="lead">${about}</p>
+      fake: 'These touch one of the market topics, but a fact-checker disputes a similar claim or they show several warning signs. This is a warning, not proof.', other: 'These touch none of the market topics, tell readers what to buy or sell, repeat a story already published, or were hidden by you.'}[k];
+    return `${panel(k)}<h1>${{published: 'Stories that matter', check: 'Stories that need a look', fake: 'Likely fake stories', other: 'Other subjects, stock tips, repeats and hidden'}[k]}</h1><p class="lead">${about}</p>
       ${list(hit, storyItem).replace('Nothing extracted here in the last 7 days.', k === 'fake' ? 'No collected story looks fake.' : 'No stories here.')}
       <details><summary>How stories are sorted</summary><p class="lead">A program sorts each story by fixed rules. It does not use AI, and it cannot prove that a story is true or false.</p><ul class="rules">
-      <li><b>Market topics.</b> Indian markets, index companies, other companies, RBI and interest rates, the economy, rules and policy, commodities, oil and world events. A story counts when it uses a word on the topic list.</li>
+      <li><b>Market topics.</b> Indian markets, index companies, news of listed companies such as results, dividends, orders, deals and share moves, RBI and interest rates, the economy, rules and policy, commodities, oil and world events. A story counts when it uses a word on the topic list, or when its headline reports such news about a listed company.</li>
       <li><b>Published.</b> Official bodies and established news sources count on their own. Other sources need a second publisher with the same story.</li>
       <li><b>Likely fake.</b> Alt News or Snopes disputes a similar claim, or the story has several warning signs: pressure to share it, clickbait wording, shouting headlines or no publication time.</li>
       <li><b>Checks.</b> PRAMAAN compares a story with the other sources. TARKA rates how much it could move NIFTY, Bank Nifty and Sensex, but not in which direction. Neither changes how a story is sorted.</li>
-      <li><b>Stock tips.</b> A tip in a headline is the publisher's view. This site does not check whether a tip is good and does not recommend any share.</li>
+      <li><b>Stock tips.</b> Headlines that tell readers what to buy or sell are left out. The rule can miss some. A tip is the publisher's view, and this site does not recommend any share.</li>
       <li><b>Your choices.</b> Hide and Publish change the count only in this browser.</li></ul></details>`;
   },
   foreign() {
@@ -153,8 +153,8 @@ const pages = {
   },
   nifty: () => index('nifty', 'Nifty 50'), sensex: () => index('sensex', 'Sensex'), banknifty: () => index('banknifty', 'Bank Nifty'), companies: () => index('companies'),
   media() {
-    const all = news('media'), hit = all.filter(x => !st.outlet || x.source === st.outlet);
-    return `<h1>Indian media</h1><p class="lead">Market, company and economy stories. Some channels do not allow automatic reading, such as Business Today, Trade Brains, The Hindu, Mint and CNBC-TV18, so their pages are linked at the end.</p>
+    const all = news('media').filter(x => !x.tip), hit = all.filter(x => !st.outlet || x.source === st.outlet);
+    return `<h1>Indian media</h1><p class="lead">Market, company and economy stories, without stock tips. Some channels do not allow automatic reading, such as Business Today, Trade Brains, The Hindu, Mint and CNBC-TV18, so their pages are linked at the end.</p>
       <div class="row" role="group" aria-label="Channel">${chips([['', 'All channels'], ...tally(all, x => [x.source]).map(([k, n]) => [k, `${k} (${n})`])], st.outlet, 'outlet')}</div>
       ${list(hit, newsItem)}${directory('media', 'Every news channel, with its market pages')}`;
   },

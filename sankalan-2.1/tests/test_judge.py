@@ -25,6 +25,17 @@ class Judge(unittest.TestCase):
         x = sort(story('Trade Brains', 'SHOCKING!! Nifty secret they hide, share before deleted'))[0]
         self.assertEqual(x['sort'], 'fake'); self.assertGreaterEqual(len(x['why']), 4)
     def test_names_need_their_capitals(self): self.assertEqual(sort(story('Mint', 'A titan of the stage returns'))[0]['sort'], 'off_topic')
+    def test_company_news(self):
+        for t in ('Jubilant Ingrevia up 13% on personal care deal', 'BEL bags fresh orders worth ₹1,035 crore', 'Mankind Pharma Q3 Results: Date, Time, Dividend News', 'Paytm, Pine Labs fall up to 5% as fee rollout is deferred'):
+            self.assertEqual(sort(story('Mint', t))[0]['sort'], 'published', t)
+    def test_a_company_name_alone_is_not_news(self): self.assertEqual(sort(story('Mint', 'Bank of Maharashtra contributes to drought relief fund'))[0]['sort'], 'off_topic')
+    def test_stock_tips_are_left_out(self):
+        for t in ('3 alcohol stocks to buy before 2027', 'Top stock picks for 2027: HDFC Bank, Adani Ports', 'Carlsberg India shares can brew up to 41% returns amid \'Buy\' calls', 'HDFC Bank shares fall 1%. Should you buy, sell or hold?', 'Buy Infosys; target of Rs 1650: ICICI Direct', 'REC stock falls 30% from its high, time to buy?'):
+            x = sort(story('Mint', t))[0]; self.assertEqual((x['sort'], x.get('tip')), ('off_topic', True), t)
+    def test_news_that_is_not_a_tip(self):
+        for t in ('TCS board recommends final dividend of Rs 30 a share', 'Reliance Industries to buy 26% stake in Nauyaan', 'Infosys share buyback opens on Monday'):
+            self.assertEqual(sort(story('Mint', t))[0]['sort'], 'published', t)
+        self.assertEqual(sort(story('SEBI', 'SEBI warns investors about stocks to buy lists on social media'))[0]['sort'], 'published')
     def test_old_news_does_not_confirm(self):
         old = story('Mint', 'RBI holds repo rate steady at 6% in December'); old['time'] = (NOW - timedelta(days=9)).isoformat()
         self.assertEqual(sort(story('Trade Brains', 'RBI holds repo rate at 6% in December review'), old)[0]['sort'], 'unsure')

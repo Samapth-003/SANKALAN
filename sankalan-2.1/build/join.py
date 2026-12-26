@@ -7,7 +7,7 @@
     python3 build/join.py finish --news ../news --joined ../joined
         puts what the models found into the page's news
 
-Only Python's standard library is needed. judge.py is that of the 2.1 project, unchanged.
+Only Python's standard library is needed. judge.py started as that of the 2.1 project.
 """
 import argparse, json, re, sys, urllib.error, urllib.request
 from datetime import datetime, timedelta, timezone
