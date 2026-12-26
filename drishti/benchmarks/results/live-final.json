@@ -1,0 +1,210 @@
+{
+  "Federal Reserve": {
+    "split": "dev",
+    "pages": 8,
+    "mistakes": [],
+    "evidence_ok": true,
+    "right_and_found": {
+      "DRISHTI": {
+        "title": [
+          8,
+          8
+        ],
+        "published": [
+          8,
+          8
+        ]
+      },
+      "Simple rules": {
+        "title": [
+          0,
+          8
+        ],
+        "published": [
+          0,
+          0
+        ]
+      },
+      "SANKALAN today": {
+        "published": [
+          0,
+          0
+        ]
+      }
+    }
+  },
+  "Alt News": {
+    "split": "dev",
+    "pages": 8,
+    "mistakes": [],
+    "evidence_ok": true,
+    "right_and_found": {
+      "DRISHTI": {
+        "title": [
+          8,
+          8
+        ],
+        "published": [
+          8,
+          8
+        ]
+      },
+      "Simple rules": {
+        "title": [
+          8,
+          8
+        ],
+        "published": [
+          8,
+          8
+        ]
+      },
+      "SANKALAN today": {
+        "published": [
+          8,
+          8
+        ]
+      }
+    }
+  },
+  "RBI": {
+    "split": "dev",
+    "pages": 8,
+    "mistakes": [],
+    "evidence_ok": true,
+    "right_and_found": {
+      "DRISHTI": {
+        "title": [
+          8,
+          8
+        ],
+        "published": [
+          8,
+          8
+        ]
+      },
+      "Simple rules": {
+        "title": [
+          0,
+          8
+        ],
+        "published": [
+          0,
+          0
+        ]
+      },
+      "SANKALAN today": {
+        "published": [
+          0,
+          0
+        ]
+      }
+    }
+  },
+  "ECB": {
+    "split": "dev",
+    "pages": 7,
+    "mistakes": [
+      "https://www.ecb.europa.eu/press/inter/date/2026/html/ecb.in261224~e2c981aef6.en.html title: 'Interview with Frankfurter Allgemeine Zeitung', feed says 'Isabel Schnabel: Interview with Frankfurter Allgemeine Zeitung'",
+      "https://www.ecb.europa.eu/press/key/date/2026/html/ecb.sp261221~52c73f342b.en.pdf: This is a PDF file, which version 0.1 cannot read",
+      "https://www.ecb.europa.eu/press/press_conference/monetary-policy-statement/2026/html/ecb.is261217~6ec8abb070.en.html title: 'Monetary policy statement (with Q&A)', feed says 'Christine Lagarde, Boris Vujčić: Monetary policy statement (with Q&A)'"
+    ],
+    "evidence_ok": true,
+    "right_and_found": {
+      "DRISHTI": {
+        "title": [
+          5,
+          7
+        ],
+        "published": [
+          7,
+          7
+        ]
+      },
+      "Simple rules": {
+        "title": [
+          5,
+          7
+        ],
+        "published": [
+          0,
+          0
+        ]
+      },
+      "SANKALAN today": {
+        "published": [
+          7,
+          7
+        ]
+      }
+    }
+  },
+  "Snopes": {
+    "split": "dev",
+    "pages": 8,
+    "mistakes": [],
+    "evidence_ok": true,
+    "right_and_found": {
+      "DRISHTI": {
+        "title": [
+          8,
+          8
+        ],
+        "published": [
+          8,
+          8
+        ]
+      },
+      "Simple rules": {
+        "title": [
+          8,
+          8
+        ],
+        "published": [
+          0,
+          0
+        ]
+      },
+      "SANKALAN today": {
+        "published": [
+          8,
+          8
+        ]
+      }
+    }
+  },
+  "SEBI": {
+    "split": "heldout",
+    "pages": 8,
+    "mistakes": [],
+    "evidence_ok": true,
+    "right_and_found": {
+      "DRISHTI": {
+        "title": [
+          8,
+          8
+        ],
+        "published": [
+          8,
+          8
+        ]
+      },
+      "Simple rules": {
+        "title": [
+          8,
+          8
+        ],
+        "published": [
+          0,
+          0
+        ]
+      },
+      "SANKALAN today": {
+        "published": [
+          0,
+          0
+        ]
+      }
+    }
+  }
+}

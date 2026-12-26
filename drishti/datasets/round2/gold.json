@@ -1,0 +1,109 @@
+{
+ "h01_div_soup": {
+  "kind": "article",
+  "title": "Granaries full as quota ruling nears",
+  "published": "2026-11-18",
+  "author": "S. Iyer",
+  "body_has": "empty factory halls",
+  "body_lacks": "Most read"
+ },
+ "h02_modern_testids": {
+  "kind": "article",
+  "title": "Granaries full as quota ruling nears",
+  "published": "2026-11-18",
+  "author": "S. Iyer",
+  "body_has": "ruling on quotas",
+  "body_lacks": "harvest came early"
+ },
+ "h03_comments_longer": {
+  "kind": "article",
+  "title": "Granaries full as quota ruling nears",
+  "published": "2026-11-18",
+  "author": null,
+  "body_has": "empty factory halls",
+  "body_lacks": "paper mill"
+ },
+ "h04_date_in_url_and_text_only": {
+  "kind": "article",
+  "title": "Granaries full as quota ruling nears",
+  "published": null,
+  "author": null,
+  "body_has": "empty factory halls",
+  "body_lacks": null
+ },
+ "h05_related_dates_first": {
+  "kind": "article",
+  "title": "Granaries full as quota ruling nears",
+  "published": "2026-11-18",
+  "author": null,
+  "body_has": "ruling on quotas",
+  "body_lacks": "later story"
+ },
+ "h06_event_date": {
+  "kind": "article",
+  "title": "Quota hearing opens to the public",
+  "published": "2026-11-18",
+  "author": null,
+  "body_has": "ruling on quotas",
+  "body_lacks": null
+ },
+ "h07_dated_groups": {
+  "kind": "listing",
+  "stories": [
+   {
+    "url": "https://news.example/rel/grain-stocks-q3.html",
+    "title": "Grain stocks in the third quarter of 2026",
+    "published": "2026-11-18"
+   },
+   {
+    "url": "https://news.example/rel/storage-permits.html",
+    "title": "Permits for temporary storage: how to apply",
+    "published": "2026-11-18"
+   },
+   {
+    "url": "https://news.example/rel/export-quota.html",
+    "title": "Consultation on the export quota is extended",
+    "published": "2026-11-16"
+   }
+  ]
+ },
+ "h08_cards_read_more": {
+  "kind": "listing",
+  "stories": [
+   {
+    "url": "https://news.example/mills-second-shift",
+    "title": "Mills ask for a second shift",
+    "published": "2026-11-18"
+   },
+   {
+    "url": "https://news.example/rail-freight-cut",
+    "title": "Rail freight rates cut for grain",
+    "published": "2026-11-17"
+   }
+  ]
+ },
+ "h09_numbered_popular": {
+  "kind": "listing",
+  "stories": [
+   {
+    "url": "https://news.example/trade/88121",
+    "title": "Exporters win a delay on new labels",
+    "published": "2026-11-18"
+   },
+   {
+    "url": "https://news.example/farm/88119",
+    "title": "Seed prices up a tenth since summer",
+    "published": "2026-11-18"
+   },
+   {
+    "url": "https://news.example/trade/88102",
+    "title": "Port adds two cranes for bulk cargo",
+    "published": "2026-11-17"
+   }
+  ]
+ },
+ "h10_no_stories": {
+  "kind": "listing",
+  "stories": []
+ }
+}

@@ -46,6 +46,11 @@ class Extract(unittest.TestCase):
         self.assertEqual(got, [{"title": "A & B", "url": "https://n.com/a?id=1", "summary": "Hello there.",
                                 "published": "2026-01-10T04:30:00+00:00"}])
 
+    def test_a_summary_that_repeats_the_headline_is_left_out(self):
+        got = extract.parse_feed(b"<rss><channel><item><title>Fed issues statement</title><link>https://n.com/a</link>"
+                                 b"<description>Fed issues statement</description></item></channel></rss>", "https://n.com/f")
+        self.assertEqual(got[0]["summary"], "")
+
     def test_unsafe_links_and_entities_are_refused(self):
         bad = b"<rss><channel><item><title>T</title><link>javascript:alert(1)</link></item></channel></rss>"
         self.assertEqual(extract.parse_feed(bad, "https://n.com/f"), [])
@@ -255,6 +260,26 @@ class WholeApp(unittest.TestCase):
 
 class PlainFiles(unittest.TestCase):
     """The page without a server."""
+
+    def test_only_missing_summaries_are_filled_in(self):
+        with tempfile.TemporaryDirectory() as folder:
+            store = Store(folder + "/s.db", {})
+            store.add_items("a", [{"url": f"https://bank.example//press/{n}", "title": "Notice", "summary": text, "published": None}
+                                  for n, text in enumerate(("", "Notice", "Its own words"))])
+            store.add_summaries({f"https://bank.example/press/{n}": "Rates go up." for n in range(3)})
+            self.assertEqual(sorted(i["summary"] for i in store.items()), ["Its own words", "Rates go up.", "Rates go up."])
+            store.add_items("a", [{"url": "https://bank.example//press/0", "title": "Notice", "summary": "", "published": None}])
+            self.assertNotIn("", [i["summary"] for i in store.items()])  # the next refresh keeps it
+            store.db.close()
+
+    def test_a_missing_or_broken_summary_file_changes_nothing(self):
+        import publish
+        with tempfile.TemporaryDirectory() as folder:
+            self.assertEqual(publish.written_summaries(folder + "/none.json"), {})
+            Path(folder, "bad.json").write_text("[1]", "utf-8")
+            self.assertEqual(publish.written_summaries(folder + "/bad.json"), {})
+            Path(folder, "good.json").write_text('{"https://a.eu/1": "Up <b>now</b><script>x()</script>"}', "utf-8")
+            self.assertEqual(publish.written_summaries(folder + "/good.json"), {"https://a.eu/1": "Up now"})
 
     def test_second_run_keeps_earlier_stories(self):
         import publish

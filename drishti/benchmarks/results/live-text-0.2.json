@@ -1,0 +1,218 @@
+{
+  "Alt News": {
+    "pages": [
+      {
+        "url": "https://www.altnews.in/uttrakhand-video-shared-as-muslims-women-in-long-queue-for-cm-kamal-yojna-in-up/",
+        "words": 778,
+        "DRISHTI": [
+          0.965,
+          0.997
+        ],
+        "all text of the page": [
+          0.564,
+          0.997
+        ]
+      },
+      {
+        "url": "https://www.altnews.in/old-and-unrelated-video-from-tamil-nadu-falsely-shared-as-sheikh-hasina-supporters-protesting-in-bangladesh/",
+        "words": 637,
+        "DRISHTI": [
+          0.965,
+          0.995
+        ],
+        "all text of the page": [
+          0.52,
+          0.997
+        ]
+      },
+      {
+        "url": "https://www.altnews.in/old-unrelated-videos-falsely-viral-amid-speculation-over-sheikh-hasinas-return-to-bangladesh/",
+        "words": 1065,
+        "DRISHTI": [
+          0.987,
+          0.994
+        ],
+        "all text of the page": [
+          0.653,
+          0.996
+        ]
+      },
+      {
+        "url": "https://www.altnews.in/visuals-from-south-african-festival-falsely-viral-as-chhattisgarh-assembly-disruption/",
+        "words": 562,
+        "DRISHTI": [
+          0.967,
+          0.995
+        ],
+        "all text of the page": [
+          0.487,
+          0.996
+        ]
+      },
+      {
+        "url": "https://www.altnews.in/parental-consent-for-christmas-in-school-nhrc-full-bench-sets-aside-priyank-kanoongos-order/",
+        "words": 924,
+        "DRISHTI": [
+          0.999,
+          0.972
+        ],
+        "all text of the page": [
+          0.63,
+          1.0
+        ]
+      },
+      {
+        "url": "https://www.altnews.in/murshidabad-man-three-sons-deported-to-bangladesh-without-due-process-hc-slams-bengal-police/",
+        "words": 2065,
+        "DRISHTI": [
+          0.998,
+          0.981
+        ],
+        "all text of the page": [
+          0.776,
+          0.999
+        ]
+      },
+      {
+        "url": "https://www.altnews.in/no-rahul-gandhi-did-not-blame-hindus-for-communal-tensions-he-was-referring-to-bjp/",
+        "words": 605,
+        "DRISHTI": [
+          0.974,
+          1.0
+        ],
+        "all text of the page": [
+          0.518,
+          1.0
+        ]
+      },
+      {
+        "url": "https://www.altnews.in/miya-free-assam-muslim-vendors-daily-wagers-threatened-vegetable-stalls-vandalised-in-upper-assam/",
+        "words": 2097,
+        "DRISHTI": [
+          1.0,
+          0.985
+        ],
+        "all text of the page": [
+          0.778,
+          1.0
+        ]
+      }
+    ],
+    "DRISHTI": {
+      "precision": 0.982,
+      "recall": 0.99
+    },
+    "all text of the page": {
+      "precision": 0.616,
+      "recall": 0.998
+    }
+  },
+  "RBI": {
+    "pages": [
+      {
+        "url": "https://www.rbi.org.in/scripts/BS_PressReleaseDisplay.aspx?prid=64256",
+        "words": 857,
+        "DRISHTI": [
+          1.0,
+          1.0
+        ],
+        "all text of the page": [
+          0.639,
+          1.0
+        ]
+      },
+      {
+        "url": "https://www.rbi.org.in/scripts/BS_PressReleaseDisplay.aspx?prid=64255",
+        "words": 802,
+        "DRISHTI": [
+          1.0,
+          1.0
+        ],
+        "all text of the page": [
+          0.625,
+          1.0
+        ]
+      },
+      {
+        "url": "https://www.rbi.org.in/scripts/BS_PressReleaseDisplay.aspx?prid=64254",
+        "words": 842,
+        "DRISHTI": [
+          1.0,
+          1.0
+        ],
+        "all text of the page": [
+          0.637,
+          1.0
+        ]
+      },
+      {
+        "url": "https://www.rbi.org.in/scripts/BS_PressReleaseDisplay.aspx?prid=64253",
+        "words": 378,
+        "DRISHTI": [
+          1.0,
+          1.0
+        ],
+        "all text of the page": [
+          0.437,
+          1.0
+        ]
+      },
+      {
+        "url": "https://www.rbi.org.in/scripts/BS_PressReleaseDisplay.aspx?prid=64252",
+        "words": 32,
+        "DRISHTI": [
+          1.0,
+          1.0
+        ],
+        "all text of the page": [
+          0.061,
+          1.0
+        ]
+      },
+      {
+        "url": "https://www.rbi.org.in/scripts/BS_PressReleaseDisplay.aspx?prid=64251",
+        "words": 84,
+        "DRISHTI": [
+          1.0,
+          1.0
+        ],
+        "all text of the page": [
+          0.145,
+          1.0
+        ]
+      },
+      {
+        "url": "https://www.rbi.org.in/scripts/BS_PressReleaseDisplay.aspx?prid=64250",
+        "words": 254,
+        "DRISHTI": [
+          1.0,
+          1.0
+        ],
+        "all text of the page": [
+          0.346,
+          1.0
+        ]
+      },
+      {
+        "url": "https://www.rbi.org.in/scripts/BS_PressReleaseDisplay.aspx?prid=64249",
+        "words": 106,
+        "DRISHTI": [
+          1.0,
+          1.0
+        ],
+        "all text of the page": [
+          0.18,
+          1.0
+        ]
+      }
+    ],
+    "DRISHTI": {
+      "precision": 1.0,
+      "recall": 1.0
+    },
+    "all text of the page": {
+      "precision": 0.384,
+      "recall": 1.0
+    }
+  }
+}

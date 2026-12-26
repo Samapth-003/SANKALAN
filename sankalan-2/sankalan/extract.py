@@ -126,7 +126,9 @@ def parse_feed(body, base):
             continue
         summary = next((fields[k] for k in ("description", "summary", "content", "encoded") if fields.get(k)), "")
         date = next((d for d in (parse_date(fields.get(k), zone_of(base)) for k in ("pubdate", "published", "date", "updated")) if d), None)
-        items.append({"title": title, "url": clean_url(link), "summary": plain(summary, SUMMARY_LENGTH), "published": date})
+        summary = plain(summary, SUMMARY_LENGTH)
+        items.append({"title": title, "url": clean_url(link), "published": date,
+                      "summary": "" if summary == title else summary})  # the Federal Reserve repeats the headline
     return items
 
 

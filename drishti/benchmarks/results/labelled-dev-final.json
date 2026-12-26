@@ -1,0 +1,180 @@
+{
+  "pages": 14,
+  "systems": {
+    "DRISHTI": {
+      "title": {
+        "right": 10,
+        "found": 10,
+        "expected": 10,
+        "precision": 1.0,
+        "recall": 1.0,
+        "f1": 1.0
+      },
+      "published": {
+        "right": 7,
+        "found": 7,
+        "expected": 7,
+        "precision": 1.0,
+        "recall": 1.0,
+        "f1": 1.0
+      },
+      "author": {
+        "right": 5,
+        "found": 5,
+        "expected": 5,
+        "precision": 1.0,
+        "recall": 1.0,
+        "f1": 1.0
+      },
+      "body": {
+        "right": 10,
+        "found": 10,
+        "expected": 10,
+        "precision": 1.0,
+        "recall": 1.0,
+        "f1": 1.0
+      },
+      "listed url": {
+        "right": 12,
+        "found": 12,
+        "expected": 12,
+        "precision": 1.0,
+        "recall": 1.0,
+        "f1": 1.0
+      },
+      "listed title": {
+        "right": 12,
+        "found": 12,
+        "expected": 12,
+        "precision": 1.0,
+        "recall": 1.0,
+        "f1": 1.0
+      },
+      "listed published": {
+        "right": 7,
+        "found": 7,
+        "expected": 7,
+        "precision": 1.0,
+        "recall": 1.0,
+        "f1": 1.0
+      },
+      "all fields": {
+        "right": 63,
+        "found": 63,
+        "expected": 63,
+        "precision": 1.0,
+        "recall": 1.0,
+        "f1": 1.0
+      }
+    },
+    "Simple rules": {
+      "title": {
+        "right": 8,
+        "found": 8,
+        "expected": 10,
+        "precision": 1.0,
+        "recall": 0.8,
+        "f1": 0.889
+      },
+      "published": {
+        "right": 2,
+        "found": 2,
+        "expected": 7,
+        "precision": 1.0,
+        "recall": 0.286,
+        "f1": 0.444
+      },
+      "author": {
+        "right": 0,
+        "found": 0,
+        "expected": 5,
+        "precision": 0.0,
+        "recall": 0.0,
+        "f1": 0.0
+      },
+      "listed url": {
+        "right": 12,
+        "found": 16,
+        "expected": 12,
+        "precision": 0.75,
+        "recall": 1.0,
+        "f1": 0.857
+      },
+      "listed title": {
+        "right": 10,
+        "found": 12,
+        "expected": 12,
+        "precision": 0.833,
+        "recall": 0.833,
+        "f1": 0.833
+      },
+      "listed published": {
+        "right": 0,
+        "found": 0,
+        "expected": 7,
+        "precision": 0.0,
+        "recall": 0.0,
+        "f1": 0.0
+      },
+      "all fields": {
+        "right": 32,
+        "found": 38,
+        "expected": 53,
+        "precision": 0.842,
+        "recall": 0.604,
+        "f1": 0.703
+      }
+    },
+    "SANKALAN today": {
+      "published": {
+        "right": 5,
+        "found": 5,
+        "expected": 7,
+        "precision": 1.0,
+        "recall": 0.714,
+        "f1": 0.833
+      },
+      "listed url": {
+        "right": 6,
+        "found": 6,
+        "expected": 12,
+        "precision": 1.0,
+        "recall": 0.5,
+        "f1": 0.667
+      },
+      "listed title": {
+        "right": 4,
+        "found": 6,
+        "expected": 12,
+        "precision": 0.667,
+        "recall": 0.333,
+        "f1": 0.444
+      },
+      "listed published": {
+        "right": 0,
+        "found": 0,
+        "expected": 7,
+        "precision": 0.0,
+        "recall": 0.0,
+        "f1": 0.0
+      },
+      "all fields": {
+        "right": 15,
+        "found": 17,
+        "expected": 38,
+        "precision": 0.882,
+        "recall": 0.395,
+        "f1": 0.545
+      }
+    }
+  },
+  "evidence": {
+    "values": 65,
+    "verified": 65
+  },
+  "milliseconds_per_page": {
+    "median": 0.61,
+    "max": 1.31
+  },
+  "mistakes": []
+}

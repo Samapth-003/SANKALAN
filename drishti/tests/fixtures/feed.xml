@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<rss version="2.0" xmlns:dc="http://purl.org/dc/elements/1.1/" xmlns:media="http://search.yahoo.com/mrss/">
+<channel><title>News Example</title><link>https://news.example/</link>
+<item><title><![CDATA[Nifty ends higher &amp; banks gain]]></title><media:title>Photo</media:title><link>https://news.example/nifty?utm_source=rss</link>
+<description>&lt;p&gt;Bank shares &lt;b&gt;led&lt;/b&gt; the gains.&lt;/p&gt;</description><pubDate>Fri, 04 Dec 2026 16:10:00 +0530</pubDate><dc:creator>Asha Rao</dc:creator></item>
+<item><title>Rupee steady after policy decision</title><guid>https://news.example/rupee</guid><description>Narrow range.</description></item>
+<item><title>Nifty ends higher &amp;amp; banks gain</title><link>https://news.example/nifty</link><description>Bank shares led the gains.</description><pubDate>Fri, 04 Dec 2026 10:40:00 GMT</pubDate></item>
+<item><description>No title and no link</description></item>
+</channel></rss>

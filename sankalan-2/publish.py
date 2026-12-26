@@ -13,6 +13,7 @@ import urllib.error
 import urllib.request
 from pathlib import Path
 
+from sankalan.extract import SUMMARY_LENGTH, plain
 from sankalan.server import App, clean_settings
 from sankalan.store import Store
 
@@ -30,7 +31,17 @@ def earlier(address):
         raise
 
 
-def publish(out, settings, state, edit_url=""):
+def written_summaries(path):
+    """What DRISHTI wrote for official notices that come without a summary. The page works without it."""
+    try:
+        found = json.loads(Path(path).read_text("utf-8"))
+        return {str(url): plain(str(text), SUMMARY_LENGTH + 1) for url, text in found.items()}
+    except (OSError, ValueError, AttributeError) as err:
+        print(f"No summaries from DRISHTI: {err}")
+        return {}
+
+
+def publish(out, settings, state, edit_url="", summaries=None):
     """Collect the news, write the site and return the view that it shows."""
     with tempfile.TemporaryDirectory() as folder:
         store = Store(folder + "/news.db", settings)
@@ -41,6 +52,7 @@ def publish(out, settings, state, edit_url=""):
                 store.forget_sources_except([s["id"] for s in settings["sources"]])
             app = App(store)
             app.refresh()
+            store.add_summaries(summaries or {})
             view = app.view()
             state = {"items": store.items(), "last_refresh": view["last_refresh"]}
         finally:
@@ -66,10 +78,12 @@ def main():
     parser.add_argument("--out", default="site", help="folder for the page")
     parser.add_argument("--previous", default="", help="address of the page that is online now")
     parser.add_argument("--edit-url", default="", help="where the team can change defaults.json")
+    parser.add_argument("--summaries", default="", help="file that DRISHTI wrote, see drishti/src/drishti/sankalan.py")
     args = parser.parse_args()
     settings = {**clean_settings(json.loads((HERE / "defaults.json").read_text("utf-8"))), "refresh_minutes": 60}
     state = earlier(args.previous) if args.previous else None
-    view = publish(args.out, settings, state, args.edit_url)
+    view = publish(args.out, settings, state, args.edit_url,
+                   written_summaries(args.summaries) if args.summaries else None)
     for source in settings["sources"]:
         report = view["last_refresh"]["sources"][source["id"]]
         print(f"{source['name']}: {report['error'] or str(report['count']) + ' read'}")
