@@ -55,7 +55,7 @@ _MOVED = r"(?:jump|surge|rall|soar|zoom|gain|climb|rise|rose|fall|fell|drop|slip
 MARKET_REPORT = re.compile(
     r"(?:sensex|nifty|market|markets|indices|d-?street|dalal street)\b.{0,50}\b" + _MOVED
     + r"|\b(?:shares?|stocks?|scrips?)\b.{0,40}\b" + _MOVED + r"\b.{0,40}(?:\d|%|high|low|circuit)"
-    + r"|\b" + _MOVED + r" up to \d+(?:\.\d+)?%"      # "A and B fall up to 5%" is about shares without the word
+    + r"|^(?!.*\b(?:tariffs?|tax(?:es)?|dut(?:y|ies)|levy|cess|gst|rates?|yields?|inflation|gdp|prices?)\b).*\b" + _MOVED + r" up to \d+(?:\.\d+)?%"      # "A and B fall up to 5%" is about shares without the word
     + r"|(?:52|fifty.two).?week|upper circuit|lower circuit|record high|all.time high|market (?:wrap|update|live|close|closing|ahead)"
     + r"|little changed|\bpaise\b|early trade|\bsubdued\b|(?:trades?|trading) flat"
     + r"|(?:top|biggest|worst) .{0,20}(?:gainers?|losers?)|stock market (?:live|update|today|highlights)|closing bell|share market|m-?cap|market cap(?:italisation)?|bloodbath"

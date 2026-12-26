@@ -44,7 +44,8 @@ def test_words_with_another_meaning():
     fee = read("Alpha, Beta fall up to 5% as Centre defers the UPI MDR rollout")
     assert fee["form"] == "market_report" and fee["market_events"] == []
     assert read("Hormuz ship attacks reach new record")["market_events"] == ["war_security"]
-    assert read("GDP may grow up to 7%")["form"] == "event"
+    for title in ("US tariffs on Indian goods to rise up to 50%", "Import duty on steel to climb up to 12%", "GDP growth may rise up to 7%"):
+        assert read(title)["form"] == "event", title
 
 
 def test_news_about_one_firm_or_product():
