@@ -294,6 +294,19 @@ class PlainFiles(unittest.TestCase):
             Path(folder, "good.json").write_text('{"https://a.eu/1": "Up <b>now</b><script>x()</script>"}', "utf-8")
             self.assertEqual(publish.written_summaries(folder + "/good.json"), {"https://a.eu/1": "Up now"})
 
+    def test_a_feed_that_was_left_behind_is_reported(self):
+        from sankalan import server
+        def story(day):
+            return {"url": "https://x.example/" + str(day), "title": "Nifty ends higher", "summary": "", "published": day}
+        for days, error in ((["2024-04-23T10:00:00+00:00", "2024-04-24T10:00:00+00:00"], "Its newest story is from 2024-04-24"),
+                            (["2024-04-23T10:00:00+00:00", None], None), ([], None)):
+            with tempfile.TemporaryDirectory() as folder:
+                store = Store(folder + "/news.db", clean_settings({**DEFAULTS, "sources": DEFAULTS["sources"][:1]}))
+                with mock.patch.object(server, "extract", lambda *_: [story(day) for day in days]):
+                    App(store).refresh()
+                self.assertEqual([r["error"] for r in store.get("last_refresh")["sources"].values()], [error])
+                store.db.close()
+
     def test_some_websites_are_read_less_often(self):
         from sankalan import server
         with tempfile.TemporaryDirectory() as folder:

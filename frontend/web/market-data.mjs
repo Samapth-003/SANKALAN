@@ -19,7 +19,7 @@ export const feeds = [
   { name: "RBI", group: "government", publicationZone: "IST", url: "https://rbi.org.in/pressreleases_rss.xml", page: "https://www.rbi.org.in/scripts/FS_PressRelease.aspx" },
   { name: "Economic Times", group: "channels", url: "https://economictimes.indiatimes.com/markets/rssfeeds/1977021501.cms", page: "https://economictimes.indiatimes.com/markets" },
   { name: "Business Standard", group: "channels", url: "https://www.business-standard.com/rss/markets-106.rss", page: "https://www.business-standard.com/markets" },
-  { name: "Moneycontrol", group: "channels", url: "https://www.moneycontrol.com/rss/latestnews.xml", page: "https://www.moneycontrol.com/news/business/markets/" },
+  { name: "Moneycontrol", group: "channels", page: "https://www.moneycontrol.com/news/business/markets/" },
   { name: "India's News.Net", group: "channels", url: "https://feeds.indiasnews.net/rss/701ee96610c884a6", page: "https://www.indiasnews.net/category/breaking-business-news" },
   { name: "CNBC-TV18", group: "channels", page: "https://www.cnbctv18.com/market/" },
   { name: "Zee Business", group: "channels", page: "https://www.zeebiz.com/markets" },

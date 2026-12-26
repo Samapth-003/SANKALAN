@@ -5,7 +5,7 @@ The page at https://samapth-003.github.io/SANKALAN/. It comes from the [SANKALAN
 ## What is different from the 2.1 project
 
 - More stories: `build/join.py` adds those that only `sankalan-2` reads, such as Economic Times, CNBC and the US Bureau of Labor Statistics.
-- Fewer publishers: Business Today, Trade Brains, The Hindu and BusinessLine are left out, because their terms forbid automatic reading (Sam's decision, 26 December 2026). `BARRED` in `build/collect.py` also keeps them out of other feeds.
+- Fewer publishers: Business Today, Trade Brains, The Hindu and BusinessLine are left out, because their terms forbid automatic reading (Sam's decision, 26 December 2026). `BARRED` in `build/collect.py` also keeps them out of other feeds. Moneycontrol is not read either: its feed stopped in April 2024 and there is no newer one.
 - Prices come from official sources instead of Yahoo Finance, for the same reason. `build/prices.py` says which. Gold, foreign share indices, the dollar index, the UAE dirham and the Sensex level have no such source and are not shown.
 - **Live Brent**: TradingView's free mini chart in a frame (`live()` in `site/app.js`). "Refresh price" loads that frame again and nothing else. Keep the TradingView link, which is the condition for using it. ICE forbids reading its website.
 - **Indian basket crude oil**: from PPAC, read about every 30 minutes. PPAC's terms allow reuse with the source named. Its website policy also asks for permission by e-mail, which has not been requested.

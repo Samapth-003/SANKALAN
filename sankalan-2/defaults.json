@@ -15,12 +15,6 @@
       "kind": "news"
     },
     {
-      "name": "Moneycontrol",
-      "url": "https://www.moneycontrol.com/rss/latestnews.xml",
-      "trust": "medium",
-      "kind": "news"
-    },
-    {
       "name": "India's News.Net",
       "url": "https://feeds.indiasnews.net/rss/701ee96610c884a6",
       "trust": "medium",

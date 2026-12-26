@@ -22,7 +22,7 @@ from judge import SET, finder, judge
 FILES = ('news', 'company', 'market', 'prices', 'runs')
 # sankalan-2's name of a website: its page here, its name here, keep only market news?
 SOURCES = {
-    'Economic Times': ('media', 'Economic Times', False), 'Business Standard': ('media', 'Business Standard', False), 'Moneycontrol': ('media', 'Moneycontrol', False),
+    'Economic Times': ('media', 'Economic Times', False), 'Business Standard': ('media', 'Business Standard', False),
     "India's News.Net": ('media', "India's News.Net", False), 'RBI': ('government', 'Reserve Bank of India', False),
     'CNBC U.S.': ('foreign', 'CNBC', True), 'CNBC World': ('foreign', 'CNBC', True), 'BBC Business': ('foreign', 'BBC', True),
     'Federal Reserve': ('foreign', 'US Federal Reserve', False), 'U.S. BLS': ('foreign', 'US Bureau of Labor Statistics', False), 'ECB': ('foreign', 'European Central Bank', False),

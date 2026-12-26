@@ -17,7 +17,7 @@ from urllib.parse import urlsplit
 from .extract import MAX_ITEMS, extract
 from .fetch import FetchError, check_url
 from .judge import judge_all
-from .store import now_iso
+from .store import KEEP_DAYS, now_iso
 
 log = logging.getLogger("sankalan")
 WEB = Path(__file__).resolve().parent.parent / "web"
@@ -125,7 +125,12 @@ class App:
 
             def read(source):
                 try:
-                    return source, extract(source["url"], self.store.known(source["id"]), source.get("read", MAX_ITEMS)), None
+                    items = extract(source["url"], self.store.known(source["id"]), source.get("read", MAX_ITEMS))
+                    # A website can stop a feed without taking it away. None of its stories would be kept.
+                    newest = max((item["published"] or now_iso() for item in items), default=now_iso())
+                    if datetime.now(timezone.utc) - datetime.fromisoformat(newest) > timedelta(days=KEEP_DAYS):
+                        return source, [], f"Its newest story is from {newest[:10]}"
+                    return source, items, None
                 except FetchError as err:
                     return source, [], str(err)
                 except Exception:  # one broken website must not stop the others
