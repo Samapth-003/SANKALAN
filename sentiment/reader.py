@@ -7,6 +7,7 @@ from india import rule
 
 FOLDER = Path(__file__).resolve().parent / "model"
 LABELS = ("negative", "neutral", "positive")
+SURE = 0.7    # below this the model says "unsure" instead of guessing; chosen on practice items, see README.md
 
 
 @lru_cache(1)
@@ -30,16 +31,16 @@ def model(texts):
     tokenizer, session = _model()
     out = []
     for c in map(tokenizer.encode, texts):
-        row = session.run(None, {"input_ids": np.array([c.ids], dtype=np.int64), "attention_mask": np.array([c.attention_mask], dtype=np.int64),
-                                 "token_type_ids": np.array([c.type_ids], dtype=np.int64)})[0][0].tolist()
+        row = session.run(None, {"input_ids": np.array([c.ids], dtype=np.int64), "attention_mask": np.array([c.attention_mask], dtype=np.int64)})[0][0].tolist()
         top = max(row); e = [math.exp(v - top) for v in row]
         out.append((LABELS[row.index(top)], round(1 / sum(e), 2)))
     return out
 
 
 def read(items):
-    """items: [(title, text, is it a company announcement?)]. Gives [(label, reason, words, how sure)], where a rule is fully sure."""
+    """items: [(title, text, is it a company announcement?)]. Gives [(label, reason, words, how sure)], where a rule is fully sure.
+    The label is positive, negative, neutral or unsure."""
     ruled = [rule(title, text, filing) for title, text, filing in items]
     open_ = [i for i, r in enumerate(ruled) if not r]
     read_ = iter(model([". ".join(filter(None, items[i][:2])) for i in open_]))
-    return [(*r, 1.0) if r else (lambda m: (m[0], "", "", m[1]))(next(read_)) for r in ruled]
+    return [(*r, 1.0) if r else (lambda m: (m[0] if m[1] >= SURE else "unsure", "", "", m[1]))(next(read_)) for r in ruled]

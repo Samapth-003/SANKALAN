@@ -18,13 +18,13 @@ const PAIRS = [...LIST(`
 const RX = new RegExp('(?<![\\w-])(?:' + PAIRS.map(p => `(${p[0]})`).join('|') + ')(?![\\w-])', 'gi');
 const NOT = /\b(?:no|not|never|without|nor|deni(?:es|ed)|false|falsely|baseless|neither|rul(?:es|ed) out|avoid(?:s|ed)?|end(?:s|ed|ing)?|avert(?:s|ed)?|prevent(?:s|ed|ing)?|against|despite|dropped (?:all|the)(?:\W+\w+){0,4}|quash\w+)\b(?:\W+\w+){0,4}\W*$/i;
 
-// What the update found: [label, the rule for India that decided, the words it found, how sure the model was from 0 to 1]
-const stored = t => Array.isArray(t) && ['positive', 'negative', 'neutral'].includes(t[0]);
+// What the update found: [label, the rule for India that decided, the words it found, how sure the model was from 0 to 1]. 'unsure' is shown as 'not sure'.
+const stored = t => Array.isArray(t) && ['positive', 'negative', 'neutral', 'unsure'].includes(t[0]);
 const plain = s => String(s || '').replace(/[|[\]*"\n]+/g, ' ').trim();
 // One item: {score, label, why: [the words that decided it]}, and rule when a rule for India decided
 function read(title, text, tone) {
   if (stored(tone)) {
-    const [label, rule, words, sure] = tone, size = 1 + (Number(sure) || 0) + (rule ? .5 : 0);
+    const [found, rule, words, sure] = tone, label = found === 'unsure' ? 'not sure' : found, size = 1 + (Number(sure) || 0) + (rule ? .5 : 0);
     return {score: label === 'positive' ? size : label === 'negative' ? -size : 0, label, why: words ? [plain(words)] : [], rule: plain(rule)};
   }
   let score = 0; const seen = new Map();
@@ -58,19 +58,19 @@ function match(ws, name, code, body) {
 // ---------- the answer: items are [{name, title, text}] in the order they are numbered ----------
 const many = (n, w) => `${n} ${w}`;
 function answer(q, items) {
-  const r = items.map((x, i) => ({...read(x.title, x.text, x.tone), i: i + 1, x})), of = l => r.filter(a => a.label === l), P = of('positive'), N = of('negative'), O = of('neutral');
-  const lead = a => { const t = (a.x.title || a.x.text || '').replace(/[*\[\]]/g, '').replace(/\s*\|\s*/g, ', '); return `${a.label[0].toUpperCase() + a.label.slice(1)} | ${a.i} | ${t.length > 150 ? t.slice(0, 148).replace(/\s+\S*$/, '') + '…' : t} | ${a.label === 'neutral' ? '' : (a.rule ? a.rule + ': ' : '') + a.why.map(w => `"${w}"`).join(', ')}`; };
+  const r = items.map((x, i) => ({...read(x.title, x.text, x.tone), i: i + 1, x})), of = l => r.filter(a => a.label === l), P = of('positive'), N = of('negative'), O = of('neutral'), U = of('not sure'), clear = items.length - U.length;
+  const lead = a => { const t = (a.x.title || a.x.text || '').replace(/[*\[\]]/g, '').replace(/\s*\|\s*/g, ', '); return `${a.label[0].toUpperCase() + a.label.slice(1)} | ${a.i} | ${t.length > 150 ? t.slice(0, 148).replace(/\s+\S*$/, '') + '…' : t} | ${a.label === 'neutral' || a.label === 'not sure' ? '' : (a.rule ? a.rule + ': ' : '') + a.why.map(w => `"${w}"`).join(', ')}`; };
   const once = l => { const seen = new Set(); return l.filter(a => { const k = (a.x.title || a.x.text || '').toLowerCase(); return !seen.has(k) && seen.add(k); }); };
   const strong = l => once([...l].sort((a, b) => Math.abs(b.score) - Math.abs(a.score) || a.i - b.i));
-  const mood = (p, n, all) => p === n ? (p ? 'mixed' : 'neutral') : Math.max(p, n) < all * .25 ? 'mostly neutral' : p > n ? (p > 2 * n ? 'positive' : 'slightly positive') : n > 2 * p ? 'negative' : 'slightly negative';
-  const tally = `${many(P.length, 'positive')}, ${many(N.length, 'negative')} and ${many(O.length, 'neutral')}, from ${items.length} ${items.length === 1 ? 'item' : 'items'}.`;
+  const mood = (p, n, all) => !all ? 'not clear' : p === n ? (p ? 'mixed' : 'neutral') : Math.max(p, n) < all * .25 ? 'mostly neutral' : p > n ? (p > 2 * n ? 'positive' : 'slightly positive') : n > 2 * p ? 'negative' : 'slightly negative';
+  const tally = `${many(P.length, 'positive')}, ${many(N.length, 'negative')}${U.length ? ', ' : ' and '}${many(O.length, 'neutral')}${U.length ? ` and ${many(U.length, 'not sure')}` : ''}, from ${items.length} ${items.length === 1 ? 'item' : 'items'}.`;
   const out = [], low = q.toLowerCase();
   if (asksTrade(q)) out.push('I only read sentiment, so I cannot predict prices or suggest trades. Here is the sentiment reading instead.');
-  if (items.length <= 3) return [...out, `The sentiment is **${mood(P.length, N.length, items.length)}**: ${tally}`, ...r.map(lead)].join('\n');
+  if (items.length <= 3) return [...out, `The sentiment is **${mood(P.length, N.length, clear)}**: ${tally}`, ...r.map(lead)].join('\n');
   if (/\bcompar\w*|\b(?:each|by|per|different) (?:source|compan|sector)\w*|\bversus\b|\bvs\b/.test(low)) {
-    const g = new Map(); for (const a of r) { const e = g.get(a.x.name) || [0, 0, 0, []]; e[a.label === 'positive' ? 0 : a.label === 'negative' ? 1 : 2]++; e[3].push(a.i); g.set(a.x.name, e); }
+    const g = new Map(); for (const a of r) { const e = g.get(a.x.name) || [0, 0, 0, [], 0]; e[a.label === 'positive' ? 0 : a.label === 'negative' ? 1 : a.label === 'neutral' ? 2 : 4]++; e[3].push(a.i); g.set(a.x.name, e); }
     const l = [...g].sort((a, b) => b[1][3].length - a[1][3].length);
-    out.push(`Overall the sentiment is **${mood(P.length, N.length, items.length)}**: ${tally}`, ...l.slice(0, 10).map(([k, e]) => `- **${k}:** ${mood(e[0], e[1], e[3].length)}. ${e[0]} positive, ${e[1]} negative, ${e[2]} neutral [${e[3].slice(0, 3).join(', ')}]`));
+    out.push(`Overall the sentiment is **${mood(P.length, N.length, clear)}**: ${tally}`, ...l.slice(0, 10).map(([k, e]) => `- **${k}:** ${mood(e[0], e[1], e[3].length - e[4])}. ${e[0]} positive, ${e[1]} negative, ${e[2]} neutral${e[4] ? `, ${e[4]} not sure` : ''} [${e[3].slice(0, 3).join(', ')}]`));
     if (l.length > 10) out.push(`The other ${l.length - 10} have fewer items.`);
     return out.join('\n');
   }
@@ -79,14 +79,14 @@ function answer(q, items) {
     const l = neg ? N : pos ? P : O, k = neg ? 'negative' : pos ? 'positive' : 'neutral';
     return [...out, l.length ? `The most ${k} items, out of ${l.length} ${k}:` : `No item here is clearly ${k}. ${tally}`, ...strong(l).slice(0, 10).map(lead)].join('\n');
   }
-  out.push(`Overall the sentiment is **${mood(P.length, N.length, items.length)}**: ${tally}`);
-  out.push(...strong(P).slice(0, 5).map(lead), ...strong(N).slice(0, 5).map(lead), ...once(O).slice(0, 3).map(lead));
+  out.push(`Overall the sentiment is **${mood(P.length, N.length, clear)}**: ${tally}`);
+  out.push(...strong(P).slice(0, 5).map(lead), ...strong(N).slice(0, 5).map(lead), ...once(O).slice(0, 3).map(lead), ...once(U).slice(0, 3).map(lead));
   if (P.length > 5 || N.length > 5) out.push('These are the clearest ones. Ask for the most positive or the most negative to see more.');
   return out.join('\n');
 }
 
 // ---------- the layout: every answer, from this reader or an AI, becomes one story per line ----------
-const ITEM = /^[\s>*•-]*\**(positive|negative|neutral|mixed)\**\s*\|\s*\[?(\d+)\]?\s*\|\s*([^|]+?)\s*(?:\|\s*(.*?)\s*\|?\s*)?$/i;
+const ITEM = /^[\s>*•-]*\**(positive|negative|neutral|mixed|not sure)\**\s*\|\s*\[?(\d+)\]?\s*\|\s*([^|]+?)\s*(?:\|\s*(.*?)\s*\|?\s*)?$/i;
 const CITE = /\[\d+(?:, ?\d+)*\](?:,? ?\[\d+(?:, ?\d+)*\])*/g;
 const cites = s => (s.match(CITE) || []).length;
 // A line that packs several stories together is cut into sentences, and then after each source it names.
@@ -118,7 +118,7 @@ function layout(text) {
     if (!last) out.push(last = {kind: 'list', items: []});
     last.items.push(...parts);
   }
-  const rank = ['positive', 'negative', 'neutral', 'mixed'], g = out.filter(b => b.kind === 'group').sort((a, b) => rank.indexOf(a.label) - rank.indexOf(b.label));
+  const rank = ['positive', 'negative', 'neutral', 'mixed', 'not sure'], g = out.filter(b => b.kind === 'group').sort((a, b) => rank.indexOf(a.label) - rank.indexOf(b.label));
   return out.map(b => b.kind === 'group' ? g.shift() : b);
 }
 return {read, words, match, asksTrade, answer, layout};

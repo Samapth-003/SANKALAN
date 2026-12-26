@@ -1,8 +1,9 @@
-"""Trains the model on SEntFiN: Indian business headlines that people labelled (MIT licence). About 12 minutes on two processor cores.
+"""Trains the model on SEntFiN: Indian business headlines that people labelled (MIT licence). About 17 minutes on two processor cores.
 
     pip install torch==2.16.0 transformers==5.27.1 onnx==1.24.0 onnxscript==0.7.2 onnxruntime==1.32.0 pandas pyarrow
     python -m training.train OUTPUT_FOLDER
-    python -m training.export OUTPUT_FOLDER
+    python -m training.adapt OUTPUT_FOLDER LABELS.json ADAPTED_FOLDER
+    python -m training.export ADAPTED_FOLDER
 """
 import math
 import random
@@ -12,10 +13,10 @@ import pandas
 import torch
 from transformers import AutoModelForSequenceClassification, AutoTokenizer
 
-BASE, VERSION = "sentence-transformers/all-MiniLM-L12-v2", "a50ef00143b4d5391434df20ae11632588ac25be"      # Apache 2.0
+BASE, VERSION = "distilbert/distilroberta-base", "fb53ab8802853c8e4fbdbcd0529f21fc6f459b2b"      # Apache 2.0
 DATA = "https://huggingface.co/datasets/tasksource/sentfin/resolve/main/data/{}-00000-of-00001.parquet"
 LABELS = ["negative", "neutral", "positive"]
-EPOCHS, BATCH, RATE = 4, 32, 5e-5
+EPOCHS, BATCH, RATE = 3, 32, 3e-5
 
 
 def headlines(part):

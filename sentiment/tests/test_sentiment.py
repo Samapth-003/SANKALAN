@@ -7,6 +7,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 import page
 from india import rule
+import reader
 from reader import read
 
 
@@ -46,6 +47,15 @@ class Files(unittest.TestCase):
         got = [r[0] for r in read([("Company reports 40% jump in net profit", "", False), ("Shares plunge 12% after weak results", "", False), ("Board to meet on Monday", "", False)])]
         self.assertEqual(got, ["positive", "negative", "neutral"])
         self.assertEqual(read([]), [])
+
+    def test_not_sure(self):
+        items = [("Shares plunge 12% after weak results", "", False), ("Oil prices fall 3%", "", False)]
+        before = reader.SURE
+        try:
+            reader.SURE = 1.01                                 # no answer of the model is sure enough, but a rule still counts
+            self.assertEqual([r[0] for r in read(items)], ["unsure", "positive"])
+        finally: reader.SURE = before
+        self.assertEqual([r[0] for r in read(items)], ["negative", "positive"])
 
     def test_other_stories_do_not_change_an_answer(self):
         titles = ["Higher growth may give states fiscal room", "Firms face a funding need of Rs 1.4 trillion; debt may rise", "Alpha calls the claims false and says revival efforts are on", "Board to meet on Monday", "Shares plunge 12% after weak results " * 6]
