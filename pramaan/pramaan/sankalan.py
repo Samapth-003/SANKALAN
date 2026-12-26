@@ -28,6 +28,9 @@ def _names(evidence, sources):
 def describe(result, sources):
     """One or two plain sentences for the story window. sources: story address to website name."""
     text = f"{result.status.value}. "
+    if result.status is Status.UNVERIFIED and not result.contradicting and result.same_event:
+        one = len(names := list(dict.fromkeys(sources.get(e.url) or e.source for e in result.same_event))) == 1
+        return text + f"{', '.join(names)} report{'s' if one else ''} the same event, but do{'es' if one else ''} not confirm every detail of this headline."
     if result.status in (Status.INSUFFICIENT, Status.UNVERIFIED) and not result.contradicting:
         return text + "No other website on the list confirms or contradicts this headline."
     if result.supporting:

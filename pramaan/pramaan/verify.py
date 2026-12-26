@@ -10,6 +10,8 @@ from .retrieval import Index
 from .schemas import Document, Evidence, Result, Status
 
 STRONG = ("official", "fact_checker")
+OWN = "This is the claim's own source or a copy of it"
+SAME_TIME = timedelta(days=2)  # reports further apart are not taken as one event
 METHOD = ["keyword and meaning search", "language inference model with PRAMAAN's trained layer", "exact number, date and name checks",
           "source independence"]
 
@@ -80,6 +82,8 @@ class Pramaan:
         if skip_own:
             hits = [h for h in hits if sources.site_of(h[0]["url"]) != sources.site_of(own_url)]
         result = self._weigh(claim, hits, own_url, own_source, utc(claim_date))
+        result.same_event = self._same_event(result.related, [r["text"] for r in index.rows if own_url and r["url"] == own_url], utc(claim_date))
+        result.related = result.related[:5]
         before, fixed = self.memory.previous(claim.text), self.memory.correction(claim.text)
         if before and before["status"] != result.status.value:
             result.unresolved.append(f"The last check, on {before['checked'][:10]}, gave '{before['status']}'.")
@@ -89,6 +93,16 @@ class Pramaan:
         if record:
             self.memory.record(result)
         return result
+
+    def _same_event(self, related, own_text, claim_date):
+        """The other reports of the claim's event among those that neither confirm nor contradict it.
+
+        The check is turned around: does the claim's own story confirm the other headline? When one of two reports
+        confirms the other, both are about one event, even if the claim adds details that the other leaves out.
+        """
+        near = [e for e in related if own_text and e.title and e.relevance >= stance.CLOSE_SUPPORT and not any(OWN in n for n in e.notes)]
+        near = [e for e in near if not (claim_date and (when := utc(e.published))) or abs(claim_date - when) <= SAME_TIME]
+        return [e for e in near if any(side == "supports" for side, *_ in stance.judge(e.title, own_text, [e.relevance] * len(own_text)))]
 
     def _weigh(self, claim, hits, own_url, own_source, claim_date=None):
         best = {}  # only the passage that says most from each document
@@ -107,7 +121,7 @@ class Pramaan:
         for (row, side, sure, closeness, notes), group in zip(found, groups):
             if group in own and side == "supports":
                 side = "neutral"
-                notes.append("This is the claim's own source or a copy of it, so it cannot confirm the claim")
+                notes.append(OWN + ", so it cannot confirm the claim")
             sides[side].append(Evidence(
                 text=row["text"], title=row["title"], url=row["url"], source=row["source"], source_type=sources.source_type(row["url"]),
                 published=row["published"], stance=side, stance_confidence=round(sure, 3), relevance=round(closeness, 3), origin=group, notes=notes))
@@ -130,6 +144,6 @@ class Pramaan:
         if undated:
             unresolved.append(f"{undated} piece{'s' if undated > 1 else ''} of evidence give{'s' if undated == 1 else ''} no publication date.")
         strongest = [max(e.stance_confidence for e in side) for side in (yes, no) if side]
-        return Result(claim=claim, status=status, explanation=why, supporting=yes, contradicting=no, related=related[:5],
+        return Result(claim=claim, status=status, explanation=why, supporting=yes, contradicting=no, related=related,
                       independent_support=len(_origins(yes)), independent_contradiction=len(_origins(no)),
                       confidence=min(strongest) if strongest else None, unresolved=list(dict.fromkeys(unresolved)), method=METHOD, checked_at=now())

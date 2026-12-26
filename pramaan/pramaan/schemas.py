@@ -65,6 +65,7 @@ class Result(BaseModel):
     supporting: list[Evidence] = []
     contradicting: list[Evidence] = []
     related: list[Evidence] = []
+    same_event: list[Evidence] = []  # reports of the same event that do not confirm every detail. They do not change the status.
     independent_support: int = 0
     independent_contradiction: int = 0
     confidence: float | None = None
