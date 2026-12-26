@@ -117,6 +117,8 @@ function morning() {
 // ---------- pages ----------
 const news = page => D.news.items.filter(x => x.page === page);
 const tally = (items, f) => { const n = {}; for (const x of items) for (const k of f(x)) n[k] = (n[k] || 0) + 1; return Object.entries(n).sort((a, b) => b[1] - a[1]); };
+// PPAC's monthly averages, the current month last
+const means = m => m.length ? `Average so far in ${m.at(-1)[0]}: $${num(m.at(-1)[1])}${m.length > 1 ? `, in ${m[0][0]}: $${num(m[0][1])}` : ''}. ` : '';
 const pages = {
   stories() {
     const k = part || 'published', [name, sorts] = GROUPS[k], hit = D.news.items.filter(x => sorts.includes(sorted(x)));
@@ -134,10 +136,13 @@ const pages = {
   },
   foreign() {
     const b = byQuote['Brent crude'], all = news('foreign'), hit = all.filter(x => (!st.country || x.countries.includes(st.country)) && (!st.topic || x.topics.includes(st.topic)));
-    const oil = group('oil').filter(q => q !== b), bond = group('bond');
-    return `${panel()}${morning()}<h1>Foreign policy and world markets</h1><div class="front"><section>${b ? `<h2>Brent crude oil</h2><div class="price"><span class="big">${show(b)}</span><b>${move(b)}</b><span class="mute">a barrel</span></div>
-      <p class="stamp">Extracted ${both(b.seen)}. Price as of ${both(b.time)}.</p>${svg(b, 'chart', true)}` : '<p class="empty">The Brent price has not been extracted yet.</p>'}</section>
-      <section>${table('Bond yields', bond)}</section></div>
+    const oil = group('oil').map(q => q === b ? {...q, label: 'Brent, official daily price'} : q), bond = group('bond'), basket = group('basket')[0];
+    return `${panel()}${morning()}<h1>Foreign policy and world markets</h1><div class="front"><section><h2>Brent crude oil</h2><div id="live"><div id="tv"></div>
+      <p class="stamp">Live from TradingView, in dollars a barrel. This is a contract for difference (CFD) on Brent at the broker OANDA. It changes by itself while that market is open, stands still at other times, and can differ a little from the Brent futures price at ICE.</p></div>
+      <div id="daily" hidden><p class="stamp">The live price did not load. This is the official daily price.</p>${b ? `<div class="price"><span class="big">${show(b)}</span><b>${move(b)}</b><span class="mute">a barrel</span></div>
+      <p class="stamp">Extracted ${both(b.seen)}. Price as of ${both(b.time)}.</p>${svg(b, 'chart', true)}` : '<p class="empty">The Brent price has not been extracted yet.</p>'}</div></section>
+      <section>${basket ? `<h2>Indian basket crude oil</h2><div class="price"><span class="big mid">${show(basket)}</span>${basket.pct == null ? '' : `<b>${move(basket)}</b>`}<span class="mute">a barrel</span></div>
+      <p class="stamp">Price of ${both(basket.time)}, checked ${both(basket.seen)}. ${means(basket.months)}This is the mix of Brent, Oman and Dubai crude that Indian refineries import. <a href="${web(basket.url)}" target="_blank" rel="noopener">Source: PPAC, oil ministry</a></p><div class="gap"></div>` : ''}${table('Bond yields', bond)}</section></div>
       <div class="three"><section>${table('Currency values', group('fx'))}</section><section>${table('World markets', group('world'))}<div style="margin-top:28px">${table('Other commodities', oil)}</div></section></div>
       <h2 class="head">Foreign policy news by country</h2>
       <div class="row" role="group" aria-label="Country">${chips([['', 'All countries'], ...tally(all, x => x.countries).map(([k, n]) => [k, `${k} (${n})`])], st.country, 'country')}</div>
@@ -346,6 +351,17 @@ for (const [el, ev] of [[bar, 'scroll'], [window, 'resize']]) el.addEventListene
 addEventListener('scroll', () => { if (open) open.lastElementChild.style.top = bar.getBoundingClientRect().bottom + 'px'; }, {passive: true});
 new ResizeObserver(() => document.documentElement.style.setProperty('--mast', mast.offsetHeight + 'px')).observe(mast);
 
+// ---------- the live Brent price: TradingView's free widget, which the reader's own browser loads and TradingView keeps up to date ----------
+let brent, widget;
+function live() {
+  const box = $('#tv'); if (!box) return;
+  if (!brent) { brent = document.createElement('tv-mini-chart'); brent.setAttribute('symbol', 'OANDA:BCOUSD'); brent.setAttribute('transparent', ''); }
+  brent.setAttribute('theme', getComputedStyle(document.documentElement).colorScheme === 'dark' || document.documentElement.dataset.theme !== 'light' && matchMedia('(prefers-color-scheme:dark)').matches ? 'dark' : 'light');
+  box.append(brent);
+  widget ||= import('https://widgets.tradingview-widget.com/w/en/tv-mini-chart.js').then(() => true, () => { widget = null; return false; });
+  widget.then(ok => { if (!ok && $('#live')) { $('#live').hidden = true; $('#daily').hidden = false; drawAll(); } });
+}
+
 // ---------- drawing and moving between pages ----------
 const still = matchMedia('(prefers-reduced-motion:reduce)');
 function draw() {
@@ -354,6 +370,7 @@ function draw() {
   for (const a of bar.querySelectorAll('a')) a.toggleAttribute('aria-current', a.hash === '#' + view + (cap && a.closest('.drop') ? '/' + cap : ''));
   const a = bar.querySelector(`a[href="#${view}"]`), r = a.getBoundingClientRect(), w = bar.getBoundingClientRect(); if (r.left < w.left || r.right > w.right) bar.scrollLeft += r.left - w.left - 40;
   if (view === 'sentiment') scope();
+  live();
   const t = $('.days [aria-pressed=true]'); if (t) t.parentNode.scrollLeft = t.offsetLeft - t.parentNode.offsetLeft - 40;
   sizes.disconnect(); document.querySelectorAll('svg[data-q]').forEach(x => sizes.observe(x)); drawAll();
 }

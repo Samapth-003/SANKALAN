@@ -3,10 +3,12 @@
 - Bond yields: the US Treasury's daily file.
 - Currencies: the European Central Bank's daily reference rates. Rupee values are calculated from its two rates.
 - Oil: the US Energy Information Administration's spot prices, from the file that FRED offers. Two to five days old.
+- Indian basket crude oil: the oil ministry's Petroleum Planning & Analysis Cell (PPAC), which posts it about once per working day.
 - Nifty 50 and Bank Nifty: the NSE's market status, which collect.py reads anyway, and the closing levels that SMRITI keeps.
 There is no such source for gold, for foreign share indices or for the level of the Sensex, so they are not shown.
+The live Brent price is not collected here: the reader's browser loads it from TradingView, see site/app.js.
 """
-import csv, io, re
+import csv, io, json, re
 from datetime import datetime, timedelta
 
 KEEP = 23                          # days in a chart
@@ -15,9 +17,11 @@ ECB = 'https://www.ecb.europa.eu/stats/eurofxref/eurofxref-hist-90d.xml'
 TREASURY = 'https://home.treasury.gov/resource-center/data-chart-center/interest-rates/'
 FRED = 'https://fred.stlouisfed.org/graph/fredgraph.csv?id=DCOILBRENTEU,DCOILWTICO&cosd='
 NSE = 'https://www.nseindia.in/'
+PPAC = 'https://ppac.gov.in/'
+BASKET = 'Indian basket crude'
 OIL = {'DCOILBRENTEU': 'Brent crude', 'DCOILWTICO': 'WTI crude'}
 YIELDS = {'10 Yr': 'US 10-year', '5 Yr': 'US 5-year', '30 Yr': 'US 30-year'}
-LABELS = [*OIL.values(), *YIELDS.values(), 'US dollar', 'Euro', 'British pound', 'Japanese yen (100)', 'Chinese yuan', 'Euro in dollars', 'Nifty 50', 'Bank Nifty']
+LABELS = [*OIL.values(), BASKET, *YIELDS.values(), 'US dollar', 'Euro', 'British pound', 'Japanese yen (100)', 'Chinese yuan', 'Euro in dollars', 'Nifty 50', 'Bank Nifty']
 
 def make(group, label, unit, days, source, url, stamp, old=None, time=None, move=None):
     """One price with its last days. days: {date: value}. Days that the source no longer lists come from the earlier page."""
@@ -38,6 +42,20 @@ def oil(text, stamp, old):
     day = lambda r: r.get('observation_date') or r.get('DATE')
     return [make('oil', label, '$', {day(r): v for r in rows if (v := number(r.get(key))) is not None}, 'US Energy Information Administration, from FRED', 'https://fred.stlouisfed.org/series/' + key, stamp, old.get(label))
             for key, label in OIL.items()]
+
+def basket(post, now, stamp, old):
+    """The newest daily price stands in a note under PPAC's table of monthly averages."""
+    year = now.year - (now.month < 4)          # April to March
+    for y in (year, year - 1):                 # in the first days of April the new year has no table yet
+        rows = json.loads(post(PPAC + 'AjaxController/getInternationalPricesCrudeOil', f'financialYear={y}-{y + 1}&reportBy=4&pageId=30'))['result']
+        rows = list(rows.values()) if isinstance(rows, dict) else rows
+        if rows: break
+    day, value = re.search(r'Indian Basket as on (\d\d?\.\d\d?\.\d{4}) is \$\s*([\d.]+\d)', ' '.join(r['title'] for r in rows), re.I).groups()
+    if not 5 < float(value) < 500: raise ValueError(f'{value} is not a price')
+    q = make('basket', BASKET, '$', {datetime.strptime(day, '%d.%m.%Y').date().isoformat(): float(value)}, 'Petroleum Planning & Analysis Cell', PPAC + 'prices/international-prices-of-crude-oil', stamp, old.get(BASKET))
+    names = ['april', 'may', 'june', 'july', 'august', 'september', 'october', 'november', 'december', 'january', 'february', 'march']
+    q['months'] = [[m.capitalize(), v] for m in names if (v := number(rows[0].get(m)))][-2:]
+    return [q]
 
 def yields(text, stamp, old):
     rows = [(datetime.strptime(r['Date'], '%m/%d/%Y').date().isoformat(), r) for r in csv.DictReader(io.StringIO(text))]
@@ -76,6 +94,7 @@ def read(get, status, sessions, now, old):
         'European Central Bank': lambda: currencies(text(ECB), stamp, old),
         # FRED answers Python under its own name, and lets a program that calls itself a browser wait
         'oil prices': lambda: oil(text(FRED + start, agent=None), stamp, old) if waited() else [],
+        'Indian basket': lambda: basket(lambda url, data: text(url, data=data), now, stamp, old),
         'NSE index levels': lambda: india(status(), sessions, stamp, old),
     }
     for name, job in jobs.items():

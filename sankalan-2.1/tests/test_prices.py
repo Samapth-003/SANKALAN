@@ -13,8 +13,9 @@ ECB = '<Cube><Cube time="2026-12-24"><Cube currency="USD" rate="1.0695"/><Cube c
 STATUS = {'marketState': [{'market': 'Capital Market', 'index': 'NIFTY 50', 'last': 25280.4, 'variation': -245.6, 'tradeDate': '24-Dec-2026 15:40'}, {'market': 'Currency', 'index': '', 'last': ''}]}
 SESSIONS = {'2026-12-23': {'NIFTY': {'close': 25526.0, 'change': .239}, 'BANKNIFTY': {'close': 62990.5, 'change': .401}},
             '2026-12-24': {'NIFTY': {'close': 25280.4, 'change': -.962}, 'BANKNIFTY': {'close': 62977.1, 'change': -.021}, 'SENSEX': {'change': -1.057, 'estimate': True}}}
+PPAC = '{"result":{"1":{"title":"2026-27","october":119.91,"november":93.28,"december":91.73,"january":""},"5":{"title":"- Crude Oil Indian Basket as on 23.12.2026 is $90.00/bbl."}}}'
 def get(url, **more):
-    return (OIL if 'fred' in url else YIELDS if 'treasury' in url else ECB).encode()
+    return (PPAC if 'ppac' in url else OIL if 'fred' in url else YIELDS if 'treasury' in url else ECB).encode()
 def read(old=None, get=get, status=lambda: STATUS):
     found, errors = prices.read(get, status, SESSIONS, NOW, old or {})
     return {q['label']: q for q in found}, errors
@@ -33,6 +34,11 @@ class Prices(unittest.TestCase):
             return get(url)
         q, errors = read(old, broken)
         self.assertEqual((q['US 10-year']['seen'], list(errors)), ('2026-12-25T09:00:00+05:30', ['price: US Treasury'])); self.assertNotIn('US 5-year', q)
+    def test_indian_basket(self):
+        q = read({prices.BASKET: dict(source='Petroleum Planning & Analysis Cell', days=[['2026-12-22', 92.5]])})[0][prices.BASKET]
+        self.assertEqual((q['value'], q['time'], q['pct'], q['months']), (90.0, '2026-12-23', -2.7, [['November', 93.28], ['December', 91.73]]))
+        q, errors = read(get=lambda url, **more: b'{"result":[]}' if 'ppac' in url else get(url)); self.assertEqual((prices.BASKET in q, list(errors)), (False, ['price: Indian basket']))
+        asked = []; prices.basket(lambda url, data: asked.append(data) or PPAC, NOW.replace(month=2), STAMP, {}); self.assertIn('2025-2026', asked[0])
     def test_oil_is_read_every_six_hours(self):
         asked = []; q, _ = read(); old = {l: dict(q[l], seen='2026-12-26T12:00:00+05:30') for l in prices.OIL.values()}
         read(old, lambda url, **more: asked.append(url) or get(url)); self.assertFalse([u for u in asked if 'fred' in u])

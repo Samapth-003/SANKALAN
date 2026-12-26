@@ -54,6 +54,7 @@ nav a:focus-visible{outline-color:#fff;outline-offset:-3px}
 
 .front{display:grid;grid-template-columns:minmax(0,7fr) minmax(0,5fr);gap:28px 48px;margin-top:22px}
 .big{font:600 clamp(46px,6.5vw,72px)/1 Newsreader,Georgia,serif;font-variant-numeric:lining-nums tabular-nums}
+.mid{font-size:clamp(36px,4.4vw,50px)}.gap{height:30px}#tv{height:270px;margin-top:10px}#tv>*{display:block;height:100%;zoom:1.35}
 .price{display:flex;flex-wrap:wrap;gap:6px 18px;align-items:baseline;margin-top:8px}
 .lead+.price{margin-top:20px}
 .price b{font-size:20px;font-weight:600}

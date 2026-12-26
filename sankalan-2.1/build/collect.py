@@ -76,8 +76,8 @@ ROUTINE = re.compile(r'newspaper|trading window|loss of share|duplicate share|ce
 BSE_ROUTINE = re.compile(r'regulation\s*(29|31|40|7\s?\()|closure of|prohibition of insider trading', re.I)
 
 # ---------- helpers ----------
-def get(url, tries=2, agent='Mozilla/5.0'):
-    req = urllib.request.Request(url, headers={'Accept': '*/*'} | ({'User-Agent': agent} if agent else {}))
+def get(url, tries=2, agent='Mozilla/5.0', data=None):
+    req = urllib.request.Request(url, data.encode() if data else None, headers={'Accept': '*/*'} | ({'User-Agent': agent} if agent else {}))
     for n in range(tries):
         try: return urllib.request.urlopen(req, timeout=30).read()
         except OSError:
@@ -296,6 +296,7 @@ def main():
             qs.append(dict(group='world', label='GIFT Nifty', unit='', value=g['LASTPRICE'], change=float(g['DAYCHANGE']), pct=float(g['PERCHANGE']), source='NSE', url='https://www.nseindia.in/',
                            time=datetime.strptime(g['TIMESTMP'], '%d-%b-%Y %H:%M').replace(tzinfo=IST).isoformat(), seen=STAMP))
     except Exception as e: errors['nse status'] = str(e)[:160]
+    if 'GIFT Nifty' in old_quotes and not any(q['label'] == 'GIFT Nifty' for q in qs): qs.append(old_quotes['GIFT Nifty'])   # the NSE did not answer
     try: save('prices.json', {'seen': STAMP, 'stocks': {r['symbol']: [r['lastPrice'], r['pchange']] for r in stocks.result() if r['series'] in ('EQ', 'BE', 'SM', 'ST', 'BZ')}})
     except Exception as e: errors['stock prices'] = str(e)[:160]
     market.update(quotes=qs, holidays=holidays, updated=STAMP)
