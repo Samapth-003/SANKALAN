@@ -53,6 +53,15 @@ FEEDS = [  # id, page of the site, publisher, address, keep only market items?
 ]
 # Publishers whose terms forbid automatic reading. Zerodha Pulse passes on some of them.
 BARRED = re.compile(r'https?://([^/]+\.)?(businesstoday\.in|tradebrains\.in|thehindu\.com|thehindubusinessline\.com)(/|$)', re.I)
+# The websites of each publisher. A story whose link leads anywhere else is left out, so that a feed that was
+# tampered with cannot send readers to another website under a trusted name.
+HOMES = {
+    'The White House': ['whitehouse.gov'], 'US Federal Register': ['federalregister.gov'], 'US Federal Reserve': ['federalreserve.gov'], 'US Bureau of Labor Statistics': ['bls.gov'],
+    'European Central Bank': ['ecb.europa.eu', 'bankingsupervision.europa.eu'], 'BBC': ['bbc.co.uk', 'bbc.com'], 'CNBC': ['cnbc.com'], 'Investing.com': ['investing.com'],
+    'Reserve Bank of India': ['rbi.org.in'], 'SEBI': ['sebi.gov.in'], 'Press Information Bureau': ['pib.gov.in'], 'NSE': ['nseindia.in', 'nseindia.com'], 'BSE': ['bseindia.com'],
+    'Business Standard': ['business-standard.com'], 'NDTV Profit': ['ndtvprofit.com'], 'Mint': ['livemint.com'], 'Moneycontrol': ['moneycontrol.com'], 'Economic Times': ['economictimes.indiatimes.com', 'economictimes.com'],
+    'CNBC-TV18': ['cnbctv18.com'], 'Financial Express': ['financialexpress.com'], "India's News.Net": ['indiasnews.net'], 'Alt News': ['altnews.in'], 'Snopes': ['snopes.com'],
+}
 CHECKERS = [('alt-news', '', 'Alt News', 'https://www.altnews.in/feed/', False), ('snopes', '', 'Snopes', 'https://www.snopes.com/feed/', False)]   # fact-checkers, used only to catch false stories
 MARKET = re.compile(r'\b(oil|crude|brent|opec|gas|lng|tariffs?|sanction\w*|trade|export\w*|import\w*|econom\w+|inflation|interest rates?|central bank|currenc\w+|dollar|yuan|rupee|bonds?|'
                     r'stocks?|markets?|bank\w*|chips?|semiconductors?|rare earths?|offshor\w+|outsourc\w+|visas?|h-1b|india\w*|hormuz|red sea|houthi\w*|iran\w*|israel\w*|'
@@ -76,13 +85,42 @@ ROUTINE = re.compile(r'newspaper|trading window|loss of share|duplicate share|ce
 BSE_ROUTINE = re.compile(r'regulation\s*(29|31|40|7\s?\()|closure of|prohibition of insider trading', re.I)
 
 # ---------- helpers ----------
+MAX_BYTES = 20_000_000
+
+class SecureRedirects(urllib.request.HTTPRedirectHandler):
+    def redirect_request(self, req, fp, code, msg, headers, newurl):
+        if not newurl.lower().startswith('https://'): raise ValueError('redirected to an address without encryption')
+        return super().redirect_request(req, fp, code, msg, headers, newurl)
+OPENER = urllib.request.build_opener(SecureRedirects)
+
 def get(url, tries=2, agent='Mozilla/5.0', data=None):
+    if not url.startswith('https://'): raise ValueError('only addresses with https are read')
     req = urllib.request.Request(url, data.encode() if data else None, headers={'Accept': '*/*'} | ({'User-Agent': agent} if agent else {}))
     for n in range(tries):
-        try: return urllib.request.urlopen(req, timeout=30).read()
+        try:
+            with OPENER.open(req, timeout=30) as reply: body = reply.read(MAX_BYTES + 1)
+            if len(body) > MAX_BYTES: raise ValueError('the answer is too large')
+            return body
         except OSError:
             if n == tries - 1: raise
             time.sleep(2)
+
+def xml(body):
+    """A feed. Entities are refused: no real feed defines any, and a small file can use them to fill the memory."""
+    if b'<!ENTITY' in body.replace(b'\0', b''): raise ValueError('the feed defines entities')
+    return ET.fromstring(body.decode('utf-8-sig').strip())
+
+def host(url):
+    """The website that a browser opens for an address, or '' when the address is not plain enough to be sure."""
+    try: parts = urllib.parse.urlsplit(url)
+    except ValueError: return ''
+    plain = parts.scheme in ('http', 'https') and re.fullmatch(r'[A-Za-z0-9-]+(\.[A-Za-z0-9-]+)+', parts.netloc) and not re.search(r'[\s\\<>"]', url)
+    return parts.netloc.lower() if plain else ''
+
+def belongs(url, who):
+    """Whether a link leads to the publisher that the page names beside it. A publisher that is not in HOMES is named by its address."""
+    h = host(url)
+    return bool(h) and (who not in HOMES or any(h == d or h.endswith('.' + d) for d in HOMES[who]))
 
 def load(name, default):
     try: return json.loads((DATA / name).read_text(encoding='utf-8'))
@@ -91,14 +129,18 @@ def load(name, default):
 def save(name, data, rows=None):
     """Writes through a temporary file, so the site never reads half a file."""
     tmp = DATA / (name + '.tmp')
-    line = lambda x: json.dumps(x, ensure_ascii=False, separators=(',', ':'))
+    line = lambda x: json.dumps(x, ensure_ascii=False, allow_nan=False, separators=(',', ':'))      # a browser cannot read NaN
     if rows is None: text = line(data)
     else: text = line(data)[:-1] + (',' if data else '') + '"items":[\n' + ',\n'.join(map(line, rows)) + '\n]}'
     tmp.write_text(text, encoding='utf-8')
     os.replace(tmp, DATA / name)
 
+# Characters that cannot be seen. They can turn the order of the letters around, split a word so that the rules miss it, or hide
+# instructions for AI programs that read the page. The two joiners are kept beside Indian and Arabic letters, which need them.
+HIDDEN = re.compile('[\x00-\x08\x0e-\x1f\x7f-\x84\x86-\x9f\xad\u061c\u180e\u200b\u200e\u200f\u202a-\u202e\u2060-\u206f\ufeff\U000e0000-\U000e007f]|(?<![\u0600-\u0dff])[\u200c\u200d]')
+
 def clean(s, n=400):
-    s = re.sub(r'\s+', ' ', html.unescape(re.sub(r'<[^>]+>', ' ', html.unescape(s or '')))).strip()
+    s = re.sub(r'\s+', ' ', HIDDEN.sub('', html.unescape(re.sub(r'<[^>]+>', ' ', html.unescape(s or ''))))).strip()
     if len(s) <= n: return s
     cut = s[:n]; end = max(cut.rfind(p) for p in ('. ', '? '))
     return cut[:end + 1] if end > n * .4 else cut.rsplit(' ', 1)[0] + '…'
@@ -128,18 +170,20 @@ def read_feed(feed):
             raw = [(r['title'], r['html_url'], r.get('abstract'), r['publication_date']) for r in json.loads(body)['results']]
         else:
             raw = [(i.findtext('title'), i.findtext('link'), i.findtext('description'), i.findtext('pubDate'))
-                   for i in ET.fromstring(body.decode('utf-8-sig').strip()).iter('item')]
+                   for i in xml(body).iter('item')]
+        strays = 0
         for title, link, text, pub in raw:
             title, link = clean(title), (link or '').strip().split('#')[0].split('?at_medium')[0]
             text = '' if fid in ('rbi', 'rbi-rules', 'oil', 'world-economy', 'forex') else clean(text)
-            if not title or not re.match(r'https?://', link) or BARRED.match(link): continue
+            if not title or BARRED.match(link): continue
+            if not belongs(link, who): strays += 1; continue
             hay = title + ' ' + text
             if strict and not MARKET.search(hay): continue
             x = dict(id=link, feed=fid, page=page, source=who, title=title, url=link)
             if fid == 'pulse':
                 x['source'] = {'ndtvprofit.com': 'NDTV Profit', 'livemint.com': 'Mint', 'moneycontrol.com': 'Moneycontrol',
                     'economictimes.indiatimes.com': 'Economic Times', 'cnbctv18.com': 'CNBC-TV18', 'financialexpress.com': 'Financial Express', 'business-standard.com': 'Business Standard'
-                    }.get(h := re.sub(r'^www\.', '', urllib.parse.urlparse(link).netloc), h)
+                    }.get(h := re.sub(r'^www\.', '', host(link)), h)
             if text and text != title: x['text'] = text
             d = when(pub)
             if d:
@@ -152,7 +196,7 @@ def read_feed(feed):
                 x['topics'] = tags(TOPICS, hay, re.I)
                 if strict and not x['topics']: continue
             out.append(x)
-        return fid, out, None if raw else 'empty feed'
+        return fid, out, 'empty feed' if not raw else 'its links lead to another website' if strays == len(raw) else None
     except Exception as e: return fid, [], f'{type(e).__name__}: {e}'[:160]
 
 # ---------- company announcements ----------
@@ -165,7 +209,7 @@ def read_nse(days):
             if ROUTINE.search(subject): continue
             said = clean(re.sub(r'^.*?has informed the Exchange\s*(about|regarding|that|of)?\s*', '', r['attchmntText'] or '', flags=re.I | re.S))
             link = r['attchmntFile'] or ''
-            if not re.match(r'https?://\S+\.\w+$', link): link = 'https://www.nseindia.in/companies-listing/corporate-filings-announcements?symbol=' + urllib.parse.quote(r['symbol'])
+            if not re.search(r'\.\w+$', link) or not belongs(link, 'NSE'): link = 'https://www.nseindia.in/companies-listing/corporate-filings-announcements?symbol=' + urllib.parse.quote(r['symbol'])
             x = dict(id=str(r['seq_id']), nse=r['symbol'], subject=subject, text=clean(r.get('voiceSummary')) or said, url=link)
             d = when(r['an_dt'])
             if d: x['time'] = d.isoformat(timespec='seconds')
@@ -181,10 +225,10 @@ def read_bse():
     """Companies that trade only on the BSE. The feed carries about one day, so a rare run can miss some. Others are read from the NSE."""
     try:
         only = {m[0]: m[1] for m in load('members.json', []) if m[0].isdigit()}
-        rows, out = list(ET.fromstring(get('https://www.bseindia.com/data/xml/announcements.xml').decode('utf-8-sig').strip()).iter('item')), []
+        rows, out = list(xml(get('https://www.bseindia.com/data/xml/announcements.xml')).iter('item')), []
         for i in rows:
             code, text, link = (i.findtext('scripcode') or '').strip(), clean(i.findtext('description')), (i.findtext('link') or '').strip()
-            if code not in only or not text or ROUTINE.search(text) or BSE_ROUTINE.search(text) or not re.match(r'https?://', link): continue
+            if code not in only or not text or ROUTINE.search(text) or BSE_ROUTINE.search(text) or not belongs(link, 'BSE'): continue
             x = dict(id=link, nse=code, subject='BSE filing', text=text, url=link)
             d = when(i.findtext('pubDate'))
             if d: x['time'] = d.replace(tzinfo=IST).isoformat(timespec='seconds')
@@ -251,7 +295,7 @@ def main():
         print('Not due yet.'); tell(False); return 0
     limit = NOW - timedelta(days=KEEP_DAYS)
     errors, holidays, got = {}, market.get('holidays', {}), []
-    news['items'] = [x for x in news['items'] if not BARRED.match(x['url'])]
+    news['items'] = [x for x in news['items'] if not BARRED.match(x['url']) and belongs(x['url'], x['source'])]
     old_quotes = {q['label']: q for q in market.get('quotes', []) if q['source'] != 'Yahoo Finance'}
     try: sessions = json.loads((HISTORY / 'indices.json').read_text(encoding='utf-8'))['sessions']
     except (OSError, ValueError, KeyError): sessions = {}
@@ -292,12 +336,12 @@ def main():
     try:
         s = state.result(); g = s.get('giftnifty') or {}
         market['nse'] = dict(status=next(m['marketStatus'] for m in s['marketState'] if m['market'] == 'Capital Market'), seen=STAMP)
-        if g.get('LASTPRICE'):
-            qs.append(dict(group='world', label='GIFT Nifty', unit='', value=g['LASTPRICE'], change=float(g['DAYCHANGE']), pct=float(g['PERCHANGE']), source='NSE', url='https://www.nseindia.in/',
+        if prices.number(g.get('LASTPRICE')):
+            qs.append(dict(group='world', label='GIFT Nifty', unit='', value=float(g['LASTPRICE']), change=float(g['DAYCHANGE']), pct=float(g['PERCHANGE']), source='NSE', url='https://www.nseindia.in/',
                            time=datetime.strptime(g['TIMESTMP'], '%d-%b-%Y %H:%M').replace(tzinfo=IST).isoformat(), seen=STAMP))
     except Exception as e: errors['nse status'] = str(e)[:160]
     if 'GIFT Nifty' in old_quotes and not any(q['label'] == 'GIFT Nifty' for q in qs): qs.append(old_quotes['GIFT Nifty'])   # the NSE did not answer
-    try: save('prices.json', {'seen': STAMP, 'stocks': {r['symbol']: [r['lastPrice'], r['pchange']] for r in stocks.result() if r['series'] in ('EQ', 'BE', 'SM', 'ST', 'BZ')}})
+    try: save('prices.json', {'seen': STAMP, 'stocks': {r['symbol']: [r['lastPrice'], r['pchange']] for r in stocks.result() if r['series'] in ('EQ', 'BE', 'SM', 'ST', 'BZ') and all(isinstance(r[k], (int, float)) for k in ('lastPrice', 'pchange'))}})
     except Exception as e: errors['stock prices'] = str(e)[:160]
     market.update(quotes=qs, holidays=holidays, updated=STAMP)
     # write

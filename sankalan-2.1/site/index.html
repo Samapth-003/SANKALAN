@@ -2,6 +2,9 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
+<!-- What a browser may load here. Scripts come from this site alone, so a script that slips into a headline cannot run.
+     A new outside service, such as the helper in config.js (connect-src), has to be added. -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data:; connect-src 'self'; frame-src https://www.tradingview-widget.com; base-uri 'none'; form-action 'none'">
 <title>Sankalan 2.0: market news for retail traders</title>
 <meta name="claude:search" content="A market news site for retail traders in India that shows extracted information with the time it was extracted. It opens on foreign policy news with Brent crude, bond yields and currency values, then Indian government bodies, Nifty 50, Sensex and Bank Nifty announcements split into pre-market, market hours and post-market, media news, a watchlist and a chatbot that reads sentiment. Classic financial newspaper look. Also called a market dashboard or news terminal.">
 <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -15,6 +18,7 @@
     <a href="#foreign">Foreign</a><a href="#stories">Stories</a><a href="#government">Government</a><a href="#nifty">Nifty</a><a href="#sensex">Sensex</a><a href="#banknifty">Bank Nifty</a><a href="#companies">All companies</a><a href="#links">Direct links</a><a href="#media">Media</a><a href="#watchlist">Watchlist</a><a href="#sentiment">Sentiment chat</a>
   </div></nav>
 </header>
+<p id="old" role="alert" hidden></p>
 <main id="main" class="wrap"></main>
 <footer><div class="wrap">
   <p>Every item links to its source and shows when it was extracted here. Company summaries are the NSE's and BSE's own. Prices are from the US Treasury, the European Central Bank, the US Energy Information Administration through FRED, India's Petroleum Planning &amp; Analysis Cell, the RBI and the NSE, and can be some days old. Only the Brent chart is live: your browser loads it from TradingView.</p>

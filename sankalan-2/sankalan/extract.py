@@ -73,12 +73,17 @@ class _Text(HTMLParser):
             self.parts.append(data)
 
 
+# Characters that cannot be seen, see HIDDEN in sankalan-2.1/build/collect.py
+HIDDEN = re.compile("[\x00-\x08\x0e-\x1f\x7f-\x84\x86-\x9f\xad\u061c\u180e\u200b\u200e\u200f\u202a-\u202e\u2060-\u206f\ufeff\U000e0000-\U000e007f]"
+                    "|(?<![\u0600-\u0dff])[\u200c\u200d]")
+
+
 def plain(text, limit=None):
     """Strip markup and squeeze spaces; cut at a word when a limit is given."""
     reader = _Text()
     reader.feed(text or "")
     reader.close()
-    clean = re.sub(r"\s+", " ", "".join(reader.parts)).strip()
+    clean = re.sub(r"\s+", " ", HIDDEN.sub("", "".join(reader.parts))).strip()
     clean = re.sub(r" ([.,;:!?])", r"\1", clean)
     if limit and len(clean) > limit:
         clean = clean[:limit].rsplit(" ", 1)[0].rstrip(".,;: ") + "…"

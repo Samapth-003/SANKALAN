@@ -13,7 +13,7 @@ def view(*items):
     return dict(items=list(items), last_refresh={'at': STAMP, 'sources': {ET: {'error': None}, NSE: {'error': 'timed out'}}},
                 settings={'sources': [dict(id=ET, name='Economic Times', kind='news'), dict(id=NSE, name='NSE', kind='filings')]})
 def story(**more):
-    return dict(id='https://x.in/1', feed='ecb', page='foreign', source='European Central Bank', title='Euro area inflation rises', url='https://x.in/1', seen=STAMP, status='New',
+    return dict(id='https://www.ecb.europa.eu/1', feed='ecb', page='foreign', source='European Central Bank', title='Euro area inflation rises', url='https://www.ecb.europa.eu/1', seen=STAMP, status='New',
                 time='2026-12-26', countries=['Europe'], topics=[]) | more
 def page(*items): return {'updated': STAMP, 'checks': [], 'items': list(items)}
 def joined(news, *items):
@@ -45,7 +45,7 @@ class Join(unittest.TestCase):
     def test_the_models_get_every_story_and_the_page_gets_their_results(self):
         news = page(story()); v = view(item(1), item(2, name='NSE', source=NSE, url='https://n.in/2')); joined(news, *v['items'])
         models, evidence = join.for_models(news, v, {'items': v['items'], 'last_refresh': {}})
-        self.assertEqual([i['id'] for i in models['items']], ['https://economictimes.indiatimes.com/1', 'https://x.in/1', 2])
+        self.assertEqual([i['id'] for i in models['items']], ['https://economictimes.indiatimes.com/1', 'https://www.ecb.europa.eu/1', 2])
         self.assertEqual({i['source'] for i in models['items']}, {s['id'] for s in models['settings']['sources']})
         self.assertEqual(len(evidence['items']), 3)
         for i in models['items'][:1]: i.update(tarka='Matters.', tarkaVerdict='Matters', tarkaSize='about 50 NIFTY points')

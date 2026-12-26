@@ -8,13 +8,13 @@ let D = {}, member = new Map(), byQuote = {}, sources = null;
 // ---------- helpers ----------
 const $ = s => document.querySelector(s), main = $('#main');
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'}[c]));
-const web = u => /^https?:\/\//.test(u || '') ? esc(u) : '#';
+const web = u => /^https?:\/\/[\w.-]+(?:[/?#]|$)/i.test(u || '') ? esc(u) : '#';      // no names or passwords before the website's name
 const IN = {timeZone: 'Asia/Kolkata'};
 const clock = t => new Date(t).toLocaleTimeString('en-IN', {...IN, hour: 'numeric', minute: '2-digit'});
 const date = (t, o = {day: 'numeric', month: 'short'}) => new Date(t.length === 10 ? t + 'T12:00:00+05:30' : t).toLocaleDateString('en-IN', {...IN, ...o});
 const both = t => t.length === 10 ? date(t) : `${date(t)}, ${clock(t)}`;
-const num = (v, d = 2) => v.toLocaleString('en-IN', {minimumFractionDigits: d, maximumFractionDigits: d});
-const count = (n, one, many = one + 's') => `${n.toLocaleString('en-IN')} ${n === 1 ? one : many}`;
+const num = (v, d = 2) => Number(v).toLocaleString('en-IN', {minimumFractionDigits: d, maximumFractionDigits: d});
+const count = (n, one, many = one + 's') => `${Number(n).toLocaleString('en-IN')} ${n === 1 ? one : many}`;
 const nice = s => (/[a-z]/.test(s) ? s : s.toLowerCase().replace(/\b[a-z]/g, c => c.toUpperCase())).replace(/\s+(Limited|Ltd\.?)$/i, '');
 const CAP = {L: 'Large cap', M: 'Mid cap', S: 'Small cap'};
 const move = q => q.pct == null ? '<span class="mute">No earlier value yet</span>' : `<span class="${q.pct > 0 ? 'up' : q.pct < 0 ? 'down' : 'mute'}">${q.pct > 0 ? '▲' : q.pct < 0 ? '▼' : '■'} ${num(Math.abs(q.pct))}%</span>`;
@@ -23,7 +23,7 @@ const chips = (list, val, key) => list.map(([v, l, off]) => `<button class="chip
 // ---------- remembered in this browser ----------
 const KEY = 'sankalan-v2';
 const st = {watch: [], country: '', topic: '', body: '', outlet: '', day: '', scope: 'foreign', chat: [], draft: '', choice: {}, linkSize: '', linkSet: 'bse', linkFind: ''};
-try { Object.assign(st, JSON.parse(localStorage.getItem(KEY) || '{}')); } catch {}
+try { for (const [k, v] of Object.entries(JSON.parse(localStorage.getItem(KEY) || '{}'))) if (typeof v === typeof st[k] && v && Array.isArray(v) === Array.isArray(st[k])) st[k] = v; } catch {}
 const keep = () => { try { localStorage.setItem(KEY, JSON.stringify(st)); } catch {} };
 let shown = 40, view = '', cap = '', part = '';
 
@@ -67,7 +67,7 @@ function line(svg, q, axis) {
 const drawAll = () => document.querySelectorAll('svg[data-q]').forEach(s => byQuote[s.dataset.q]?.days && line(s, byQuote[s.dataset.q], 'axis' in s.dataset));
 const sizes = new ResizeObserver(drawAll);
 const svg = (q, cls, axis) => q?.days?.length > 1 ? `<svg class="${cls}" data-q="${esc(q.label)}"${axis ? ' data-axis' : ''} role="img" aria-label="${esc(q.label)} over the last month, from ${num(q.days[0][1])} to ${num(q.value)}"></svg>` : '';
-const show = q => q.unit === '%' ? num(q.value, 3) + '%' : q.unit + num(q.value, q.group === 'fx' && q.value < 10 ? 4 : 2);
+const show = q => q.unit === '%' ? num(q.value, 3) + '%' : esc(q.unit) + num(q.value, q.group === 'fx' && q.value < 10 ? 4 : 2);
 const table = (title, qs) => qs.length ? `<table class="quotes"><caption>${title}</caption><tbody>${qs.map(q => `<tr><th scope="row">${esc(q.label)}<small>${esc(both(q.time))}</small></th><td><b>${show(q)}</b></td><td>${move(q)}</td></tr>`).join('')}</tbody></table><p class="stamp">Extracted ${both(qs.map(q => q.seen).sort()[0])}. Change is from the previous close.</p>` : '';
 const group = g => D.market.quotes.filter(q => q.group === g);
 
@@ -118,7 +118,7 @@ function morning() {
 const news = page => D.news.items.filter(x => x.page === page);
 const tally = (items, f) => { const n = {}; for (const x of items) for (const k of f(x)) n[k] = (n[k] || 0) + 1; return Object.entries(n).sort((a, b) => b[1] - a[1]); };
 // PPAC's monthly averages, the current month last
-const means = m => m.length ? `Average so far in ${m.at(-1)[0]}: $${num(m.at(-1)[1])}${m.length > 1 ? `, in ${m[0][0]}: $${num(m[0][1])}` : ''}. ` : '';
+const means = m => m.length ? `Average so far in ${esc(m.at(-1)[0])}: $${num(m.at(-1)[1])}${m.length > 1 ? `, in ${esc(m[0][0])}: $${num(m[0][1])}` : ''}. ` : '';
 const pages = {
   stories() {
     const k = part || 'published', [name, sorts] = GROUPS[k], hit = D.news.items.filter(x => sorts.includes(sorted(x)));
@@ -234,7 +234,7 @@ function index(page, quote) {
   const day = days.includes(st.day) ? st.day : days.filter(d => hit.some(x => x.day === d)).at(-1) || days.at(-1);
   const part = (p, name, when, on) => { const l = hit.filter(x => x.day === day && x.part === p && (!on || dayOf(x) === on)); return `<section><h2>${name}</h2><p>${when}</p>${list(l, companyItem, '').replace('in the last 7 days', 'for this day')}</section>`; };
   return `<div class="level"><div><h1>${title}${cap ? ` <span class="size">${label(page, cap)}</span>` : ''}</h1><p class="lead">${about(page)}</p>${q ? `<div class="price"><span class="big">${num(q.value)}</span><b>${move(q)}</b></div><p class="stamp">Extracted ${both(q.seen)}. Level as of ${both(q.time)}.</p>` : page === 'sensex' ? '<p class="stamp">We have no source for the Sensex level that allows automatic reading. <a href="https://www.bseindia.com/" target="_blank" rel="noopener">See it at the BSE</a>.</p>' : ''}</div>${q ? svg(q, 'spark') : ''}</div>
-    <div class="days" role="group" aria-label="Day">${days.map(d => `<button data-set="day" data-val="${d}" aria-pressed="${d === day}"><b>${date(d, {weekday: 'long'})}</b><span>${date(d)}, ${count(hit.filter(x => x.day === d).length, 'item')}${closed(d) ? '<br>Market closed' : ''}</span></button>`).join('')}</div>
+    <div class="days" role="group" aria-label="Day">${days.map(d => `<button data-set="day" data-val="${esc(d)}" aria-pressed="${d === day}"><b>${date(d, {weekday: 'long'})}</b><span>${date(d)}, ${count(hit.filter(x => x.day === d).length, 'item')}${closed(d) ? '<br>Market closed' : ''}</span></button>`).join('')}</div>
     ${closed(day || today) ? before(day, today, part) : `<div class="parts">${part('pre', 'Pre-market', 'Before 9:15 am')}${part('live', 'Market hours', '9:15 am to 3:30 pm')}${part('post', 'Post-market', 'After 3:30 pm')}</div>`}`;
 }
 function before(day, today, part) {   // the tab for closed days: all their news in one place, to prepare for the next opening
@@ -462,15 +462,22 @@ async function load() {
   D = n; member = new Map(D.members.map(m => [m[0], m])); byQuote = Object.fromEntries(D.market.quotes.map(q => [q.label, q]));
   return true;
 }
+// The extractions run on GitHub. If they stop, the page must not pass old news and prices off as new.
+function old() {
+  const age = Date.now() - Date.parse(lastRun()), late = hosted && age > 3 * C.minutes * 60000, el = $('#old');
+  if (late) el.textContent = `This information is old. The last extraction was ${age < 36e5 * 48 ? count(Math.floor(age / 36e5), 'hour') : count(Math.floor(age / 864e5), 'day')} ago, and new ones should come every ${C.minutes} minutes. Check prices and news at their source.`;
+  if (el.hidden === late) el.hidden = !late;
+}
 function status() {
   const r = D.runs[0], bad = Object.keys(r.errors || {}).length;
-  $('#run').innerHTML = `Last extraction <b>${both(r.time)}</b>. ${r.message ? 'No new verified information.' : first() ? count(r.new, 'item') + ' extracted.' : `${count(r.new, 'new item')}, ${r.updated} updated.`}`;
+  $('#run').innerHTML = `Last extraction <b>${both(r.time)}</b>. ${r.message ? 'No new verified information.' : first() ? count(r.new, 'item') + ' extracted.' : `${count(r.new, 'new item')}, ${num(r.updated, 0)} updated.`}`;
+  old();
   $('#audit').textContent = `This was a ${r.set} extraction.${bad ? ` ${count(bad, 'source')} did not answer: ${Object.keys(r.errors).join(', ')}. Earlier information from ${bad === 1 ? 'it' : 'them'} is still shown.` : ' Every source answered.'}`;
 }
 (async () => {
   try { await load(); } catch { main.innerHTML = '<p class="empty">The information did not load. Check your connection and reload the page.</p>'; $('#run').textContent = ''; return; }
   try { const o = JSON.parse(localStorage.getItem('sankalan-v1') || 'null'); if (o && !localStorage.getItem(KEY)) { const m = new Map(D.members.map(x => [x[0].replace(/[^A-Za-z0-9]+/g, '-'), x[0]])); st.watch = o.saved.map(i => m.get(i)).filter(Boolean); keep(); } } catch {}
   menus(); status(); draw();
-  setInterval(async () => { if (document.hidden || busy) return; try { if (await load()) { status(); if (!/^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement.tagName)) redraw(); } } catch {} }, 60000);
+  setInterval(async () => { old(); if (document.hidden || busy) return; try { if (await load()) { status(); if (!/^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement.tagName)) redraw(); } } catch {} }, 60000);
 })();
 }

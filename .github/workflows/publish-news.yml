@@ -10,26 +10,29 @@ on:
   push:
     branches: [main]
     paths: ["sankalan-2.1/**", "sankalan-2/**", "drishti/**", "pramaan/**", "tarka/**", "smriti/**", "frontend/**", ".github/workflows/publish-news.yml"]
+# The job that reads other websites and runs downloaded packages may only read this repository. Putting the page
+# online is a job of its own. The actions are fixed to exact versions, and the packages to exact files
+# (requirements.lock), so that a tampered release cannot get in. To renew a lock file, for example after a change of requirements.txt:
+#   uv pip compile --generate-hashes --python-version 3.13 --python-platform x86_64-manylinux_2_28 requirements.txt -o requirements.lock
+# (drishti: pyproject.toml instead of requirements.txt)
 permissions:
   contents: read
-  pages: write
-  id-token: write
-  actions: write # only to keep the schedule switched on
 concurrency:
   group: publish-news
 jobs:
-  publish:
+  collect:
     runs-on: ubuntu-latest
     timeout-minutes: 30 # the first run also prepares the PRAMAAN models
-    environment:
-      name: github-pages
-      url: ${{ steps.deploy.outputs.page_url }}
+    outputs:
+      page: ${{ steps.name.outputs.page }}
     steps:
-      - uses: actions/checkout@v7
-      - uses: actions/setup-python@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
           python-version: "3.13"
-      - uses: actions/setup-node@v6
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6.5.0
         with:
           node-version: 22
       - name: Find the page's address
@@ -40,8 +43,8 @@ jobs:
         timeout-minutes: 4
         run: |
           python -m venv /tmp/drishti
-          /tmp/drishti/bin/pip install --quiet ./drishti
-          /tmp/drishti/bin/python -m drishti.sankalan --settings sankalan-2/defaults.json --out summaries.json \
+          /tmp/drishti/bin/pip install --quiet --only-binary :all: --require-hashes -r drishti/requirements.lock
+          PYTHONPATH=drishti/src /tmp/drishti/bin/python -m drishti.sankalan --settings sankalan-2/defaults.json --out summaries.json \
             --previous "$PAGE"
       - name: Read the news websites
         working-directory: sankalan-2
@@ -59,7 +62,7 @@ jobs:
       - name: Find the PRAMAAN models from an earlier run
         id: models
         continue-on-error: true
-        uses: actions/cache/restore@v5
+        uses: actions/cache/restore@caa296126883cff596d87d8935842f9db880ef25 # v5.1.0
         with:
           path: |
             pramaan/models/nli
@@ -78,7 +81,7 @@ jobs:
       - name: Keep the PRAMAAN models for the next run
         if: steps.prepare.outcome == 'success'
         continue-on-error: true
-        uses: actions/cache/save@v5
+        uses: actions/cache/save@caa296126883cff596d87d8935842f9db880ef25 # v5.1.0
         with:
           path: |
             pramaan/models/nli
@@ -89,7 +92,7 @@ jobs:
         timeout-minutes: 8
         working-directory: pramaan
         run: |
-          pip install --quiet -r requirements.txt
+          pip install --quiet --only-binary :all: --require-hashes -r requirements.lock
           python -m pramaan.sankalan --news ../joined
       # If this fails, the news is published without TARKA's ratings.
       - name: Rate how much each story could move the indices (TARKA)
@@ -97,7 +100,7 @@ jobs:
         timeout-minutes: 3
         working-directory: tarka
         run: |
-          pip install --quiet -r requirements.txt
+          pip install --quiet --only-binary :all: --require-hashes -r requirements.lock
           python -m tarka page ../joined
       - name: Write the SANKALAN page
         run: |
@@ -121,7 +124,7 @@ jobs:
         run: echo "date=$(date -u +%F)" >> "$GITHUB_OUTPUT"
       - name: Keep a copy of the story history (SMRITI)
         continue-on-error: true
-        uses: actions/cache@v5
+        uses: actions/cache@caa296126883cff596d87d8935842f9db880ef25 # v5.1.0
         with:
           path: smriti/backup
           key: smriti-history-${{ steps.today.outputs.date }}
@@ -133,14 +136,28 @@ jobs:
         run: >
           python history.py --news ../joined --site ../online --backup backup
           --previous "$PAGE"
-      - uses: actions/upload-pages-artifact@v5
+      - id: name
+        run: echo "page=page-$GITHUB_RUN_ATTEMPT" >> "$GITHUB_OUTPUT" # so that a failed run can be started again
+      - uses: actions/upload-pages-artifact@184611a949513b20f61dfa428290541c8711cfdf # v5.0.1
         with:
-          name: page-${{ github.run_attempt }} # so that a failed run can be started again
+          name: ${{ steps.name.outputs.page }}
           path: online
+  publish:
+    needs: collect
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      pages: write
+      id-token: write
+      actions: write # only to keep the schedule switched on
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
       - id: deploy
-        uses: actions/deploy-pages@v5
+        uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5.0.1
         with:
-          artifact_name: page-${{ github.run_attempt }}
+          artifact_name: ${{ needs.collect.outputs.page }}
       - name: Keep the schedule on (GitHub pauses it after 60 quiet days)
         if: github.event_name == 'schedule'
         env:
