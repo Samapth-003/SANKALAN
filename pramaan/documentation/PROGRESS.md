@@ -62,7 +62,7 @@ The SANKALAN pairs were labelled by hand from 188 stories and also used to choos
 
 The rules were chosen on these same stories, so new ones may do worse. In a harder test, the first sentences of 225 announcements were compared with other announcements of the same company: 36 matched, of which about 6 were doubtful. The check depends on NSE and BSE data that SANKALAN already collects. `ANNOUNCEMENTS` in `sankalan-2.1/build/join.py` turns it off.
 
-**Tests**: 90 automated tests pass on Linux with Python 3.13.
+**Tests**: 93 automated tests pass on Linux with Python 3.13.
 
 **Changes in 0.1.1**
 
@@ -92,7 +92,7 @@ The rules were chosen on these same stories, so new ones may do worse. In a hard
 - English only.
 - Prices that change during the day look like contradictions when the claim has no date. Send `claim_date`.
 - Tables, such as RBI auction results, are read poorly.
-- Two companies that do similar things on the same days can look like a contradiction: Straive's ₹3,000 crore share sale was compared with Quest Global's of ₹10,766 crore.
+- Two companies that do similar things on the same days can look like a contradiction, when their stories share a name. One such case (two share sales of "-backed" companies) and one wrong direction word ("under scrutiny") were corrected on 26 December. The 48 test claims gave the same results before and after.
 - An amount in dollars is not compared with the same amount in rupees.
 - "Verified" from one official source rests on the model reading it correctly. Look at the evidence shown before acting on it.
 
