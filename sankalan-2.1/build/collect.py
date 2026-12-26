@@ -84,8 +84,9 @@ ROUTINE = re.compile(r'newspaper|trading window|loss of share|duplicate share|ce
                      r'shareholders? meeting|book closure|esop|esps|compliance|postal ballot|address change|voting result|scrutini|annual general|record date', re.I)
 BSE_ROUTINE = re.compile(r'regulation\s*(29|31|40|7\s?\()|closure of|prohibition of insider trading', re.I)
 
-# Some sources are read less often than the page is updated. The NSE and PPAC have been asked for permission, so they are read
-# about every 30 minutes at most. The feeds named here ask for an hour themselves, and the two price files change once a day.
+# Some sources are read less often than the page is updated. The NSE has been asked for permission to read it about every
+# 30 minutes. The Indian basket changes about once per working day, and the two price files once a day. The feeds named here
+# ask for an hour themselves.
 # source: (minutes until it is read again, its names in the list of errors)
 REST = {
     'nse': (30, ('nse', 'holidays', 'nse status', 'stock prices', 'price: NSE index levels')), 'Indian basket': (30, ('price: Indian basket',)),
