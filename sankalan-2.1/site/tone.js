@@ -1,5 +1,6 @@
-// The built-in sentiment reader: fixed word lists, no AI, no outside service. It runs in the reader's own browser.
-// It judges the wording of an item, not what the news means for a price. It cannot see irony or wider context.
+// The built-in sentiment reader, without any outside service. It runs in the reader's own browser.
+// Each update reads the sentiment of every item beforehand (folder sentiment/) and stores it as tone. The word lists below
+// are for items without one. Neither says anything about a price.
 self.TONE = (() => {
 'use strict';
 // [pattern, weight]. Longer phrases come first, and a stretch of text is counted once.
@@ -17,8 +18,15 @@ const PAIRS = [...LIST(`
 const RX = new RegExp('(?<![\\w-])(?:' + PAIRS.map(p => `(${p[0]})`).join('|') + ')(?![\\w-])', 'gi');
 const NOT = /\b(?:no|not|never|without|nor|deni(?:es|ed)|false|falsely|baseless|neither|rul(?:es|ed) out|avoid(?:s|ed)?|end(?:s|ed|ing)?|avert(?:s|ed)?|prevent(?:s|ed|ing)?|against|despite|dropped (?:all|the)(?:\W+\w+){0,4}|quash\w+)\b(?:\W+\w+){0,4}\W*$/i;
 
-// One item: {score, label, why: [the words that decided it]}
-function read(title, text) {
+// What the update found: [label, the rule for India that decided, the words it found, how sure the model was from 0 to 1]
+const stored = t => Array.isArray(t) && ['positive', 'negative', 'neutral'].includes(t[0]);
+const plain = s => String(s || '').replace(/[|[\]*"\n]+/g, ' ').trim();
+// One item: {score, label, why: [the words that decided it]}, and rule when a rule for India decided
+function read(title, text, tone) {
+  if (stored(tone)) {
+    const [label, rule, words, sure] = tone, size = 1 + (Number(sure) || 0) + (rule ? .5 : 0);
+    return {score: label === 'positive' ? size : label === 'negative' ? -size : 0, label, why: words ? [plain(words)] : [], rule: plain(rule)};
+  }
   let score = 0; const seen = new Map();
   for (const [s, k] of [[title || '', title && text ? 1.5 : 1], [text || '', 1]]) for (const m of s.matchAll(RX)) {
     const w = PAIRS[m.slice(1).findIndex(Boolean)][1], key = m[0].toLowerCase();
@@ -50,28 +58,28 @@ function match(ws, name, code, body) {
 // ---------- the answer: items are [{name, title, text}] in the order they are numbered ----------
 const many = (n, w) => `${n} ${w}`;
 function answer(q, items) {
-  const r = items.map((x, i) => ({...read(x.title, x.text), i: i + 1, x})), of = l => r.filter(a => a.label === l), P = of('positive'), N = of('negative'), O = of('neutral');
-  const lead = a => { const t = (a.x.title || a.x.text || '').replace(/[*\[\]]/g, '').replace(/\s*\|\s*/g, ', '); return `${a.label[0].toUpperCase() + a.label.slice(1)} | ${a.i} | ${t.length > 150 ? t.slice(0, 148).replace(/\s+\S*$/, '') + '…' : t} | ${a.label === 'neutral' ? '' : a.why.map(w => `"${w}"`).join(', ')}`; };
+  const r = items.map((x, i) => ({...read(x.title, x.text, x.tone), i: i + 1, x})), of = l => r.filter(a => a.label === l), P = of('positive'), N = of('negative'), O = of('neutral');
+  const lead = a => { const t = (a.x.title || a.x.text || '').replace(/[*\[\]]/g, '').replace(/\s*\|\s*/g, ', '); return `${a.label[0].toUpperCase() + a.label.slice(1)} | ${a.i} | ${t.length > 150 ? t.slice(0, 148).replace(/\s+\S*$/, '') + '…' : t} | ${a.label === 'neutral' ? '' : (a.rule ? a.rule + ': ' : '') + a.why.map(w => `"${w}"`).join(', ')}`; };
   const once = l => { const seen = new Set(); return l.filter(a => { const k = (a.x.title || a.x.text || '').toLowerCase(); return !seen.has(k) && seen.add(k); }); };
   const strong = l => once([...l].sort((a, b) => Math.abs(b.score) - Math.abs(a.score) || a.i - b.i));
   const mood = (p, n, all) => p === n ? (p ? 'mixed' : 'neutral') : Math.max(p, n) < all * .25 ? 'mostly neutral' : p > n ? (p > 2 * n ? 'positive' : 'slightly positive') : n > 2 * p ? 'negative' : 'slightly negative';
   const tally = `${many(P.length, 'positive')}, ${many(N.length, 'negative')} and ${many(O.length, 'neutral')}, from ${items.length} ${items.length === 1 ? 'item' : 'items'}.`;
   const out = [], low = q.toLowerCase();
   if (asksTrade(q)) out.push('I only read sentiment, so I cannot predict prices or suggest trades. Here is the sentiment reading instead.');
-  if (items.length <= 3) return [...out, `The wording is **${mood(P.length, N.length, items.length)}**: ${tally}`, ...r.map(lead)].join('\n');
+  if (items.length <= 3) return [...out, `The sentiment is **${mood(P.length, N.length, items.length)}**: ${tally}`, ...r.map(lead)].join('\n');
   if (/\bcompar\w*|\b(?:each|by|per|different) (?:source|compan|sector)\w*|\bversus\b|\bvs\b/.test(low)) {
     const g = new Map(); for (const a of r) { const e = g.get(a.x.name) || [0, 0, 0, []]; e[a.label === 'positive' ? 0 : a.label === 'negative' ? 1 : 2]++; e[3].push(a.i); g.set(a.x.name, e); }
     const l = [...g].sort((a, b) => b[1][3].length - a[1][3].length);
-    out.push(`Overall the wording is **${mood(P.length, N.length, items.length)}**: ${tally}`, ...l.slice(0, 10).map(([k, e]) => `- **${k}:** ${mood(e[0], e[1], e[3].length)}. ${e[0]} positive, ${e[1]} negative, ${e[2]} neutral [${e[3].slice(0, 3).join(', ')}]`));
+    out.push(`Overall the sentiment is **${mood(P.length, N.length, items.length)}**: ${tally}`, ...l.slice(0, 10).map(([k, e]) => `- **${k}:** ${mood(e[0], e[1], e[3].length)}. ${e[0]} positive, ${e[1]} negative, ${e[2]} neutral [${e[3].slice(0, 3).join(', ')}]`));
     if (l.length > 10) out.push(`The other ${l.length - 10} have fewer items.`);
     return out.join('\n');
   }
   const neg = /\b(?:negative|worst|bad|weak\w*|risk\w*|concern\w*|bearish)\b/.test(low), pos = /\b(?:positive|best|good|strong\w*|bullish)\b/.test(low), neu = /\bneutral\b/.test(low);
   if (neg !== pos || neu && !neg) {
     const l = neg ? N : pos ? P : O, k = neg ? 'negative' : pos ? 'positive' : 'neutral';
-    return [...out, l.length ? `The most ${k} items by wording, out of ${l.length} ${k}:` : `No item here has clearly ${k} wording. ${tally}`, ...strong(l).slice(0, 10).map(lead)].join('\n');
+    return [...out, l.length ? `The most ${k} items, out of ${l.length} ${k}:` : `No item here is clearly ${k}. ${tally}`, ...strong(l).slice(0, 10).map(lead)].join('\n');
   }
-  out.push(`Overall the wording is **${mood(P.length, N.length, items.length)}**: ${tally}`);
+  out.push(`Overall the sentiment is **${mood(P.length, N.length, items.length)}**: ${tally}`);
   out.push(...strong(P).slice(0, 5).map(lead), ...strong(N).slice(0, 5).map(lead), ...once(O).slice(0, 3).map(lead));
   if (P.length > 5 || N.length > 5) out.push('These are the clearest ones. Ask for the most positive or the most negative to see more.');
   return out.join('\n');

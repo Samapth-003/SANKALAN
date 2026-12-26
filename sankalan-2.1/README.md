@@ -16,17 +16,19 @@ The page at https://samapth-003.github.io/SANKALAN/. It comes from the [SANKALAN
 - There is no `data` branch. Each run takes the news of the last 7 days back from the page that is online.
 - The page is for retail traders in India, not for a team (Sam's decision, 26 December 2026). `build/judge.py` also counts news about any listed company, such as results, orders and share moves, and leaves out stock tips.
 
-`site/tone.js` is an exact copy. To take over a newer version of the 2.1 project, copy it again, and compare `build/judge.py`, `build/collect.py`, `site/app.js`, `site/app.css`, `site/index.html`, `site/config.js` and `build/topics.json` by hand.
+- **Sentiment chat**: each update reads every item with the small model and the rules for India of `../sentiment` and stores the result as `tone`. `site/tone.js` uses it, and its word lists only for items without one.
+
+To take over a newer version of the 2.1 project, compare `site/tone.js`, `build/judge.py`, `build/collect.py`, `site/app.js`, `site/app.css`, `site/index.html`, `site/config.js` and `build/topics.json` by hand.
 
 ## One update
 
 1. `build/join.py start` gets the earlier news from the page.
 2. `build/collect.py` reads the feeds, the NSE and BSE announcements and the prices.
 3. `build/join.py join` adds the stories from `sankalan-2`, sorts all of them and writes them for the models.
-4. PRAMAAN and TARKA add their results, and `build/join.py finish` puts them into the page's news.
+4. PRAMAAN and TARKA add their results, `../sentiment/page.py` adds the sentiment, and `build/join.py finish` puts them into the page's news.
 5. SMRITI remembers the stories in `api/story-history.json`.
 
-If PRAMAAN, TARKA or SMRITI fails, the page goes online without that part. If the collecting fails, the page that is online stays.
+If PRAMAAN, TARKA, the sentiment or SMRITI fails, the page goes online without that part. If the collecting fails, the page that is online stays.
 
 ## Safety
 

@@ -1,7 +1,7 @@
 # Reads the news websites whenever GitHub starts the schedule and puts the page online with GitHub Pages.
 # sankalan-2.1 is the page and collects most of its information. sankalan-2 reads more news websites,
 # drishti reads official notices that come without a summary, pramaan compares each story with the other sources,
-# tarka rates its effect on the indices, smriti remembers it. frontend is the earlier page, kept at earlier/.
+# tarka rates its effect on the indices, sentiment reads whether it is good or bad news, smriti remembers it. frontend is the earlier page, kept at earlier/.
 name: Publish SANKALAN 2.0 news
 on:
   schedule:
@@ -12,7 +12,7 @@ on:
         description: Leave this empty. The news timer writes here how often it starts an update
   push:
     branches: [main]
-    paths: ["sankalan-2.1/**", "sankalan-2/**", "drishti/**", "pramaan/**", "tarka/**", "smriti/**", "frontend/**", ".github/workflows/publish-news.yml"]
+    paths: ["sankalan-2.1/**", "sankalan-2/**", "drishti/**", "pramaan/**", "tarka/**", "smriti/**", "sentiment/**", "frontend/**", ".github/workflows/publish-news.yml"]
 # The job that reads other websites and runs downloaded packages may only read this repository. Putting the page
 # online is a job of its own. The actions are fixed to exact versions, and the packages to exact files
 # (requirements.lock), so that a tampered release cannot get in. To renew a lock file, for example after a change of requirements.txt:
@@ -105,6 +105,14 @@ jobs:
         run: |
           pip install --quiet --only-binary :all: --require-hashes -r requirements.lock
           python -m tarka page ../joined
+      # If this fails, the page reads the sentiment from its word lists, or keeps the earlier reading.
+      - name: Read the sentiment of each story
+        continue-on-error: true
+        timeout-minutes: 3
+        working-directory: sentiment
+        run: |
+          pip install --quiet --only-binary :all: --require-hashes -r ../pramaan/requirements.lock
+          python page.py --data ../sankalan-2.1/site/data
       - name: Write the SANKALAN page
         env:
           MINUTES: ${{ inputs.minutes }}

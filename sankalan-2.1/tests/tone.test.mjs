@@ -16,6 +16,14 @@ test('a tax or court order is not a customer order', () => {
   is('negative', 'The company received an order from the Commissioner with a penalty of Rs 4 lakh');
 });
 test('denied bad news is not negative', () => is('neutral', 'The bank stated there is no evidence of fraud', 'Company denies raids'));
+test('the reading of the update comes before the word lists', () => {
+  const oil = ['positive', 'Oil price', 'Oil prices fall', 1];
+  assert.equal(read('Oil prices fall over 3%').label, 'negative'); assert.equal(read('Oil prices fall over 3%', '', oil).label, 'positive');
+  assert.match(answer('Why?', [{name: 'Mint', title: 'Oil prices fall over 3%', tone: oil}]), /^Positive \| 1 \| Oil prices fall over 3% \| Oil price: "Oil prices fall"$/m);
+  assert.equal(read('Net profit jumps', '', ['neutral', '', '', 0.6]).label, 'neutral');
+  assert.equal(read('Net profit jumps', '', ['great']).label, 'positive');
+  assert.deepEqual(read('x', '', ['negative', 'a|b', 'c [1] "d"', 1]).why, ['c  1   d']);
+});
 test('words of a question', () => {
   assert.deepEqual(words('What is the overall sentiment, and why?'), []);
   assert.deepEqual(words('Compare the sentiment of the different sources or companies.'), []);
