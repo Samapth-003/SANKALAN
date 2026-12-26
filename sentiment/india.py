@@ -41,18 +41,28 @@ EVENTS = [
     ('Attack or war', r'\b(?:air ?strikes?|drone strikes?|missile|bomb(?:s|ed|ing)|(?:deadly|israeli|russian|u\.?s\.?|iranian|resumes?) strikes?|strikes? (?:kills?|on|across|hits?)|(?:ship|tanker|vessel|base|militant|terror) attacks?|attacks? on (?:\S+ ){0,3}(?:base|ship|tanker|vessel|port)|struck (?:\S+ ){0,2}(?:port|at)|(?:tanker|ship|vessel)s? (?:\S+ )?(?:struck|explo\w+|seized)|(?:blockade|clos\w+) (?:of )?(?:the )?(?:strait of )?hormuz|escalat\w+)\b', 'negative'),
     ('Trade barrier', r'\b(?:trade war|(?:impos\w+|threat\w*|rais\w+|hik\w+|new|slaps?|steeper) (?:\S+ ){0,3}tariffs?|(?:chip|export) (?:export )?(?:curbs?|controls?|restrictions?)|warns? of (?:retaliation|chaos)|offshoring)\b', 'negative'),
 ]
+EVENTS += [
+    ('New order or contract', r'\b(?:bags?|bagged|secures?|secured|wins?|won)\b (?:[^\s,;:]+ ){0,6}?(?:orders?|contracts?)\b(?! (?:case|dispute|against))', 'positive'),
+    ('Tax, penalty or legal demand', r'^(?!.*\b(?:quash\w*|sets? aside|relief|drop\w*|stay\w*|waive\w*|withdr\w+)\b).*\b(?:gst|tax|customs|excise) (?:demand|penalty)\b', 'negative'),
+    ('Security incident', r'\b(?:cyber ?attack|cyber scare|cyber (?:security )?incident|data breach|security (?:event|breach))\b(?! (?:fears?|waves?|stocks?|shares?|insurance))', 'negative'),
+    ('Tension', r'\btensions? (?:high|ris\w+|escalat\w+|flar\w+|mount\w*|soar\w*)\b', 'negative'),
+]
 EVENTS = [(n, re.compile(p, re.I), s) for n, p, s in EVENTS]
 
 # Company announcements are written in set phrases.
 FILING = [
-    ('Order in its favour', r'in fav(?:ou)?r of the company|favou?rable order|(?:demand|penalty|order|proceedings?|notice)[^.]{0,80}\b(?:nullified|quashed|set aside|withdrawn|dropped|deleted|annulled|waived)|(?:dropped|quashed|set aside|deleted|withdr[ae]wn?)[^.]{0,40}\b(?:demand|penalty|order|proceedings|notice)', 'positive'),
+    ('Rumour denied', r'\brumou?rs?\b[^.]*\b(?:social media|circulat\w+)|\b(?:posts?|reports?|news)\b[^.]{0,120}\b(?:baseless|unfounded|factually incorrect)\b', 'neutral'),
+    ('Insolvency plan', r'\bapprov\w+[^.]{0,60}\bresolution plan', 'neutral'),
+    ('Rating watch ended', r'\b(?:resolved|removed)\b[^.]{0,30}\brating watch with negative', 'neutral'),
+    ('New order or contract', r'\b(?:receiv|secur|bagg)\w*[^.]{0,40}\bletters? of (?:award|intent|acceptance)\b', 'positive'),
+    ('Order in its favour', r'(?:court|tribunal)[^.]{0,60}\bstayed\b|\bstayed the\b|\brevok\w+ the (?:termination|suspension)|in fav(?:ou)?r of the company|favou?rable order|(?:demand|penalty|order|proceedings?|notice)[^.]{0,80}\b(?:nullified|quashed|set aside|withdrawn|dropped|deleted|annulled|waived)|(?:dropped|quashed|set aside|deleted|withdr[ae]wn?)[^.]{0,40}\b(?:demand|penalty|order|proceedings|notice)', 'positive'),
     ('Rating raised', r'(?:upgrad\w+|raised|improved)[^.]{0,120}\b(?:ratings?|outlook)|(?:ratings?|outlook)[^.]{0,160}\bupgrad\w+', 'positive'),
     ('Rating cut', r'downgrad\w+|ratings?[^.]{0,160}(?:negative outlook|watch with negative)', 'negative'),
     ('Rating unchanged', r'(?:re-?affirm\w*|affirm\w*|assigned)[^.]{0,160}\bratings?|ratings?[^.]{0,200}(?:re-?affirm\w*|affirm\w*|assigned)', 'neutral'),
     ('Tax, penalty or legal demand', r'(?:order|demand|notice|intimation)[^.]{0,220}\b(?:tax|gst|cgst|penalty|customs|excise|labour|income tax)\b|\bpenalty (?:of|was|has)|levy\w* a penalty|show cause notice|(?:tax|gst) (?:demand|order)', 'negative'),
     ('Regulator or investigators', r'\b(?:search (?:proceeding|and seizure|operation)|inspection and search|raid|prohibit\w* the sale|prohibition order|provisional attachment|administrative warning|warning letter|complete response letter|form 483|import alert|insolvency|default(?:ed|s)? (?:on|in)|fraud|fire (?:broke|incident|accident)|cyber\w*|security (?:event|incident|breach)|data breach)\b', 'negative'),
     ('Operations stopped', r'\b(?:discontinu\w+|shut ?down|suspen\w+|terminat\w+|clos(?:ure|ed) of|strike|lock-?out)\b[^.]{0,60}\b(?:operations?|plant|store|production|contract|order|agreement|unit)', 'negative'),
-    ('New order or contract', r'\b(?:letter of (?:award|intent|acceptance)|notification of award|work order|purchase order|(?:secur|bagg|w[io]n|award|receiv|obtain)\w*[^.]{0,60}\b(?:contract|orders?) (?:worth|valued|from|for|aggregating|of|amounting))', 'positive'),
+    ('New order or contract', r'\b(?:letter of (?:award|intent|acceptance)|notification of award|work order|purchase order(?! placed)|(?:secur|bagg|w[io]n|award|receiv|obtain)\w*[^.]{0,60}\b(?:contract|orders?) (?:worth|valued|from(?! [^.]{0,80}\b(?:tribunal|court|commissioner|director|nclt|nclat|sebi|department|registrar of companies)\b)|for|aggregating|of|amounting))', 'positive'),
     ('New capacity', r'\b(?:commercial (?:operation|production)|commenc\w+ (?:of )?(?:commercial|production|operations)|commission(?:ed|ing) of)\b', 'positive'),
     ('Bonus, buyback or dividend', r'\b(?:bonus (?:issue|shares?)|buy-?back of|(?:declar|recommend|approv)\w*[^.]{0,40}dividend)\b', 'positive'),
     ('Insider buying', r'\b(?:promoter|managing director|chairman)\b[^.]{0,90}\b(?:purchased|bought|acquired)\b[^.]{0,60}(?:open market|shares)', 'positive'),
@@ -88,6 +98,7 @@ def rule(title, text='', filing=False):
     if filing:
         t = f'{title} {text}'
         if re.search(r'\b(?:errata|corrigendum|typographical)\b', t, re.I): return 'neutral', 'Routine notice', ''
+        if re.search(r'announcement under regulation 30 of sebi \(lodr\)\W*$', t, re.I): return 'neutral', 'Routine notice', ''     # nothing but the law's name
         for name, rx, s in FILING:
             if m := rx.search(t): return s, name, m[0]
         return ('neutral', 'Routine notice', '') if ROUTINE.search(t) else None

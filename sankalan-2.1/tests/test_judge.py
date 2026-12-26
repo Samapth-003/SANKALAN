@@ -32,6 +32,18 @@ class Judge(unittest.TestCase):
     def test_stock_tips_are_left_out(self):
         for t in ('3 alcohol stocks to buy before 2027', 'Top stock picks for 2027: HDFC Bank, Adani Ports', 'Carlsberg India shares can brew up to 41% returns amid \'Buy\' calls', 'HDFC Bank shares fall 1%. Should you buy, sell or hold?', 'Buy Infosys; target of Rs 1650: ICICI Direct', 'REC stock falls 30% from its high, time to buy?'):
             x = sort(story('Mint', t))[0]; self.assertEqual((x['sort'], x.get('tip')), ('off_topic', True), t)
+        for t in ('Alpha among 4 stocks flashing RSI Trending Up signal', 'Alpha among 3 stocks closed crossing above VWAP. Do you own any?', 'Positive Breakout: These 4 stocks closed above their 200-DMAs', 'HPCL stock flags \'Golden Crossover\'; here is what charts say', 'BSE, M&M: an analyst bullish on 2 stocks'):
+            x = sort(story('Mint', t))[0]; self.assertEqual((x['sort'], x.get('tip')), ('off_topic', True), t)
+    def test_names_with_capital_small_words(self):
+        for t in ('Bank Of Maharashtra Cyberattack: Police Freeze Rs 20 Crore', 'Bank Of Baroda Raises Deposit Rates'): self.assertEqual(sort(story('NDTV Profit', t))[0]['sort'], 'published', t)
+    def test_words_with_another_meaning(self):
+        for t in ('Alleged war criminal to be extradited', 'Interpol issues Silver Notice against a man'): self.assertEqual(sort(story('BBC', t))[0]['sort'], 'off_topic', t)
+    def test_one_website_two_addresses(self):
+        def pair(who, title, days=0):
+            b = story(who, title); b['id'] += '2'; b['time'] = (NOW - timedelta(days=days)).isoformat(); return sorted(x['sort'] for x in sort(story(who, title), b))
+        self.assertEqual(pair('BBC', 'Ukraine war: truce ends'), ['published', 'repeat'])
+        self.assertEqual(pair('BBC', 'Ukraine war: truce ends', 4), ['published', 'published'])
+        self.assertEqual(pair('Reserve Bank of India', 'Auction of Government Stock'), ['published', 'published'])
     def test_news_that_is_not_a_tip(self):
         for t in ('TCS board recommends final dividend of Rs 30 a share', 'Reliance Industries to buy 26% stake in Nauyaan', 'Infosys share buyback opens on Monday'):
             self.assertEqual(sort(story('Mint', t))[0]['sort'], 'published', t)

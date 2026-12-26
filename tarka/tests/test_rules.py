@@ -5,7 +5,7 @@ from tarka.schemas import Verdict
 from tarka.story import companies, read
 from tarka.textmodel import terms
 
-BASE = {"form": "event", "companies": [], "market_events": [], "company_events": [], "surprise": False, "hedged": False, "from_summary": False, "bank_notice": False, "status": None, "official": False, "old": False, "follows": False, "filing": False}
+BASE = {"form": "event", "companies": [], "market_events": [], "company_events": [], "surprise": False, "hedged": False, "from_summary": False, "bank_notice": False, "narrow": False, "status": None, "official": False, "old": False, "follows": False, "filing": False}
 
 
 @pytest.mark.parametrize("title, expected", [
@@ -37,6 +37,22 @@ def test_company_names(title, expected):
 ])
 def test_form(title, form):
     assert read(title)["form"] == form
+
+
+def test_words_with_another_meaning():
+    assert read("Alleged war criminal to be extradited")["market_events"] == []
+    fee = read("Alpha, Beta fall up to 5% as Centre defers the UPI MDR rollout")
+    assert fee["form"] == "market_report" and fee["market_events"] == []
+    assert read("Hormuz ship attacks reach new record")["market_events"] == ["war_security"]
+    for title in ("US tariffs on Indian goods to rise up to 50%", "Import duty on steel to climb up to 12%", "GDP growth may rise up to 7%"):
+        assert read(title)["form"] == "event", title
+
+
+def test_news_about_one_firm_or_product():
+    for title in ("Reserve Bank of India (Regional Rural Banks - Governance) Directions, 2026", "Alpha gets RBI nod to own its lending arm", "Price-based beef safeguard under the U.S.-Australia Free Trade Agreement"):
+        assert read(title)["narrow"], title
+    for title in ("Reserve Bank of India (Commercial Banks - Lending) Directions, 2026", "RBI cuts repo rate by 25 bps", "US raises tariffs on India", "India imposes anti-dumping duty on steel"):
+        assert not read(title)["narrow"], title
 
 
 def test_kinds_of_market_news():

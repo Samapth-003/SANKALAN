@@ -15,26 +15,25 @@ def _model():
     from tokenizers import Tokenizer
     tokenizer = Tokenizer.from_file(str(FOLDER / "tokenizer.json"))
     tokenizer.enable_truncation(128)
-    tokenizer.enable_padding()
     options = onnxruntime.SessionOptions()
     options.log_severity_level = 3
     return tokenizer, onnxruntime.InferenceSession(str(FOLDER / "model.onnx"), options, providers=["CPUExecutionProvider"])
 
 
-def model(texts, batch=16):
-    """[(label, how sure from 0 to 1)] for each text."""
+def model(texts):
+    """[(label, how sure from 0 to 1)] for each text.
+
+    One text at a time: the model is stored in small whole numbers, and in a batch the other texts change its rounding,
+    so the same headline could get another label at the next update."""
     import numpy as np
     if not texts: return []
     tokenizer, session = _model()
-    order, out = sorted(range(len(texts)), key=lambda i: len(texts[i])), [None] * len(texts)
-    for start in range(0, len(order), batch):
-        part = order[start:start + batch]
-        coded = tokenizer.encode_batch([texts[i] for i in part])
-        rows = session.run(None, {"input_ids": np.array([c.ids for c in coded], dtype=np.int64), "attention_mask": np.array([c.attention_mask for c in coded], dtype=np.int64),
-                                  "token_type_ids": np.array([c.type_ids for c in coded], dtype=np.int64)})[0]
-        for i, row in zip(part, rows.tolist()):
-            top = max(row); e = [math.exp(v - top) for v in row]
-            out[i] = LABELS[row.index(top)], round(1 / sum(e), 2)
+    out = []
+    for c in map(tokenizer.encode, texts):
+        row = session.run(None, {"input_ids": np.array([c.ids], dtype=np.int64), "attention_mask": np.array([c.attention_mask], dtype=np.int64),
+                                 "token_type_ids": np.array([c.type_ids], dtype=np.int64)})[0][0].tolist()
+        top = max(row); e = [math.exp(v - top) for v in row]
+        out.append((LABELS[row.index(top)], round(1 / sum(e), 2)))
     return out
 
 
