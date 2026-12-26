@@ -61,6 +61,7 @@ RULES = [
     Rule("through-company", lambda k: bool(k["companies"]), "It is about a company that counts in the indices, so its share price moves them.", {"channel": "company"}),
     Rule("through-market", lambda k: bool(k["market_events"]) and not k["companies"], "It is a kind of news that reaches all companies.", {"channel": "market"}),
     Rule("keep-in-view", lambda k: k.get("channel") == "market" and k["form"] == "event" and not k["old"] and not k["from_summary"], "News that reaches the whole market is worth watching, even when past moves after it were small.", floor=Verdict.WATCH),
+    Rule("narrow", lambda k: k["narrow"], "It concerns one firm, one product or one kind of institution, not the whole market.", ceiling=Verdict.WATCH),
     Rule("bank-notice", lambda k: k["bank_notice"], "It is a speech or notice of a central bank abroad, not its decision on interest rates.", ceiling=Verdict.WATCH),
     Rule("not-yet", lambda k: k["hedged"], "The headline tells of something that may happen, or asks a question. Nothing has happened yet.", ceiling=Verdict.WATCH),
     Rule("old-news", lambda k: k["old"], "It is more than three days old, so prices have had time to react.", ceiling=Verdict.WATCH),

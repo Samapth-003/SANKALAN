@@ -7,7 +7,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 
-_PLACES = r"\biran|\bisrael|\bhamas\b|\bhezbollah|\bhouthi|\bgaza\b|\bukrain|\blebanon|\btehran\b"
+_PLACES = r"\biran|\bisrael|\bhamas\b|\bhezbollah|\bhouthi|\bgaza\b|\bukrain|\blebanon|\btehran\b|\bhormuz\b|\bred sea\b"
 _FIGHTING = r"attack|strikes?\b|struck|troops|sanction|retaliat|escalat|truce|peace|conflict|talks|tension|military|action|hostilit|clash|bomb|fighting|offensive|crisis"
 
 # Kinds of event that can reach the whole market. The order matters: the first match in the title is the main one.
@@ -21,13 +21,13 @@ MARKET_EVENTS: dict[str, str] = {
     "india_growth": r"\bgdp\b|\biip\b|industrial (?:production|output)|\bpmi\b|economic growth|fiscal deficit|core sector",
     "trade_tariff": r"tariffs?\b|trade (?:war|deal|truce|pact|talks|agreement)|import dut(?:y|ies)|export (?:ban|dut(?:y|ies))",
     # The name of a country is not enough: a story can name Ukraine or Iran without being about the fighting.
-    "war_security": r"(?<!trade )(?<!price )(?<!bidding )(?<!tariff )\bwars?\b|missiles?|air ?strikes?|military (?:action|strike|operation)|cease-?fire|invasion|invades?|terror(?:ist)? attack|strait of hormuz|border (?:clash|tension)|geopolitical|operation sindoor|nuclear (?:test|weapon|strike|deal|talks|site|threat|programme|program)"
+    "war_security": r"(?<!trade )(?<!price )(?<!bidding )(?<!tariff )\bwars?\b(?! (?:criminals?|crimes?|veterans?|hero(?:es)?|memorials?|rooms?|chests?)\b)|missiles?|air ?strikes?|military (?:action|strike|operation)|cease-?fire|invasion|invades?|terror(?:ist)? attack|strait of hormuz|border (?:clash|tension)|geopolitical|operation sindoor|nuclear (?:test|weapon|strike|deal|talks|site|threat|programme|program)"
     rf"|(?:{_PLACES}).{{0,60}}\b(?:{_FIGHTING})|\b(?:{_FIGHTING}).{{0,60}}(?:{_PLACES})",
     "crude_oil": r"crude|\boil (?:price|prices|supply|slips?|falls?|drops?|rises?|gains?|jumps?|climbs?|surges?|settles?|spike)|\bbrent\b|\bopec",
     "health_shock": r"covid|coronavirus|lockdown|(?<!since )(?<!since the )(?<!post-)pandemic|omicron|delta variant",
     "banking_stress": r"bank (?:collapse|failure|run|crisis)|silicon valley bank|credit suisse|moratorium|banking crisis|financial crisis",
     "sovereign_rating": r"(?:moody'?s|fitch|s&p global|s&p ratings?|\bs&p\b).{0,60}(?:india|sovereign|outlook).{0,60}(?:rating|outlook|upgrade|downgrade|gdp)|sovereign rating",
-    "market_rules": r"\bsebi\b.{0,80}(?:f&o|derivativ|margin|expiry|lot size|short.?selling|insider|circular|curbs?|norms?|rules?|proposes?)|weekly expir|\bmdr\b|index rejig|index (?:rebalanc|reshuffl)",
+    "market_rules": r"\bsebi\b.{0,80}(?:f&o|derivativ|margin|expiry|lot size|short.?selling|insider|circular|curbs?|norms?|rules?|proposes?)|weekly expir|index rejig|index (?:rebalanc|reshuffl)",
     "foreign_flows": r"\bfpis?\b|\bfiis?\b|foreign (?:portfolio )?(?:investors?|inflows?|outflows?|funds?)",
     "rupee": r"\brupee\b|forex reserves?|usd/inr",
     "bond_yields": r"bond yields?|treasury yields?|\bg-?secs?\b|10-year|india bonds?|gilt",
@@ -55,6 +55,7 @@ _MOVED = r"(?:jump|surge|rall|soar|zoom|gain|climb|rise|rose|fall|fell|drop|slip
 MARKET_REPORT = re.compile(
     r"(?:sensex|nifty|market|markets|indices|d-?street|dalal street)\b.{0,50}\b" + _MOVED
     + r"|\b(?:shares?|stocks?|scrips?)\b.{0,40}\b" + _MOVED + r"\b.{0,40}(?:\d|%|high|low|circuit)"
+    + r"|\b" + _MOVED + r" up to \d+(?:\.\d+)?%"      # "A and B fall up to 5%" is about shares without the word
     + r"|(?:52|fifty.two).?week|upper circuit|lower circuit|record high|all.time high|market (?:wrap|update|live|close|closing|ahead)"
     + r"|little changed|\bpaise\b|early trade|\bsubdued\b|(?:trades?|trading) flat"
     + r"|(?:top|biggest|worst) .{0,20}(?:gainers?|losers?)|stock market (?:live|update|today|highlights)|closing bell|share market|m-?cap|market cap(?:italisation)?|bloodbath"
@@ -74,6 +75,11 @@ ROUTINE_OFFICIAL = re.compile(
     r"statistical supplement|\bauctions?\b|reserve money|money supply|treasury bills?|money market operations|bulletin|enforcement actions?|approval of application|invites? comment|banknotes?|directions under section|penalty on .{0,60}bank ltd|working paper",
     re.I,
 )
+# RBI's rules for one kind of institution carry a set title. Rules on lending, capital or liquidity can still move the banks.
+RBI_DIRECTIONS = re.compile(r"^reserve bank of india \((?!.*(?:commercial banks|lending|capital|liquidity|reserve ratio|risk|provision)).*\bdirections\b", re.I)
+# A permission for one firm, or a duty on one product that does not concern India.
+ONE_FIRM = re.compile(r"\b(?:gets?|got|receives?|wins?|secures?|given)\b.{0,40}\b(?:nod|approval|licen[cs]e|permission|clearance)\b", re.I)
+ONE_PRODUCT = re.compile(r"\bsafeguard\b|\banti-?dumping\b|\bcountervailing\b", re.I)
 # A central bank gives its own decision a plain title. Who publishes it says whose decision it is.
 POLICY_NOTICE = re.compile(r"^monetary policy decisions?$|monetary policy statement|^governor[’']?s statement\b", re.I)
 ABROAD = re.compile(r"\b(?:uk|u\.k\.|britain|british|us|u\.s\.|america[n]?|china|chinese|japan|japanese|germany|german|france|french|euro(?: ?zone| area)?|europe(?:an)?|ecb|spain|russia[n]?|pakistan|sri lanka|bangladesh)\b", re.I)
@@ -81,7 +87,7 @@ INDIA_NAMED = re.compile(r"\bindia|\brbi\b|\bcentre\b|\bnirmala\b|\bmodi\b|\brup
 IPO = re.compile(r"\bipos?\b|\bgmp\b|grey market|anchor investors?|listing (?:gain|day|price)|makes? .{0,20}debut|\bdrhp\b|subscri(?:bed|ption)", re.I)
 
 SURPRISE = re.compile(r"surpris|unexpected|emergency|shock|sudden|unscheduled|out.of.turn|beats? estimates?|miss(?:es)? estimates?|above estimates?|below estimates?|first time (?:in|since)|highest (?:in|since)|lowest (?:in|since)", re.I)
-HEDGED = re.compile(r"\b(?:may|might|could|likely|expected to|expects?|mulls?|plans? to|considering|considers|reportedly|sources|proposes?|proposal|draft|rumou?rs?|speculation|hopes?|fears?|expectations?|ahead of|preview|will .{0,40}\?)\b|\?$", re.I)
+HEDGED = re.compile(r"\b(?:may|might|could|likely|expected to|expects?|mulls?|plans? to|considering|considers|reportedly|sources|proposes?|proposal|draft|rumou?rs?|speculation|hopes?|fears?|expectations?|ahead of|preview|seeks? (?:details|information|clarity)|sounds? out|will .{0,40}\?)\b|\?$", re.I)
 
 _MARKET = {k: re.compile(v, re.I) for k, v in MARKET_EVENTS.items()}
 _COMPANY = {k: re.compile(v, re.I) for k, v in COMPANY_EVENTS.items()}
@@ -158,5 +164,6 @@ def read(title: str, summary: str = "", bank: str | None = None) -> dict:
         "surprise": bool(SURPRISE.search(title)),
         "hedged": bool(HEDGED.search(title)),
         "from_summary": from_summary,
+        "narrow": bool(RBI_DIRECTIONS.search(title) or (market == ["central_bank_other"] and ONE_FIRM.search(title)) or (market == ["trade_tariff"] and ONE_PRODUCT.search(title) and not INDIA_NAMED.search(title))),
         "bank_notice": bank == "central_bank_other" and not decision and market == [bank] and not who,
     }

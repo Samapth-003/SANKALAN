@@ -131,7 +131,7 @@ const pages = {
       <li><b>Published.</b> Official bodies and established news sources count on their own. Other sources need a second publisher with the same story.</li>
       <li><b>Likely fake.</b> Alt News or Snopes disputes a similar claim, or the story has several warning signs: pressure to share it, clickbait wording, shouting headlines or no publication time.</li>
       <li><b>Checks.</b> PRAMAAN compares a story with the other sources. TARKA rates how much it could move NIFTY, Bank Nifty and Sensex, but not in which direction. Neither changes how a story is sorted.</li>
-      <li><b>Stock tips.</b> Headlines that tell readers what to buy or sell are left out. The rule can miss some. A tip is the publisher's view, and this site does not recommend any share.</li>
+      <li><b>Stock tips.</b> Headlines that tell readers what to buy or sell are left out, and so are lists of shares made from chart signals. The rule can miss some. A tip is the publisher's view, and this site does not recommend any share.</li>
       <li><b>Your choices.</b> Hide and Publish change the count only in this browser.</li></ul></details>`;
   },
   foreign() {
