@@ -81,6 +81,32 @@ def test_what_may_happen_and_what_is_old_are_only_watched(tarka):
     assert tarka.judge(story(RESULTS, published=NOW - timedelta(days=5)), at=NOW).verdict is Verdict.WATCH
 
 
+def test_a_central_bank_gives_its_own_decision_a_plain_title(tarka):
+    raised = "The Governing Council today decided to raise the three key ECB interest rates by 25 basis points."
+    ecb, rbi = "https://www.ecb.europa.eu/press/pr/a.html", "https://rbi.org.in/a"
+    for title, url, summary in (
+        ("Monetary policy decisions", ecb, ""),
+        ("Monetary policy decisions", ecb, raised),
+        ("Christine Lagarde, Boris Vujčić: Monetary policy statement (with Q&A)", ecb, ""),
+        ("Governor's Statement: December 4, 2026", rbi, ""),
+    ):
+        j = tarka.judge(story(title, url=url, summary=summary), at=NOW)
+        assert j.verdict in (Verdict.WATCH, Verdict.MATTERS) and not j.if_true, title
+        assert "topic-in-summary" not in j.rules
+    for title, url in (
+        ("Monetary policy decisions", "https://example.com/a"),  # nobody knows whose decision it is
+        ("Isabel Schnabel: Interview with Frankfurter Allgemeine Zeitung", ecb),
+    ):
+        assert not tarka.judge(story(title, url=url), at=NOW).market_events, title
+
+
+def test_a_speech_at_a_central_bank_is_only_watched(tarka):
+    speech = "Boris Vujčić: The AI opportunity for the euro area and the ECB"
+    assert tarka.judge(story(speech, url="https://www.ecb.europa.eu/press/key/a.html"), at=NOW).verdict is Verdict.WATCH
+    news = tarka.judge(story("ECB raises interest rates by 25 basis points", url="https://example.com/a"), at=NOW)
+    assert "bank-notice" not in news.rules and news.verdict is Verdict.MATTERS
+
+
 def test_points_can_be_recalculated(tarka):
     now = Market(levels={"NIFTY": 20000}, vix=16)
     e = tarka.judge(story(RESULTS), now, NOW).effects["NIFTY"]

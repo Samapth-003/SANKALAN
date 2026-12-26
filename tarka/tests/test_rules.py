@@ -5,7 +5,7 @@ from tarka.schemas import Verdict
 from tarka.story import companies, read
 from tarka.textmodel import terms
 
-BASE = {"form": "event", "companies": [], "market_events": [], "company_events": [], "surprise": False, "hedged": False, "from_summary": False, "status": None, "official": False, "old": False, "follows": False, "filing": False}
+BASE = {"form": "event", "companies": [], "market_events": [], "company_events": [], "surprise": False, "hedged": False, "from_summary": False, "bank_notice": False, "status": None, "official": False, "old": False, "follows": False, "filing": False}
 
 
 @pytest.mark.parametrize("title, expected", [

@@ -4,5 +4,6 @@
   "watch_from": 0.05,
   "old_after_hours": 72,
   "usual_absolute_share": 0.8,
-  "official_hosts": ["rbi.org.in", "sebi.gov.in", "bseindia.com", "nseindia.com", "nseindia.in", "federalreserve.gov", "ecb.europa.eu", "bls.gov", "pib.gov.in", "gov.in"]
+  "official_hosts": ["rbi.org.in", "sebi.gov.in", "bseindia.com", "nseindia.com", "nseindia.in", "federalreserve.gov", "ecb.europa.eu", "bls.gov", "pib.gov.in", "gov.in"],
+  "central_banks": {"rbi.org.in": "rbi_policy", "federalreserve.gov": "us_fed", "ecb.europa.eu": "central_bank_other"}
 }

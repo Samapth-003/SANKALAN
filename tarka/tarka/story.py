@@ -74,6 +74,8 @@ ROUTINE_OFFICIAL = re.compile(
     r"statistical supplement|\bauctions?\b|reserve money|money supply|treasury bills?|money market operations|bulletin|enforcement actions?|approval of application|invites? comment|banknotes?|directions under section|penalty on .{0,60}bank ltd|working paper",
     re.I,
 )
+# A central bank gives its own decision a plain title. Who publishes it says whose decision it is.
+POLICY_NOTICE = re.compile(r"^monetary policy decisions?$|monetary policy statement|^governor[’']?s statement\b", re.I)
 ABROAD = re.compile(r"\b(?:uk|u\.k\.|britain|british|us|u\.s\.|america[n]?|china|chinese|japan|japanese|germany|german|france|french|euro(?: ?zone| area)?|europe(?:an)?|ecb|spain|russia[n]?|pakistan|sri lanka|bangladesh)\b", re.I)
 INDIA_NAMED = re.compile(r"\bindia|\brbi\b|\bcentre\b|\bnirmala\b|\bmodi\b|\brupee\b", re.I)
 IPO = re.compile(r"\bipos?\b|\bgmp\b|grey market|anchor investors?|listing (?:gain|day|price)|makes? .{0,20}debut|\bdrhp\b|subscri(?:bed|ption)", re.I)
@@ -117,11 +119,16 @@ def _market_kinds(text: str) -> list[str]:
     return found
 
 
-def read(title: str, summary: str = "") -> dict:
-    """What the story is about. The title decides; the summary is used only when the title names no event."""
+def read(title: str, summary: str = "", bank: str | None = None) -> dict:
+    """What the story is about. The title decides; the summary is used only when the title names no event.
+
+    bank is the kind of event that a policy decision is when a central bank itself publishes the story."""
     title, summary = title.strip(), summary.strip()
     who = companies(title)
     market = _market_kinds(title)
+    decision = bool(bank and POLICY_NOTICE.search(title))
+    if decision and bank not in market:
+        market.insert(0, bank)
     company = [k for k, p in _COMPANY.items() if p.search(title)]
     from_summary = False
     if not market and not who and summary:
@@ -151,4 +158,5 @@ def read(title: str, summary: str = "") -> dict:
         "surprise": bool(SURPRISE.search(title)),
         "hedged": bool(HEDGED.search(title)),
         "from_summary": from_summary,
+        "bank_notice": bank == "central_bank_other" and not decision and market == [bank] and not who,
     }
