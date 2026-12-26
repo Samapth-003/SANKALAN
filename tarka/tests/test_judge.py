@@ -5,7 +5,7 @@ from datetime import UTC, datetime, timedelta
 import pytest
 
 from tarka.estimate import Estimator, ModelsMissing
-from tarka.judge import Tarka, acts_on
+from tarka.judge import Tarka, acts_on, last_close
 from tarka.schemas import Kind, Market, Story, Verdict
 
 NOW = datetime(2026, 12, 24, 6, 0, tzinfo=UTC)  # a Thursday, 11:30 in India
@@ -163,3 +163,12 @@ def test_every_member_has_a_name_and_a_usual_move():
     n = Estimator()
     for i in n.market["indices"].values():
         assert set(i["weights"]) <= set(names) & set(n.market["own_move"])
+
+
+def test_news_of_a_long_weekend_is_not_old(tarka):
+    holidays = tarka.numbers.settings["holidays"]
+    monday = datetime(2026, 12, 28, 3, 30, tzinfo=UTC)  # 9:00 in India; Friday was a holiday
+    assert last_close(monday, holidays) == datetime(2026, 12, 24, 10, 0, tzinfo=UTC)
+    assert last_close(monday + timedelta(hours=7), holidays) == datetime(2026, 12, 28, 10, 0, tzinfo=UTC)
+    since, before = (tarka.judge(story(RESULTS, published=datetime(2026, 12, 24, hour, tzinfo=UTC)), at=monday) for hour in (11, 3))
+    assert since.verdict is Verdict.MATTERS and before.verdict is Verdict.WATCH

@@ -49,6 +49,16 @@ def acts_on(published: datetime | None) -> str:
     return "the first session after " + f"{local:%d %B %Y}"
 
 
+def last_close(at: datetime, holidays: list[str]) -> datetime:
+    """When the market last closed. News since then is not in the prices yet, however old it is."""
+    day = at.astimezone(INDIA)
+    if day.time() < CLOSE:
+        day -= timedelta(days=1)
+    while day.weekday() > 4 or day.date().isoformat() in holidays:
+        day -= timedelta(days=1)
+    return datetime.combine(day.date(), CLOSE, INDIA)
+
+
 class Tarka:
     def __init__(self, estimator: Estimator | None = None):
         self.numbers = estimator or Estimator()
@@ -93,7 +103,8 @@ class Tarka:
         seen = read(story.title, story.summary)
         status = self._status(story)
         official = _host_in(story.url, n.settings["official_hosts"])
-        old = bool(story.published and at - story.published > timedelta(hours=n.settings["old_after_hours"]))
+        old = bool(story.published and at - story.published > timedelta(hours=n.settings["old_after_hours"])
+                   and story.published < last_close(at, n.settings["holidays"]))
         result = run(RULES, {**seen, "status": status, "official": official, "old": old, "filing": _host_in(story.url, FILINGS), "follows": bool(follows)})
         shares, basis = self._size(seen, titles or [story.title], now)
         largest = max(shares.values())

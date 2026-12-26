@@ -20,6 +20,36 @@ export function inIndia(instant = new Date()) {
   };
 }
 
+// Weekdays on which NSE and BSE stay shut. Add the next year's list when NSE publishes it in December,
+// here and in tarka/config/settings.json (a test compares the two).
+export const holidays = ["2026-12-25", "2027-01-26", "2027-03-10", "2027-03-22", "2027-03-26", "2027-04-14",
+  "2027-04-15", "2027-04-19", "2027-05-17", "2027-06-16", "2027-10-29"];
+
+// From the last close (3:30 PM) to the next opening (9:15 AM). Today's opening counts until today's close.
+export function openingWindow(now = new Date()) {
+  const shift = (day, by) => new Date(Date.parse(day) + by * 86_400_000).toISOString().slice(0, 10);
+  const trades = day => ![0, 6].includes(new Date(day).getUTCDay()) && !holidays.includes(day);
+  const { day: today, time } = inIndia(now);
+  let day = time < "15:30:00" ? today : shift(today, 1);
+  while (!trades(day)) day = shift(day, 1);
+  let closed = shift(day, -1);
+  while (!trades(closed)) closed = shift(closed, -1);
+  return { day, closed, from: Date.parse(closed + "T15:30:00+05:30"), to: Date.parse(day + "T09:15:00+05:30") };
+}
+
+// The stories since the last close that TARKA rates Matters, the largest typical move first.
+export function morningStories(rows, { from, to }, most = 5) {
+  const inWindow = rows.filter(item => {
+    // Of a story with a date only, SANKALAN knows when it first found it.
+    const at = Date.parse(item.publishedAt ?? (item.dateOnly ? item.collectedAt : undefined));
+    return at > from && at <= to && !(item.dateOnly < inIndia(from).day);
+  });
+  const points = item => (/ NIFTY /.test(item.tarkaSize) ? 1e6 : 0) + (parseFloat(item.tarkaSize?.replace(/[^\d.]/g, "")) || 0);
+  const matter = inWindow.filter(item => item.tarkaVerdict === "Matters").sort((a, b) => points(b) - points(a));
+  return { stories: matter.slice(0, most), more: Math.max(0, matter.length - most),
+    watch: inWindow.filter(item => item.tarkaVerdict === "Watch").length };
+}
+
 export const dateIsValid = date => typeof date === "string" && /^\d{4}-\d{2}-\d{2}$/.test(date)
   && Number.isFinite(Date.parse(date)) && new Date(date).toISOString().slice(0, 10) === date;
 

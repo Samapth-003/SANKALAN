@@ -320,3 +320,31 @@ test("TARKA's rating reaches the page and survives a later copy without one", as
   assert.equal(combineArticles([saved, seedArticles[0]])[0].tarkaVerdict, "Matters");
   assert.equal(combineArticles([saved, { ...saved, tarkaVerdict: "Watch" }])[0].tarkaVerdict, "Watch");
 });
+
+test("the morning summary covers the time from the last close to the next opening", async () => {
+  const { openingWindow } = await import("../web/model.mjs");
+  const days = now => { const { closed, day } = openingWindow(new Date(now)); return [closed, day]; };
+  assert.deepEqual(days("2026-12-26T12:00:00+05:30"), ["2026-12-24", "2026-12-28"]); // after the Christmas holiday
+  assert.deepEqual(days("2026-12-28T15:29:59+05:30"), ["2026-12-24", "2026-12-28"]);
+  assert.deepEqual(days("2026-12-28T15:30:00+05:30"), ["2026-12-28", "2026-12-29"]);
+  assert.equal(openingWindow(new Date("2026-12-28T08:00:00+05:30")).to, Date.parse("2026-12-28T03:45:00Z"));
+});
+
+test("the morning summary takes the largest stories rated Matters", async () => {
+  const { morningStories, openingWindow } = await import("../web/model.mjs");
+  const span = openingWindow(new Date("2026-12-28T08:00:00+05:30"));
+  const row = (title, points, more) => ({ title, tarkaVerdict: "Matters", tarkaSize: `about ${points} NIFTY points`, publishedAt: "2026-12-26T05:00:00Z", ...more });
+  const found = morningStories([row("small", 40), row("large", 60), row("bank", 90, { tarkaSize: "about 90 Bank Nifty points" }),
+    row("before the close", 99, { publishedAt: "2026-12-24T09:59:00Z" }), row("after the opening", 99, { publishedAt: "2026-12-28T03:46:00Z" }),
+    row("watch", 99, { tarkaVerdict: "Watch" }), row("not rated", 99, { tarkaVerdict: undefined }),
+    row("old date", 99, { publishedAt: undefined, dateOnly: "2026-12-23", collectedAt: "2026-12-26T05:00:00Z" }),
+    row("date", 50, { publishedAt: undefined, dateOnly: "2026-12-26", collectedAt: "2026-12-26T05:00:00Z" })], span, 3);
+  assert.deepEqual(found.stories.map(item => item.title), ["large", "date", "small"]);
+  assert.deepEqual([found.more, found.watch], [1, 1]);
+});
+
+test("the page and TARKA know the same market holidays", async () => {
+  const { holidays } = await import("../web/model.mjs");
+  const { readFile } = await import("node:fs/promises");
+  assert.deepEqual(holidays, JSON.parse(await readFile("../tarka/config/settings.json", "utf8")).holidays);
+});

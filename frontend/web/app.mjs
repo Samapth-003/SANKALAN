@@ -1,7 +1,7 @@
 import { bankSymbols, capGroups, catalogue, feeds, indexes, macroLinks, quotes, seedArticles } from "./market-data.mjs";
 import { drawTrends, trendsMarkup } from "./trends.mjs";
 import { heatmapMarkup, renderHeatTiles } from "./heat-view.mjs";
-import { combineArticles, dateIsValid, dayArticles, entryId, inIndia, checkedSummary, latestDay, ledgerSummary, paise, savedArticles, savedHeatmap, savedQuotes, savedTrends, sessions } from "./model.mjs";
+import { combineArticles, dateIsValid, dayArticles, entryId, inIndia, checkedSummary, latestDay, ledgerSummary, morningStories, openingWindow, paise, savedArticles, savedHeatmap, savedQuotes, savedTrends, sessions } from "./model.mjs";
 
 const top = document.querySelector("#top");
 const main = document.querySelector("#main");
@@ -170,6 +170,33 @@ function newsSummary() {
       <i></i><strong>${count}</strong><span>${label}</span></${target ? "a" : "div"}>`).join("")}</div>`;
 }
 
+function weekday(date) {
+  return new Intl.DateTimeFormat("en-GB", { weekday: "long", day: "numeric", month: "long", timeZone: "UTC" }).format(new Date(date));
+}
+
+function indiaMoment(instant) {
+  return new Intl.DateTimeFormat("en-GB", { timeZone: "Asia/Kolkata", weekday: "short", hour: "2-digit", minute: "2-digit", hourCycle: "h23" })
+    .format(new Date(instant)) + " IST"; // 24-hour times, as on the story cards
+}
+
+function morningSummary() {
+  const span = openingWindow();
+  const { stories: rows, more, watch } = morningStories(stories, span);
+  if (!updatedAt && !rows.length) return ""; // nothing has been read yet, which is not the same as no news
+  const opened = Date.now() >= span.to;
+  const none = Date.parse(updatedAt) <= span.from ? "No news has been read since the close yet."
+    : opened ? "No story was rated Matters." : "No story is rated Matters so far.";
+  const support = item => /Supported by /.test(item.pramaan) ? " · also reported by another website"
+    : /No other website/.test(item.pramaan) ? " · not confirmed by another website" : "";
+  return `<h2>Before the market ${opened ? "opened" : "opens"} on ${weekday(span.day)}</h2>
+    <p class="muted">News since the close on ${weekday(span.closed)} that TARKA rates Matters. Sizes are typical moves, up or down. Ratings of market-wide news are not proven yet.</p>
+    ${rows.length ? `<ol>${rows.map(item => `<li><button class="story-title" type="button" data-story="${escape(item.url)}">${escape(item.title)}</button>
+      <p><strong>${escape(item.tarkaSize)}</strong>${support(item)}</p>
+      <p class="muted">${escape(item.source)} · ${item.publishedAt ? indiaMoment(item.publishedAt) : displayDay(item.dateOnly)}</p></li>`).join("")}</ol>`
+      : `<p class="none">${none}</p>`}
+    <p class="muted">${more ? `${more} more rated Matters. ` : ""}${watch ? `${watch} rated Watch. ` : ""}${updatedAt ? `News last read ${indiaMoment(updatedAt)}.` : ""}</p>`;
+}
+
 function impactLine(item) {
   if (item.tarkaVerdict === "Watch") return '<p class="impact">TARKA: Watch</p>';
   return item.tarkaVerdict === "Matters" ? `<p class="impact"><strong>TARKA: Matters</strong>, ${escape(item.tarkaSize)}, up or down</p>` : "";
@@ -182,7 +209,8 @@ function renderHome() {
       <h1>Sankalan</h1>
       ${refreshControl()}
     </div>
-    <section class="news-summary" aria-label="News checked">${newsSummary()}</section>
+    <section class="news-summary morning" aria-label="Morning summary">${morningSummary()}</section>
+    <section class="news-summary checked" aria-label="News checked">${newsSummary()}</section>
     <div class="market-grid">${quoteCards()}</div>
     <div class="clock-grid">
       <div class="clock" data-clock="Asia/Kolkata"><h2>India <small>IST</small></h2><time></time><p class="clock-date"></p></div>
@@ -542,7 +570,8 @@ function updateMarketView() {
   syncRefreshControl();
   if (route.page === "home") {
     main.querySelector(".market-grid").innerHTML = quoteCards();
-    main.querySelector(".news-summary").innerHTML = newsSummary();
+    main.querySelector(".morning").innerHTML = morningSummary();
+    main.querySelector(".checked").innerHTML = newsSummary();
     main.querySelector(".board-status").textContent = quoteStatus;
   }
   if (route.section === "left") leftOutList();
@@ -840,5 +869,8 @@ if (initialRbi) {
 }
 setInterval(updateClocks, 1000);
 setInterval(() => {
-  if (!document.hidden && heatStates[selectedHeatmap()]) fetchHeatmap();
+  if (document.hidden) return;
+  if (heatStates[selectedHeatmap()]) fetchHeatmap();
+  // A page left open overnight still shows this morning's news.
+  if (route.page === "home" && !(Date.now() - Date.parse(updatedAt) < 30 * 60_000)) refresh();
 }, 5 * 60_000);
