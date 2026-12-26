@@ -108,7 +108,7 @@
     $('tracking').innerHTML = `<h2>Published stories by topic</h2><p>One bar for each day, from ${label(list[0])} to today. A story can count for more than one topic.</p>
       ${rows.map(r => `<div class="trend"><strong>${esc(r.name)}</strong><div class="days" role="img" aria-label="${esc(r.name)}: ${r.counts.join(', ')}">${
         r.counts.map((n, i) => `<i class="${n ? '' : 'none'}" style="--h:${n / top * 100}%" title="${label(list[i])}: ${n}"></i>`).join('')}</div><b>${r.total}</b></div>`).join('')}
-      <h2 style="margin-top:40px">Websites</h2><p>${api.static ? 'GitHub starts the updates, usually every few hours, day and night.' : `The app reads every website each ${view.settings.refresh_minutes} minutes, day and night.`} Counts cover the last 30 days.</p>
+      <h2 style="margin-top:40px">Websites</h2><p>${api.static ? 'GitHub updates the page about every 30 minutes, day and night. Now and then an update comes late.' : `The app reads every website each ${view.settings.refresh_minutes} minutes, day and night.`} Counts cover the last 30 days.</p>
       <table><thead><tr><th>Website</th><th>Last read</th><th>Stories</th><th>Published</th></tr></thead><tbody>${view.settings.sources.map(s => {
         const r = status[s.id] || {}, mine = view.items.filter(i => i.source === s.id), news = s.kind !== 'checker';
         return `<tr class="${r.error ? 'err' : ''}"><td>${esc(s.name)}${r.error ? `<br>${esc(r.error)}` : ''}</td><td>${r.last_ok ? ago(r.last_ok) : 'Not yet'}</td>

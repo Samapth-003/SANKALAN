@@ -33,7 +33,7 @@ The checks look for warning signs. They do not prove that a story is true or fal
 
 ## Put it online for free, without a server
 
-GitHub reads the websites and hosts the page. It starts scheduled updates when it has room, which can be hours apart. To update at once, open Actions, Publish SANKALAN 2.0 news, and press Run workflow. The schedule is in `.github/workflows/publish-news.yml` at the top of this repository. In the repository's Settings, Pages, set the source to GitHub Actions.
+GitHub reads the websites and hosts the page. `news-timer.yml` starts an update about every 30 minutes. It needs the environment `news-timer` with a wait timer of 30 minutes (Settings, Environments). GitHub's own schedule is only a backup, because it skips most runs. To update at once, open Actions, Publish SANKALAN 2.0 news, and press Run workflow. The schedule is in `.github/workflows/publish-news.yml` at the top of this repository. In the repository's Settings, Pages, set the source to GitHub Actions.
 
 - The repository must be public on GitHub's free plan, and anyone with the link can read the page.
 - Nobody can change the page from the web. To change websites or topics, edit `defaults.json`.
