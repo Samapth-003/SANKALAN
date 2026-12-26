@@ -100,7 +100,8 @@ class Tarka:
     def judge(self, story: Story, now: Market | None = None, at: datetime | None = None, *, titles: list[str] | None = None, follows: str | None = None) -> Judgement:
         now, at = now or Market(), at or datetime.now(UTC)
         n = self.numbers
-        seen = read(story.title, story.summary)
+        bank = next((kind for host, kind in self.numbers.settings["central_banks"].items() if _host_in(story.url, [host])), None)
+        seen = read(story.title, story.summary, bank)
         status = self._status(story)
         official = _host_in(story.url, n.settings["official_hosts"])
         old = bool(story.published and at - story.published > timedelta(hours=n.settings["old_after_hours"])

@@ -5,5 +5,6 @@
   "old_after_hours": 72,
   "holidays": ["2026-12-25", "2027-01-26", "2027-03-10", "2027-03-22", "2027-03-26", "2027-04-14", "2027-04-15", "2027-04-19", "2027-05-17", "2027-06-16", "2027-10-29"],
   "usual_absolute_share": 0.8,
-  "official_hosts": ["rbi.org.in", "sebi.gov.in", "bseindia.com", "nseindia.com", "nseindia.in", "federalreserve.gov", "ecb.europa.eu", "bls.gov", "pib.gov.in", "gov.in"]
+  "official_hosts": ["rbi.org.in", "sebi.gov.in", "bseindia.com", "nseindia.com", "nseindia.in", "federalreserve.gov", "ecb.europa.eu", "bls.gov", "pib.gov.in", "gov.in"],
+  "central_banks": {"rbi.org.in": "rbi_policy", "federalreserve.gov": "us_fed", "ecb.europa.eu": "central_bank_other"}
 }

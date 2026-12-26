@@ -1,4 +1,4 @@
-# TARKA 0.1.1
+# TARKA 0.1.2
 
 TARKA judges which news stories matter for NIFTY 50, Bank Nifty and SENSEX, and shows why. It runs on your own computer
 without a graphics card, and needs no paid service. It supports decisions; it does not promise profit.
