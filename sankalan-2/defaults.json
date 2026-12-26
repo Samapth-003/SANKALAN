@@ -21,6 +21,13 @@
       "kind": "news"
     },
     {
+      "name": "India's News.Net",
+      "url": "https://feeds.indiasnews.net/rss/701ee96610c884a6",
+      "trust": "medium",
+      "kind": "news",
+      "read": 100
+    },
+    {
       "name": "RBI",
       "url": "https://rbi.org.in/pressreleases_rss.xml",
       "trust": "high",

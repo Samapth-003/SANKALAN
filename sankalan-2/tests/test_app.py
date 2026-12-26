@@ -60,6 +60,17 @@ class Extract(unittest.TestCase):
         self.assertFalse(extract.is_story({"title": "Tech Life"}))
         self.assertTrue(extract.is_story({"title": "Bank chief resigns"}))
 
+    def test_paid_releases_are_not_stories(self):
+        for start, kept in (("VMPL Gurugram (Haryana) [India], December 26: ", False), ("NewsVoir Pune [India], December 26: ", False),
+                            ("New Delhi [India], December 26 (ANI): ", True)):
+            self.assertEqual(extract.is_story({"title": "New loans for small businesses", "summary": start + "Text"}), kept)
+
+    def test_long_feeds_are_read_as_far_as_the_setting_says(self):
+        feed = "<rss><channel>" + "".join(
+            f"<item><title>Markets story number {n}</title><link>https://x.com/{n}</link></item>" for n in range(90)) + "</channel></rss>"
+        with mock.patch.object(extract, "fetch", return_value=("https://x.com/feed", feed.encode(), "text/xml")):
+            self.assertEqual([len(extract.extract("https://x.com/feed")), len(extract.extract("https://x.com/feed", limit=100))], [40, 90])
+
     def test_bad_dates(self):
         for text in ("", "yesterday", "0001-01-01T00:00:00+14:00"):
             self.assertIsNone(extract.parse_date(text))
@@ -156,6 +167,7 @@ class Safety(unittest.TestCase):
         good = clean_settings(DEFAULTS)
         self.assertEqual(len(good["sources"]), len(DEFAULTS["sources"]))
         for change in ({"team": ""}, {"sources": [{"name": "x"}]}, {"topics": [{"name": "x", "keywords": []}]},
+                       {"sources": [{**DEFAULTS["sources"][0], "read": 0}]}, {"sources": [{**DEFAULTS["sources"][0], "read": "all"}]},
                        {"refresh_minutes": "soon"}, {"sources": DEFAULTS["sources"][:1] * 2}, {"topics": None}):
             with self.assertRaises(BadSettings):
                 clean_settings({**DEFAULTS, **change})

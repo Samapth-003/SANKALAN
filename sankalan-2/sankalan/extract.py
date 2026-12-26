@@ -13,7 +13,7 @@ from urllib.parse import urljoin, urlsplit, urlunsplit, parse_qsl, urlencode
 
 from .fetch import FetchError, fetch, robots_allow
 
-MAX_ITEMS = 40          # per website, per refresh
+MAX_ITEMS = 40          # per website, per refresh, unless its "read" setting says otherwise
 MAX_ARTICLE_PAGES = 12  # article pages opened when a website has no feed
 SUMMARY_LENGTH = 320
 INDIA = timezone(timedelta(hours=5, minutes=30))
@@ -252,23 +252,29 @@ def article_details(page, zone=timezone.utc):
     return plain(summary, SUMMARY_LENGTH), date
 
 
+# Paid releases that news agencies pass on. The agency's own reports start with a place and its name.
+PAID = re.compile(r"(?:VMPL|SMPL|PNN|NewsVoir|HT Syndication|Business ?Wire(?: India)?|PRNewswire|GlobeNewswire)\b")
+
+
 def is_story(item):
-    """False for programme and section names such as "Tech Life", which feeds mix in with the news."""
+    """False for paid releases, and for names such as "Tech Life", which feeds mix in with the news."""
+    if PAID.match(item.get("summary") or ""):
+        return False
     return not item["title"].isascii() or len(item["title"].split()) > 2
 
 
-def extract(url, known=frozenset()):
+def extract(url, known=frozenset(), limit=MAX_ITEMS):
     """Return the news items found at a feed or website address. Known articles are not opened again."""
-    return [item for item in _extract(url, known) if is_story(item)]
+    return [item for item in _extract(url, known, limit) if is_story(item)]
 
 
-def _extract(url, known):
+def _extract(url, known, limit):
     final, body, kind = fetch(url)
     items = parse_feed(body, final)
     if items is None:
         items = parse_filings(body, final)
     if items is not None:
-        return items[:MAX_ITEMS]
+        return items[:limit]
     page = read_page(body, kind)
     for address in page.feeds[:3]:
         try:
@@ -277,7 +283,7 @@ def _extract(url, known):
             continue
         items = parse_feed(feed_body, feed_url)
         if items:
-            return items[:MAX_ITEMS]
+            return items[:limit]
     robots = {}
     if not robots_allow(final, robots):
         raise FetchError("This website asks programs not to read this page")
@@ -294,4 +300,4 @@ def _extract(url, known):
                 read_page(article, article_kind), zone_of(item["url"]))
         except FetchError:
             pass  # the headline is still useful without its summary
-    return new + [i for i in items if i["url"] in known][:MAX_ITEMS]
+    return new + [i for i in items if i["url"] in known][:limit]
