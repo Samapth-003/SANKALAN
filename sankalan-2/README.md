@@ -31,6 +31,8 @@ Open **Websites and topics** in the app. The starting websites, companies and to
 2. **Check.** Each story gets a credibility score from 0 to 100. It starts from your trust level (high 75, medium 50, low 25). Another website with the same story adds 15, up to 30. Only another website that is not low trust counts. Clickbait, pressure to share, shouting headlines and missing or future dates lower it. A matching fact-check sets it to 10 or less.
 3. **Choose.** 60 or more is publishable, 35 to 59 waits for a person, and under 35 is treated as likely fake. Only stories that mention one of your topics are published. The same story from two websites appears once.
 
+On the live page, PRAMAAN also compares each news headline with the stories of the other websites and shows what it found in the story window. It does not change the score or the choice. See the `pramaan` folder.
+
 The checks look for warning signs. They do not prove that a story is true or false, so every decision shows its reasons and a person can overrule it. Two headlines count as the same story when they share enough words, so stories in different languages are not matched.
 
 ## Put it online for free, without a server

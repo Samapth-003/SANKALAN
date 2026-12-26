@@ -44,6 +44,12 @@ jobs:
           python run.py --sample --port 8010 &
           curl --silent --show-error --fail --retry 20 --retry-delay 1 --retry-connrefused http://127.0.0.1:8010/ | grep -q "SANKALAN 2.0"
           kill %1
+      - name: PRAMAAN tests that need no model files
+        working-directory: pramaan
+        shell: bash
+        run: |
+          pip install --quiet -r requirements.txt pytest httpx
+          python -m pytest -q
       - name: The dashboard in index.html loads completely
         if: runner.os == 'Linux'
         run: python tests/check_dashboard.py

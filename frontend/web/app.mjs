@@ -297,7 +297,7 @@ function leftOutList() {
   const group = (title, text, rows) => `<h3>${title}</h3><p class="muted">${text}</p>${rows.length ? rows.map(item => `
     <article class="story-card"><div class="story-meta"><span>${escape(item.source)}</span>${publicationTime(item)}</div>
       <h3><a href="${escape(item.url)}" target="_blank" rel="noopener noreferrer">${escape(item.title)}</a></h3>
-      <p>${escape(item.checks)}</p></article>`).join("") : '<p class="empty">None right now.</p>'}`;
+      <p>${escape(item.checks)}</p>${item.pramaan ? `<p>PRAMAAN: ${escape(item.pramaan)}</p>` : ""}</article>`).join("") : '<p class="empty">None right now.</p>'}`;
   main.innerHTML = headline("Other") + sectionLinks() + `<h2 class="subhead">Left out of the news</h2>
     <div class="source-list left-out"><section>${group("Likely fake", "These show warning signs or are disputed by a fact-checker.", leftOut.filter(item => item.verdict === "fake"))}</section>
     <section>${group("Not confirmed", "Only one source reports these, and it is not a high-trust one.", leftOut.filter(item => item.verdict === "unsure"))}</section></div>`;
@@ -613,6 +613,7 @@ function openArticle(item, trigger) {
     ${item.publicationRaw ? `<dt>Source timestamp</dt><dd>${escape(item.publicationRaw)}${item.publicationZone ? ` · Source local time (${escape(item.publicationZone)})` : ""}</dd>` : ""}
     ${item.receivedAt && item.receivedAt !== item.publishedAt ? `<dt>Exchange receipt</dt><dd>${publicationTime({ publishedAt: item.receivedAt, publicationPrecision: "second" })}</dd>` : ""}
     ${item.checks ? `<dt>Checks</dt><dd>${escape(item.checks)}</dd>` : ""}
+    ${item.pramaan ? `<dt>PRAMAAN</dt><dd>${escape(item.pramaan)}</dd>` : ""}
     ${updates}</dl>
     <ul class="article-sources">${item.links.map(link => `
       <li><a href="${escape(link.url)}" target="_blank" rel="noopener noreferrer">Read at ${escape(link.name)}</a>

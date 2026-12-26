@@ -1,0 +1,13 @@
+.venv/
+__pycache__/
+.env
+/data/
+datasets/raw/
+datasets/cache/
+models/candidate/
+models/previous/
+.pytest_cache/
+models/nli/
+models/encoder/
+evaluation/data/market_documents.json
+evaluation/results*.json

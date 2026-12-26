@@ -1,0 +1,294 @@
+{
+ "collected": "2026-12-26",
+ "note": "24 true and 24 false claims written by hand about stories in the SANKALAN feed. Not used for training or for choosing thresholds.",
+ "claims": [
+  {
+   "claim": "RBI will auction 91-day treasury bills worth ₹8,000 crore on December 30, 2026",
+   "label": "supports",
+   "about": "Auction of 91-Day, 182-Day and 364-Day Treasury Bills",
+   "url": "https://www.rbi.org.in/scripts/BS_PressReleaseDisplay.aspx?prid=64253"
+  },
+  {
+   "claim": "RBI will auction 91-day treasury bills worth ₹12,000 crore on December 30, 2026",
+   "label": "contradicts",
+   "about": "Auction of 91-Day, 182-Day and 364-Day Treasury Bills",
+   "url": "https://www.rbi.org.in/scripts/BS_PressReleaseDisplay.aspx?prid=64253"
+  },
+  {
+   "claim": "Trump signed the farm bill into law",
+   "label": "supports",
+   "about": "Trump signs farm bill into law, shoring up ag safety net and delaying SNAP cuts",
+   "url": "https://www.cnbc.com/2026/12/23/trump-farm-bill.html"
+  },
+  {
+   "claim": "Trump vetoed the farm bill",
+   "label": "contradicts",
+   "about": "Trump signs farm bill into law, shoring up ag safety net and delaying SNAP cuts",
+   "url": "https://www.cnbc.com/2026/12/23/trump-farm-bill.html"
+  },
+  {
+   "claim": "The December 2026 RBI Bulletin includes three speeches and four articles",
+   "label": "supports",
+   "about": "RBI Bulletin – December 2026",
+   "url": "https://www.rbi.org.in/scripts/BS_PressReleaseDisplay.aspx?prid=64254"
+  },
+  {
+   "claim": "The December 2026 RBI Bulletin includes seven speeches and nine articles",
+   "label": "contradicts",
+   "about": "RBI Bulletin – December 2026",
+   "url": "https://www.rbi.org.in/scripts/BS_PressReleaseDisplay.aspx?prid=64254"
+  },
+  {
+   "claim": "The Federal Reserve will keep the additional capital requirement for the largest banks at 2026 levels through December 31, 2027",
+   "label": "supports",
+   "about": "Federal Reserve Board announces that its additional capital requirement for the largest and most complex banks will be maintained at 2026 levels through December 31, 2027, until its final rule revising the requirement takes effect",
+   "url": "https://www.federalreserve.gov/newsevents/pressreleases/bcreg20261221a.htm"
+  },
+  {
+   "claim": "The Federal Reserve will scrap the additional capital requirement for the largest banks",
+   "label": "contradicts",
+   "about": "Federal Reserve Board announces that its additional capital requirement for the largest and most complex banks will be maintained at 2026 levels through December 31, 2027, until its final rule revising the requirement takes effect",
+   "url": "https://www.federalreserve.gov/newsevents/pressreleases/bcreg20261221a.htm"
+  },
+  {
+   "claim": "The US unemployment rate was 4.0% in November 2026",
+   "label": "supports",
+   "about": "Major Economic Indicators Latest Numbers",
+   "url": "https://www.bls.gov/bls/"
+  },
+  {
+   "claim": "The US unemployment rate was 5.6% in November 2026",
+   "label": "contradicts",
+   "about": "Major Economic Indicators Latest Numbers",
+   "url": "https://www.bls.gov/bls/"
+  },
+  {
+   "claim": "Carlsberg's India IPO was subscribed nearly 65 times",
+   "label": "supports",
+   "about": "Carlsberg India set for debut as liquor makers prepare to tap IPO market",
+   "url": "https://www.business-standard.com/markets/ipo/carlsberg-india-set-for-debut-as-liquor-makers-prepare-to-tap-ipo-market-126122400112_1.html"
+  },
+  {
+   "claim": "Carlsberg's India IPO was subscribed nearly 12 times",
+   "label": "contradicts",
+   "about": "Carlsberg India set for debut as liquor makers prepare to tap IPO market",
+   "url": "https://www.business-standard.com/markets/ipo/carlsberg-india-set-for-debut-as-liquor-makers-prepare-to-tap-ipo-market-126122400112_1.html"
+  },
+  {
+   "claim": "Symbiotec Pharmalab saw 32 lakh shares change hands in a block deal",
+   "label": "supports",
+   "about": "Symbiotec Pharmalab shares jump 5%, near record high on ₹525-cr block deal",
+   "url": "https://www.business-standard.com/markets/news/symbiotec-pharmalab-shares-jump-5-near-record-high-on-525-cr-block-deal-126122400331_1.html"
+  },
+  {
+   "claim": "Symbiotec Pharmalab saw 90 lakh shares change hands in a block deal",
+   "label": "contradicts",
+   "about": "Symbiotec Pharmalab shares jump 5%, near record high on ₹525-cr block deal",
+   "url": "https://www.business-standard.com/markets/news/symbiotec-pharmalab-shares-jump-5-near-record-high-on-525-cr-block-deal-126122400331_1.html"
+  },
+  {
+   "claim": "$9 billion in bitcoin options contracts expire on Christmas Day",
+   "label": "supports",
+   "about": "Battered Bitcoin braces for $9 billion Christmas expiry",
+   "url": "https://economictimes.indiatimes.com/markets/cryptocurrency/battered-bitcoin-braces-for-9-billion-christmas-expiry/articleshow/137000234.cms"
+  },
+  {
+   "claim": "$2 billion in bitcoin options contracts expire on Christmas Day",
+   "label": "contradicts",
+   "about": "Battered Bitcoin braces for $9 billion Christmas expiry",
+   "url": "https://economictimes.indiatimes.com/markets/cryptocurrency/battered-bitcoin-braces-for-9-billion-christmas-expiry/articleshow/137000234.cms"
+  },
+  {
+   "claim": "APPL Containers shares listed at a 6% premium",
+   "label": "supports",
+   "about": "APPL Containers shares list at decent 6% premium after 8.5x bids for IPO",
+   "url": "https://www.business-standard.com/markets/news/appl-containers-shares-list-at-decent-6-premium-after-8-5x-bids-for-ipo-126122400197_1.html"
+  },
+  {
+   "claim": "APPL Containers shares listed at a 6% discount",
+   "label": "contradicts",
+   "about": "APPL Containers shares list at decent 6% premium after 8.5x bids for IPO",
+   "url": "https://www.business-standard.com/markets/news/appl-containers-shares-list-at-decent-6-premium-after-8-5x-bids-for-ipo-126122400197_1.html"
+  },
+  {
+   "claim": "The Fed asked for comment on updating more than 20 fixed-dollar thresholds in its banking rules",
+   "label": "supports",
+   "about": "Federal Reserve Board invites comment on proposal to update more than 20 fixed-dollar thresholds across its banking regulations to reflect changes in the economy",
+   "url": "https://www.federalreserve.gov/newsevents/pressreleases/bcreg20261217a.htm"
+  },
+  {
+   "claim": "The Fed rejected a proposal to update fixed-dollar thresholds in its banking rules",
+   "label": "contradicts",
+   "about": "Federal Reserve Board invites comment on proposal to update more than 20 fixed-dollar thresholds across its banking regulations to reflect changes in the economy",
+   "url": "https://www.federalreserve.gov/newsevents/pressreleases/bcreg20261217a.htm"
+  },
+  {
+   "claim": "SpaceX gave millions of shares to accounts for children",
+   "label": "supports",
+   "about": "Trump Accounts: Elon Musk's SpaceX gives millions of shares to kids",
+   "url": "https://www.bbc.co.uk/news/articles/crlyy43184q7o"
+  },
+  {
+   "claim": "SpaceX refused to give shares to accounts for children",
+   "label": "contradicts",
+   "about": "Trump Accounts: Elon Musk's SpaceX gives millions of shares to kids",
+   "url": "https://www.bbc.co.uk/news/articles/crlyy43184q7o"
+  },
+  {
+   "claim": "Rakesh Mohan resigned as an independent director of Akg Exim",
+   "label": "supports",
+   "about": "Akg Exim Limited: Resignation",
+   "url": "https://nsearchives.nseindia.in/corporate/AKG_25122026224741_Revised_Intimation_to_NSE_Resignation_letter.pdf"
+  },
+  {
+   "claim": "Rakesh Mohan was appointed as an independent director of Akg Exim",
+   "label": "contradicts",
+   "about": "Akg Exim Limited: Resignation",
+   "url": "https://nsearchives.nseindia.in/corporate/AKG_25122026224741_Revised_Intimation_to_NSE_Resignation_letter.pdf"
+  },
+  {
+   "claim": "The RBI held an underwriting auction on December 24, 2026",
+   "label": "supports",
+   "about": "Result of Underwriting Auction conducted on December 24, 2026",
+   "url": "https://www.rbi.org.in/scripts/BS_PressReleaseDisplay.aspx?prid=64248"
+  },
+  {
+   "claim": "The RBI cancelled the underwriting auction of December 24, 2026",
+   "label": "contradicts",
+   "about": "Result of Underwriting Auction conducted on December 24, 2026",
+   "url": "https://www.rbi.org.in/scripts/BS_PressReleaseDisplay.aspx?prid=64248"
+  },
+  {
+   "claim": "Imperial Brands is set to leave the UK stock market in a £30bn takeover",
+   "label": "supports",
+   "about": "Tobacco giant Imperial Brands set to leave UK stock market in £30bn takeover",
+   "url": "https://www.bbc.co.uk/news/articles/crpddvjpyx50o"
+  },
+  {
+   "claim": "Imperial Brands is set to leave the UK stock market in a £11bn takeover",
+   "label": "contradicts",
+   "about": "Tobacco giant Imperial Brands set to leave UK stock market in £30bn takeover",
+   "url": "https://www.bbc.co.uk/news/articles/crpddvjpyx50o"
+  },
+  {
+   "claim": "OYO shares rose 18%",
+   "label": "supports",
+   "about": "Volume shocker: OYO share price zooms 18%, up 37% against issue price",
+   "url": "https://www.business-standard.com/markets/news/volume-shocker-oyo-share-price-zooms-18-up-37-against-issue-price-126122400617_1.html"
+  },
+  {
+   "claim": "OYO shares fell 18%",
+   "label": "contradicts",
+   "about": "Volume shocker: OYO share price zooms 18%, up 37% against issue price",
+   "url": "https://www.business-standard.com/markets/news/volume-shocker-oyo-share-price-zooms-18-up-37-against-issue-price-126122400617_1.html"
+  },
+  {
+   "claim": "Yes Bank shares rose nearly 7%",
+   "label": "supports",
+   "about": "Yes Bank shares jump nearly 7% as SMFG keeps door open to higher stake",
+   "url": "https://www.business-standard.com/markets/news/yes-bank-shares-jump-nearly-7-as-smfg-keeps-door-open-to-higher-stake-126122401174_1.html"
+  },
+  {
+   "claim": "Yes Bank shares fell nearly 7%",
+   "label": "contradicts",
+   "about": "Yes Bank shares jump nearly 7% as SMFG keeps door open to higher stake",
+   "url": "https://www.business-standard.com/markets/news/yes-bank-shares-jump-nearly-7-as-smfg-keeps-door-open-to-higher-stake-126122401174_1.html"
+  },
+  {
+   "claim": "Swara Baby Products reported a 35% rise in quarterly net profit to Rs 21.8 crore",
+   "label": "supports",
+   "about": "Swara Baby Products shares rally nearly 10% after Q2 profit rises 35% YoY",
+   "url": "https://www.business-standard.com/markets/news/swara-baby-products-shares-rally-nearly-10-after-q2-profit-rises-35-yoy-126122400277_1.html"
+  },
+  {
+   "claim": "Swara Baby Products reported a 35% fall in quarterly net profit",
+   "label": "contradicts",
+   "about": "Swara Baby Products shares rally nearly 10% after Q2 profit rises 35% YoY",
+   "url": "https://www.business-standard.com/markets/news/swara-baby-products-shares-rally-nearly-10-after-q2-profit-rises-35-yoy-126122400277_1.html"
+  },
+  {
+   "claim": "Bosch shares fell 11%",
+   "label": "supports",
+   "about": "Bosch share price slips 11% on huge volume after 34% rally in one month",
+   "url": "https://www.business-standard.com/markets/news/bosch-share-price-slips-11-on-huge-volume-after-34-rally-in-past-1-month-126122400477_1.html"
+  },
+  {
+   "claim": "Bosch shares gained 11%",
+   "label": "contradicts",
+   "about": "Bosch share price slips 11% on huge volume after 34% rally in one month",
+   "url": "https://www.business-standard.com/markets/news/bosch-share-price-slips-11-on-huge-volume-after-34-rally-in-past-1-month-126122400477_1.html"
+  },
+  {
+   "claim": "$332 billion of new copper mine investment is needed by 2050",
+   "label": "supports",
+   "about": "Copper faces a $332 billion mining investment gap even as prices slide",
+   "url": "https://www.cnbc.com/2026/12/25/copper-prices-supply-mining.html"
+  },
+  {
+   "claim": "$95 billion of new copper mine investment is needed by 2050",
+   "label": "contradicts",
+   "about": "Copper faces a $332 billion mining investment gap even as prices slide",
+   "url": "https://www.cnbc.com/2026/12/25/copper-prices-supply-mining.html"
+  },
+  {
+   "claim": "Aeroflex Industries raised ₹200.53 crore",
+   "label": "supports",
+   "about": "Aeroflex Industries shares surge 8% on ₹200.53 crore expansion plan",
+   "url": "https://www.business-standard.com/markets/news/aeroflex-industries-shares-surge-8-on-200-53-crore-expansion-plan-126122400457_1.html"
+  },
+  {
+   "claim": "Aeroflex Industries raised ₹750 crore",
+   "label": "contradicts",
+   "about": "Aeroflex Industries shares surge 8% on ₹200.53 crore expansion plan",
+   "url": "https://www.business-standard.com/markets/news/aeroflex-industries-shares-surge-8-on-200-53-crore-expansion-plan-126122400457_1.html"
+  },
+  {
+   "claim": "A fire broke out at Insolation Energy's factory in Jaipur on December 25, 2026",
+   "label": "supports",
+   "about": "Insolation Energy Ltd (543620)",
+   "url": "https://www.bseindia.com/xml-data/corpfiling/AttachLive/60e419d2-98c1-4cdf-ae60-780f3d0b86a6.pdf"
+  },
+  {
+   "claim": "No fire took place at Insolation Energy's factory in Jaipur",
+   "label": "contradicts",
+   "about": "Insolation Energy Ltd (543620)",
+   "url": "https://www.bseindia.com/xml-data/corpfiling/AttachLive/60e419d2-98c1-4cdf-ae60-780f3d0b86a6.pdf"
+  },
+  {
+   "claim": "The rupee rose 8 paise to 92.71 against the dollar in early trade",
+   "label": "supports",
+   "about": "Rupee rises 8 paise to 92.71 against US dollar in early trade",
+   "url": "https://economictimes.indiatimes.com/markets/forex/forex-news/rupee-rises-8-paise-to-92-71-against-us-dollar-in-early-trade/articleshow/137003841.cms"
+  },
+  {
+   "claim": "The rupee fell 8 paise against the dollar in early trade on Thursday",
+   "label": "contradicts",
+   "about": "Rupee rises 8 paise to 92.71 against US dollar in early trade",
+   "url": "https://economictimes.indiatimes.com/markets/forex/forex-news/rupee-rises-8-paise-to-92-71-against-us-dollar-in-early-trade/articleshow/137003841.cms"
+  },
+  {
+   "claim": "Nissan shares surged on reports of cooperation with Toyota",
+   "label": "supports",
+   "about": "Nissan shares surge 15% on Toyota tie-up talks: 5 things to know",
+   "url": "https://economictimes.indiatimes.com/markets/us-stocks/wall-street-guide/nissan-shares-surge-15-on-toyota-tie-up-talks-5-things-to-know/slideshow/137003572.cms"
+  },
+  {
+   "claim": "Nissan shares plunged on reports of cooperation with Toyota",
+   "label": "contradicts",
+   "about": "Nissan shares surge 15% on Toyota tie-up talks: 5 things to know",
+   "url": "https://economictimes.indiatimes.com/markets/us-stocks/wall-street-guide/nissan-shares-surge-15-on-toyota-tie-up-talks-5-things-to-know/slideshow/137003572.cms"
+  },
+  {
+   "claim": "The Regency Fincorp board will meet on 30/12/2026",
+   "label": "supports",
+   "about": "Regency Fincorp Ltd (540175)",
+   "url": "https://www.bseindia.com/xml-data/corpfiling/AttachLive/bca659a6-0c46-4122-bfcf-65089eedf51b.pdf"
+  },
+  {
+   "claim": "The Regency Fincorp board meeting has been cancelled",
+   "label": "contradicts",
+   "about": "Regency Fincorp Ltd (540175)",
+   "url": "https://www.bseindia.com/xml-data/corpfiling/AttachLive/bca659a6-0c46-4122-bfcf-65089eedf51b.pdf"
+  }
+ ]
+}
