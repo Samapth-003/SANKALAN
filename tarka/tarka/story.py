@@ -62,7 +62,7 @@ MARKET_REPORT = re.compile(
     re.I,
 )
 TIPS = re.compile(
-    r"stocks? to (?:watch|buy|sell|track)|trade setup|trading (?:guide|ideas?|strategy)|technical|chart|breakout|resistance|support (?:at|for|level|seen|zone)|f&o|option(?:s)? (?:data|strategy)|\bvwap\b|\bmacd\b|\brsi\b|crossover|multibagger|top picks?|should you (?:buy|sell|invest)|stocks in (?:focus|news|radar)|in focus(?! (?:as|after|on)\b)|buzzing|trending stocks?|how to|explained|key things|things to know|what to expect|market holiday|markets? closed|podcast|podcasts?|wealth (?:creators?|destroyers?)|stock (?:ideas?|picks?|recommendations?)|(?:buy|sell) or (?:sell|hold|buy)|do you own|returns? in|outlook for|market prediction|strategy",
+    r"stocks? to (?:watch|buy|sell|track)|trade setup|trading (?:guide|ideas?|strategy)|technical|chart|breakout|resistance|support (?:at|for|level|seen|zone)|f&o|option(?:s)? (?:data|strategy)|\bvwap\b|\bmacd\b|\brsi\b|crossover|multibagger|top picks?|should you (?:buy|sell|invest)|stocks in (?:focus|news|radar)|in focus(?! (?:as|after|on)\b)|buzzing|trending stocks?|how to|explained|key things|things to know|what to expect|wish ?lists?|market holiday|markets? closed|podcast|podcasts?|wealth (?:creators?|destroyers?)|stock (?:ideas?|picks?|recommendations?)|(?:buy|sell) or (?:sell|hold|buy)|do you own|returns? in|outlook for|market prediction|strategy",
     re.I,
 )
 ROUTINE_FILING = re.compile(

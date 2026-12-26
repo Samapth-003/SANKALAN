@@ -1,4 +1,10 @@
-# SANKALAN — Financial news intelligence (development prototype)
+# SANKALAN 2.0
+
+**Open it: https://samapth-003.github.io/SANKALAN/**
+
+The page is in [sankalan-2.1](sankalan-2.1), the design of the 2.1 project. It is updated about every 30 minutes by `.github/workflows/publish-news.yml`, and its README explains how. The rest of this file is about the first prototype, `index.html`.
+
+## The first prototype: SANKALAN — Financial news intelligence (development prototype)
 
 Public GitHub repository for the SANKALAN news-only web application. The starting site preserves the Global News, Indian News, Sub Nifty/NSE, BSE/Sensex, Watchlist, Sector Heatmap, and Calendar/P&L pages.
 

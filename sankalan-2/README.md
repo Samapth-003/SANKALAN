@@ -1,6 +1,6 @@
 # SANKALAN 2.0
 
-The page online, https://samapth-003.github.io/SANKALAN/, is the `frontend` app of this repository. This folder reads and checks the news for it. `frontend/scripts/publish.mjs` puts the two together. The page in `web/` here is only used by `run.py`.
+The page online, https://samapth-003.github.io/SANKALAN/, is in `sankalan-2.1`. This folder reads more news websites for it, and `sankalan-2.1/build/join.py` adds their stories. The page in `web/` here is only used by `run.py`.
 
 One page with the news that affects your team. The app reads the websites you choose, leaves out likely fake news and stories on other subjects, and publishes the rest.
 

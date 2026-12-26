@@ -27,6 +27,7 @@ def test_company_names(title, expected):
 @pytest.mark.parametrize("title, form", [
     ("Sensex ends 500 points higher", "market_report"),
     ("Stocks to watch: TCS, Infosys", "tips"),
+    ("Budget 2027: Mutual Fund Investors' Wishlist, From Debt Fund Tax To ELSS", "tips"),
     ("Infosys shares in focus as board approves buyback", "event"),
     ("Closure of Trading Window", "routine_filing"),
     ("Money Market Operations as on December 24, 2026", "routine_filing"),

@@ -1,0 +1,29 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Sankalan 2.0</title>
+<meta name="claude:search" content="A market news site for India that shows extracted information with the time it was extracted. It opens on foreign policy news with Brent crude, bond yields and currency values, then Indian government bodies, Nifty 50, Sensex and Bank Nifty announcements split into pre-market, market hours and post-market, media news, a watchlist and a chatbot that reads sentiment. Classic financial newspaper look. Also called a market dashboard or news terminal.">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Newsreader:opsz,wght@6..72,500;6..72,600&family=Source+Sans+3:wght@400;500;600&display=swap">
+<link rel="stylesheet" href="app.css">
+</head>
+<body>
+<header class="top">
+  <div class="wrap mast"><a class="brand" href="#foreign">SANKALAN 2.0</a><div class="pull"><p id="run" role="status">Loading the latest extraction…</p><button id="pull" hidden>Extract now</button></div></div>
+  <nav aria-label="Pages"><div class="wrap">
+    <a href="#foreign">Foreign</a><a href="#stories">Stories</a><a href="#government">Government</a><a href="#nifty">Nifty</a><a href="#sensex">Sensex</a><a href="#banknifty">Bank Nifty</a><a href="#companies">All companies</a><a href="#links">Direct links</a><a href="#media">Media</a><a href="#watchlist">Watchlist</a><a href="#sentiment">Sentiment chat</a>
+  </div></nav>
+</header>
+<main id="main" class="wrap"></main>
+<footer><div class="wrap">
+  <p>Every item links to its source and shows when it was extracted here. Company summaries are the NSE's and BSE's own. Prices are from Yahoo Finance, the RBI and the NSE, and can be delayed.</p>
+  <p id="audit"></p>
+  <p>This site gives information only. It is not investment advice.</p>
+</div></footer>
+<div id="tip" hidden></div>
+<script src="config.js"></script>
+<script src="tone.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

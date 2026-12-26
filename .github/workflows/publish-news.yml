@@ -1,6 +1,7 @@
 # Reads the news websites whenever GitHub starts the schedule and puts the page online with GitHub Pages.
-# Lives in .github/workflows/ of the repository; sankalan-2 reads and checks the news,
-# drishti reads official notices that come without a summary, pramaan compares each story with the other websites, frontend is the page.
+# sankalan-2.1 is the page and collects most of its information. sankalan-2 reads more news websites,
+# drishti reads official notices that come without a summary, pramaan compares each story with the other sources,
+# tarka rates its effect on the indices, smriti remembers it. frontend is the earlier page, kept at earlier/.
 name: Publish SANKALAN 2.0 news
 on:
   schedule:
@@ -8,7 +9,7 @@ on:
   workflow_dispatch:
   push:
     branches: [main]
-    paths: ["sankalan-2/**", "drishti/**", "pramaan/**", "tarka/**", "smriti/**", "frontend/**", ".github/workflows/publish-news.yml"]
+    paths: ["sankalan-2.1/**", "sankalan-2/**", "drishti/**", "pramaan/**", "tarka/**", "smriti/**", "frontend/**", ".github/workflows/publish-news.yml"]
 permissions:
   contents: read
   pages: write
@@ -31,6 +32,8 @@ jobs:
       - uses: actions/setup-node@v6
         with:
           node-version: 22
+      - name: Find the page's address
+        run: echo "PAGE=https://${GITHUB_REPOSITORY_OWNER,,}.github.io/${GITHUB_REPOSITORY#*/}/" >> "$GITHUB_ENV"
       # The Federal Reserve and the ECB send headlines without a summary. If this fails, the news goes out as before.
       - name: Write the missing summaries of official notices (DRISHTI)
         continue-on-error: true
@@ -39,13 +42,19 @@ jobs:
           python -m venv /tmp/drishti
           /tmp/drishti/bin/pip install --quiet ./drishti
           /tmp/drishti/bin/python -m drishti.sankalan --settings sankalan-2/defaults.json --out summaries.json \
-            --previous "https://${GITHUB_REPOSITORY_OWNER,,}.github.io/${GITHUB_REPOSITORY#*/}/"
-      - name: Read and check the news
+            --previous "$PAGE"
+      - name: Read the news websites
         working-directory: sankalan-2
         run: >
           python publish.py --out ../news --summaries ../summaries.json
-          --previous "https://${GITHUB_REPOSITORY_OWNER,,}.github.io/${GITHUB_REPOSITORY#*/}/"
+          --previous "$PAGE"
           --edit-url "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/edit/main/sankalan-2/defaults.json"
+      - name: Collect the news, prices and company announcements
+        working-directory: sankalan-2.1
+        run: |
+          python build/join.py start --previous "$PAGE" --first https://samapth-003.github.io/SANKALAN-2.0/
+          python build/collect.py
+          python build/join.py join --news ../news --out ../joined
       # If anything in the PRAMAAN steps fails, the news is published without its results.
       - name: Find the PRAMAAN models from an earlier run
         id: models
@@ -75,13 +84,13 @@ jobs:
             pramaan/models/nli
             pramaan/models/encoder
           key: ${{ steps.models.outputs.cache-primary-key }}
-      - name: Compare each story with the other websites (PRAMAAN)
+      - name: Compare each story with the other sources (PRAMAAN)
         continue-on-error: true
-        timeout-minutes: 6
+        timeout-minutes: 8
         working-directory: pramaan
         run: |
           pip install --quiet -r requirements.txt
-          python -m pramaan.sankalan --news ../news
+          python -m pramaan.sankalan --news ../joined
       # If this fails, the news is published without TARKA's ratings.
       - name: Rate how much each story could move the indices (TARKA)
         continue-on-error: true
@@ -89,12 +98,22 @@ jobs:
         working-directory: tarka
         run: |
           pip install --quiet -r requirements.txt
-          python -m tarka page ../news
-      - name: Write the SANKALAN page with the checked news, quotes and charts
+          python -m tarka page ../joined
+      - name: Write the SANKALAN page
+        run: |
+          (cd sankalan-2.1 && python build/join.py finish --news ../news --joined ../joined)
+          mkdir -p online/api
+          cp -r sankalan-2.1/site/. online/
+          cp news/state.json online/ # the next run continues from it
+      # The page before 26 December 2026. It has the profit and loss calendar and the heatmaps, which SMRITI also reads.
+      - name: Write the earlier page
+        continue-on-error: true
+        timeout-minutes: 3
         working-directory: frontend
-        run: >
-          node scripts/publish.mjs --news ../news --out ../site
-          --previous "https://${GITHUB_REPOSITORY_OWNER,,}.github.io/${GITHUB_REPOSITORY#*/}/"
+        run: |
+          curl -sfL -o /dev/null "${PAGE}earlier/api/market" && from="${PAGE}earlier/" || from="$PAGE"
+          node scripts/publish.mjs --news ../news --out ../online/earlier --previous "$from"
+          cp -r ../online/earlier/api/heatmap ../online/api/
       # If anything in the SMRITI steps fails, the page is published without the story history, and the next
       # run continues from the copy that the cache keeps once a day.
       - name: Find the date for SMRITI's copy
@@ -112,12 +131,12 @@ jobs:
         timeout-minutes: 3
         working-directory: smriti
         run: >
-          python history.py --news ../news --site ../site --backup backup
-          --previous "https://${GITHUB_REPOSITORY_OWNER,,}.github.io/${GITHUB_REPOSITORY#*/}/"
+          python history.py --news ../joined --site ../online --backup backup
+          --previous "$PAGE"
       - uses: actions/upload-pages-artifact@v5
         with:
           name: page-${{ github.run_attempt }} # so that a failed run can be started again
-          path: site
+          path: online
       - id: deploy
         uses: actions/deploy-pages@v5
         with:

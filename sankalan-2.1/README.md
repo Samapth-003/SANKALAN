@@ -1,0 +1,31 @@
+# The SANKALAN page (2.1)
+
+The page at https://samapth-003.github.io/SANKALAN/. It comes from the [SANKALAN-2.0 repository](https://github.com/Samapth-003/SANKALAN-2.0) of the 2.1 project, copied on 26 December 2026 at commit 6c4df1e, with the checks of this repository added.
+
+## What is different from the 2.1 project
+
+- More stories: `build/join.py` adds those that only `sankalan-2` reads, such as Economic Times, CNBC and the US Bureau of Labor Statistics.
+- **Checks** under a story: what PRAMAAN found at the other sources and how TARKA rates its effect on the indices.
+- **Before the market opens** at the top of the first page: up to five stories since the last close that TARKA rates Matters.
+- It updates about every 30 minutes on every day, started by `.github/workflows/news-timer.yml`.
+- There is no `data` branch. Each run takes the news of the last 7 days back from the page that is online.
+
+`build/collect.py`, `build/judge.py` and `site/tone.js` are exact copies. To take over a newer version of the 2.1 project, copy those again, and compare `site/app.js`, `site/app.css`, `site/index.html`, `site/config.js` and `build/topics.json` by hand.
+
+## One update
+
+1. `build/join.py start` gets the earlier news from the page.
+2. `build/collect.py` reads the feeds, the NSE and BSE announcements and the prices.
+3. `build/join.py join` adds the stories from `sankalan-2`, sorts all of them and writes them for the models.
+4. PRAMAAN and TARKA add their results, and `build/join.py finish` puts them into the page's news.
+5. SMRITI remembers the stories in `api/story-history.json`.
+
+If PRAMAAN, TARKA or SMRITI fails, the page goes online without that part. If the collecting fails, the page that is online stays.
+
+## Change it
+
+- What matters to the team, and the trust in each publisher: `build/topics.json`.
+- The feeds: `FEEDS` in `build/collect.py`. The extra websites: `sankalan-2/defaults.json`, and `SOURCES` in `build/join.py`.
+
+Tests: `node --test tests/*.mjs`, and `python3 tests/test_join.py`, `test_judge.py` and `test_days.py`.
+On your own computer: `python3 build/collect.py`, then `python3 -m http.server -d site 8000`.

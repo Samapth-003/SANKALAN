@@ -1,0 +1,8 @@
+__pycache__/
+# Written by each run. The page that is online keeps the news of the last 7 days.
+history/
+site/data/news.json
+site/data/company.json
+site/data/market.json
+site/data/prices.json
+site/data/runs.json

@@ -1,0 +1,32 @@
+"""Run: python3 tests/test_judge.py"""
+import sys, unittest
+from datetime import datetime, timedelta
+from pathlib import Path
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent / 'build'))
+from judge import judge
+
+NOW = datetime.fromisoformat('2026-12-24T12:00:00+05:30')
+def story(source, title, text='', **more): return dict(id=source + title, source=source, title=title, text=text, url='https://x.in', time=NOW.isoformat(), seen=NOW.isoformat(), **more)
+def sort(*items, checks=()): return judge(list(items), list(checks), NOW, lambda x: datetime.fromisoformat(x.get('time') or x['seen']))
+
+class Judge(unittest.TestCase):
+    def test_published(self): self.assertEqual(sort(story('Mint', 'Nifty slips as crude jumps'))[0]['sort'], 'published')
+    def test_other_subject(self): self.assertEqual(sort(story('Mint', 'Ten films to watch this weekend'))[0]['sort'], 'off_topic')
+    def test_ignored(self): self.assertEqual(sort(story('SEBI', 'SEBI Completion Order for Recovery Certificate No. 4'))[0]['sort'], 'off_topic')
+    def test_needs_a_second_source(self):
+        self.assertEqual(sort(story('Trade Brains', 'RBI holds repo rate at 6% in December review'))[0]['sort'], 'unsure')
+        a, b = sort(story('Trade Brains', 'RBI holds repo rate at 6% in December review'), story('Mint', 'RBI holds repo rate steady at 6% in December'))
+        self.assertEqual((a['sort'], b['sort'], b['also'][0][0]), ('repeat', 'published', 'Trade Brains'))
+    def test_fact_checker(self):
+        c = dict(source='Alt News', title='No, RBI has not banned 500 rupee notes; viral claim is false', url='https://c.in')
+        x = sort(story('Mint', 'RBI bans 500 rupee notes from January'), checks=[c])[0]
+        self.assertEqual((x['sort'], x['check']), ('fake', 'https://c.in')); self.assertIn('Alt News disputes a similar claim', x['why'])
+    def test_warning_signs(self):
+        x = sort(story('Trade Brains', 'SHOCKING!! Nifty secret they hide, share before deleted'))[0]
+        self.assertEqual(x['sort'], 'fake'); self.assertGreaterEqual(len(x['why']), 4)
+    def test_names_need_their_capitals(self): self.assertEqual(sort(story('Mint', 'A titan of the stage returns'))[0]['sort'], 'off_topic')
+    def test_old_news_does_not_confirm(self):
+        old = story('Mint', 'RBI holds repo rate steady at 6% in December'); old['time'] = (NOW - timedelta(days=9)).isoformat()
+        self.assertEqual(sort(story('Trade Brains', 'RBI holds repo rate at 6% in December review'), old)[0]['sort'], 'unsure')
+
+if __name__ == '__main__': unittest.main()
