@@ -8,10 +8,11 @@
 There is no such source for gold, for foreign share indices or for the level of the Sensex, so they are not shown.
 The live Brent price is not collected here: the reader's browser loads it from TradingView, see site/app.js.
 """
-import csv, io, json, re
+import csv, io, json, math, re
 from datetime import datetime, timedelta
 
 KEEP = 23                          # days in a chart
+JUMP = .4                          # a larger move in one step is more likely an error or tampering than a price
 OIL_EVERY = timedelta(hours=6)     # the file changes once a day at most
 ECB = 'https://www.ecb.europa.eu/stats/eurofxref/eurofxref-hist-90d.xml'
 TREASURY = 'https://home.treasury.gov/resource-center/data-chart-center/interest-rates/'
@@ -28,13 +29,16 @@ def make(group, label, unit, days, source, url, stamp, old=None, time=None, move
     if not days: raise ValueError('no values')
     if old and old.get('source') == source: days = dict(old['days']) | days
     rows = sorted(days.items())[-KEEP:]
+    last = rows[-1][1]
+    if not math.isfinite(last) or last <= 0 or len(rows) > 1 and abs(last / rows[-2][1] - 1) > JUMP: raise ValueError(f'{label} of {last} does not look right')
     q = dict(group=group, label=label, unit=unit, value=rows[-1][1], time=time or rows[-1][0], seen=stamp, source=source, url=url, days=[list(r) for r in rows])
     if move is None and len(rows) > 1: move = rows[-1][1] - rows[-2][1]
     if move is not None: q['change'], q['pct'] = round(move, 4), round(move / (q['value'] - move) * 100, 2)
     return q
 
 def number(text):
-    try: return float(text)
+    """None for anything that is not a number, such as 'nan'."""
+    try: return n if math.isfinite(n := float(text)) else None
     except (TypeError, ValueError): return None
 
 def oil(text, stamp, old):

@@ -72,7 +72,8 @@ def extra(item, stamp):
     """A story of sankalan-2 in the page's form, or None when it does not belong on the page."""
     if item['source_name'] not in SOURCES: return None
     page, who, strict = SOURCES[item['source_name']]
-    url, title, text = address(item['url']), item['title'], item.get('summary') or ''
+    url, title, text = address(item['url']), item['title'][:400], item.get('summary') or ''
+    if not collect.belongs(url, who): return None
     hay = title + ' ' + text
     if strict and not collect.MARKET.search(hay): return None
     found = datetime.fromisoformat(item['found']).astimezone(collect.IST)

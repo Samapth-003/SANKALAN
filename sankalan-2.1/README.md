@@ -28,10 +28,19 @@ The page at https://samapth-003.github.io/SANKALAN/. It comes from the [SANKALAN
 
 If PRAMAAN, TARKA or SMRITI fails, the page goes online without that part. If the collecting fails, the page that is online stays.
 
+## Safety
+
+- The page has no server, no sign-in and no key, so there is nothing secret in it. Never put a key into `site/`.
+- The browser runs scripts of this site alone (Content-Security-Policy in `site/index.html`). TradingView's chart stays in a frame of its own.
+- `HOMES` in `build/collect.py` lists the websites of each publisher. Links to other addresses are left out. A new feed needs its publisher there.
+- Text loses characters that cannot be seen. A price that moves by more than 40% in one step (`JUMP` in `build/prices.py`) is held back, and the earlier one stays.
+- A yellow notice appears when the last extraction is more than 90 minutes old.
+- On GitHub, the job that reads the websites cannot change anything. The actions and Python packages are fixed to exact versions, see `.github/workflows/publish-news.yml`.
+
 ## Change it
 
 - What matters to retail traders, and the trust in each publisher: `build/topics.json`.
 - The feeds: `FEEDS` in `build/collect.py`. The extra websites: `sankalan-2/defaults.json`, and `SOURCES` in `build/join.py`.
 
-Tests: `node --test tests/*.mjs`, and `python3 tests/test_join.py`, `test_judge.py` and `test_days.py`.
+Tests: `node --test tests/*.mjs`, and `python3 tests/test_join.py`, `test_judge.py`, `test_days.py`, `test_prices.py` and `test_safety.py`.
 On your own computer: `python3 build/collect.py`, then `python3 -m http.server -d site 8000`.
