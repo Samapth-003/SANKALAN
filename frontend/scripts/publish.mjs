@@ -31,7 +31,8 @@ export function marketPayload(view, observed) {
       indexes: group === "channels" ? indexesFor(text) : [],
       links: item.also.map(other => ({ name: other.name, url: other.url })),
       checks: `Credibility ${item.score} of 100. ` + item.reasons.join(". ") + ".",
-      ...(item.pramaan ? { pramaan: item.pramaan } : {})
+      ...(item.pramaan ? { pramaan: item.pramaan } : {}),
+      ...(item.tarka ? { tarka: item.tarka, tarkaVerdict: item.tarkaVerdict, tarkaSize: item.tarkaSize } : {})
     };
   };
   return {

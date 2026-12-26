@@ -1,0 +1,32 @@
+{
+  "about": "Members of NIFTY 50, Bank Nifty and SENSEX, and the names by which news calls them. A name in capitals only matches capitals.",
+  "names": {
+    "ADANIENT": ["Adani Enterprises", "Adani Group"], "ADANIPORTS": ["Adani Ports", "APSEZ"], "APOLLOHOSP": ["Apollo Hospitals"],
+    "ASIANPAINT": ["Asian Paints"], "AXISBANK": ["Axis Bank"], "BAJAJ-AUTO": ["Bajaj Auto"], "BAJAJFINSV": ["Bajaj Finserv"],
+    "BAJFINANCE": ["Bajaj Finance"], "BEL": ["Bharat Electronics", "BEL"], "BHARTIARTL": ["Bharti Airtel", "Airtel"],
+    "BSE": ["BSE Ltd", "BSE Limited"], "CIPLA": ["Cipla"], "COALINDIA": ["Coal India"], "DRREDDY": ["Dr Reddy", "Dr. Reddy"],
+    "EICHERMOT": ["Eicher Motors", "Royal Enfield"], "ETERNAL": ["Eternal Ltd", "Eternal Limited", "Eternal share", "Eternal Q", "Zomato", "Blinkit"],
+    "GRASIM": ["Grasim"], "HCLTECH": ["HCL Tech", "HCLTech", "HCL Technologies"], "HDFCBANK": ["HDFC Bank"],
+    "HDFCLIFE": ["HDFC Life"], "HINDALCO": ["Hindalco"], "HINDUNILVR": ["Hindustan Unilever", "HUL"],
+    "ICICIBANK": ["ICICI Bank"], "INDIGO": ["IndiGo", "InterGlobe Aviation"], "INFY": ["Infosys"], "ITC": ["ITC"],
+    "JIOFIN": ["Jio Financial"], "JSWSTEEL": ["JSW Steel"], "KOTAKBANK": ["Kotak Mahindra Bank", "Kotak Bank"],
+    "LT": ["Larsen & Toubro", "Larsen and Toubro", "L&T"], "M&M": ["Mahindra & Mahindra", "Mahindra and Mahindra", "M&M"],
+    "MARUTI": ["Maruti"], "MAXHEALTH": ["Max Healthcare"], "NESTLEIND": ["Nestle India"], "NTPC": ["NTPC"], "ONGC": ["ONGC"],
+    "POWERGRID": ["Power Grid"], "RELIANCE": ["Reliance Industries", "RIL", "Reliance Jio", "Reliance Retail", "Mukesh Ambani"],
+    "SBILIFE": ["SBI Life"], "SBIN": ["State Bank of India", "SBI"], "SHRIRAMFIN": ["Shriram Finance"], "SUNPHARMA": ["Sun Pharma"],
+    "TATACONSUM": ["Tata Consumer"], "TATASTEEL": ["Tata Steel"], "TCS": ["TCS", "Tata Consultancy"], "TECHM": ["Tech Mahindra"],
+    "TITAN": ["Titan Company", "Titan"], "TMPV": ["Tata Motors", "JLR", "Jaguar Land Rover"], "TRENT": ["Trent"],
+    "ULTRACEMCO": ["UltraTech"],
+    "AUBANK": ["AU Small Finance"], "BANKBARODA": ["Bank of Baroda"], "CANBK": ["Canara Bank"], "FEDERALBNK": ["Federal Bank"],
+    "IDFCFIRSTB": ["IDFC First"], "INDUSINDBK": ["IndusInd Bank"], "PNB": ["Punjab National Bank", "PNB"],
+    "UNIONBANK": ["Union Bank of India"], "YESBANK": ["Yes Bank"]
+  },
+  "not_the_same": {
+    "M&M": ["M&M Financ", "Mahindra & Mahindra Financ", "Mahindra and Mahindra Financ"], "PNB": ["PNB Housing", "PNB Gilts", "PNB MetLife"],
+    "SBIN": ["SBI Life", "SBI Card", "SBI Funds", "SBI MF", "SBI Mutual", "SBI Securities", "SBI Caps", "SBI Research", "SBI Sensex", "SBI Nifty"],
+    "LT": ["L&T Tech", "L&T Finance", "L&T Infotech", "L&T Mutual"], "ITC": ["ITC Hotels"], "BEL": ["Bel Air"],
+    "TITAN": ["Titan Biotech", "Titan Securities", "Titan Intech", "Titan Sub"],
+    "ICICIBANK": [], "INFY": [], "TCS": [], "FEDERALBNK": ["Federal Bank of", "Federal Bank official"],
+    "ADANIPORTS": [], "HDFCBANK": []
+  }
+}

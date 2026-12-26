@@ -307,3 +307,16 @@ test("the news summary uses the shortest recent period that has stories", async 
   assert.equal(checkedSummary(rows.slice(3), now).days, 3);
   assert.equal(checkedSummary([], now), null);
 });
+
+test("TARKA's rating reaches the page and survives a later copy without one", async () => {
+  const { marketPayload } = await import("../scripts/publish.mjs");
+  const rating = { tarka: "Matters. Why.", tarkaVerdict: "Matters", tarkaSize: "about 56 NIFTY points" };
+  const item = { title: "A", summary: "", url: "https://example.com/t", source_name: "BBC", published: "2026-12-24T05:00:00Z", found: "2026-12-24T06:00:00Z", also: [], score: 75, reasons: ["x"], status: "published" };
+  const view = { last_refresh: { at: "2026-12-24T06:00:00Z", sources: {} }, settings: { sources: [], team: "our team" }, items: [{ ...item, ...rating }] };
+  assert.equal(marketPayload(view, {}).articles[0].tarkaSize, rating.tarkaSize);
+  assert.equal("tarka" in marketPayload({ ...view, items: [item] }, {}).articles[0], false);
+  const saved = { ...seedArticles[0], ...rating };
+  assert.equal(savedArticles([saved])[0].tarkaVerdict, "Matters");
+  assert.equal(combineArticles([saved, seedArticles[0]])[0].tarkaVerdict, "Matters");
+  assert.equal(combineArticles([saved, { ...saved, tarkaVerdict: "Watch" }])[0].tarkaVerdict, "Watch");
+});

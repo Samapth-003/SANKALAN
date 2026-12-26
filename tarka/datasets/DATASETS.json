@@ -1,0 +1,10 @@
+{
+ "collected": "2026-12-26",
+ "datasets": [
+  {"name": "Headlines 2020-2026", "source": "https://huggingface.co/datasets/mveen3/Six_Year_Indian_Stock_Market_Dataset-News_and_Ticker", "version": "7a03a7bd3cfe89da7788692a68045dd41a0a3236", "licence": "MIT according to the uploader. The headlines belong to Business Standard, Economic Times, Financial Express and Moneycontrol, so they are not in this package", "size": "311,262 rows, 303,053 after removing repeats", "split": "2020-2023 training, 2024 choosing settings, January 2025 to March 2026 test", "labels": "none; what prices did afterwards is used", "quality": "dates without a time of day"},
+  {"name": "Daily prices", "source": "https://huggingface.co/datasets/xxparthparekhxx/indian-stock-market-minute-data", "version": "78b0166ece8a536b7e14788bcede475a3201338e", "licence": "MIT", "size": "2,097 sessions from June 2018 to 13 November 2026 used", "quality": "adjusted for splits and bonuses, not for dividends. Shares delisted before 2026 are missing"},
+  {"name": "SENSEX", "source": "https://huggingface.co/datasets/EduDevCommons/Indian_Stock_Market_Indices-SENSEX_NIFTY_etc", "version": "3746b2d6a9d6db53d8c69e83cd041280b659cf4b", "licence": "Apache 2.0", "quality": "ends 10 August 2026"},
+  {"name": "Published NIFTY weights", "source": "https://huggingface.co/datasets/AMP4010/Historical_Nifty_50_Constituent_Weights_20Y", "licence": "CC BY-NC-SA 4.0. Only read for the test; nothing from it is in this package", "quality": "monthly, ends August 2025"},
+  {"name": "Reading labels", "file": "reading_labels.json", "size": "120", "labels": "by Claude", "quality": "used up: its mistakes have been looked at"}
+ ]
+}

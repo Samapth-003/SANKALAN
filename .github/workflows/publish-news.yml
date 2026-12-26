@@ -8,7 +8,7 @@ on:
   workflow_dispatch:
   push:
     branches: [main]
-    paths: ["sankalan-2/**", "pramaan/**", "frontend/**", ".github/workflows/publish-news.yml"]
+    paths: ["sankalan-2/**", "pramaan/**", "tarka/**", "frontend/**", ".github/workflows/publish-news.yml"]
 permissions:
   contents: read
   pages: write
@@ -73,6 +73,14 @@ jobs:
         run: |
           pip install --quiet -r requirements.txt
           python -m pramaan.sankalan --news ../news
+      # If this fails, the news is published without TARKA's ratings.
+      - name: Rate how much each story could move the indices (TARKA)
+        continue-on-error: true
+        timeout-minutes: 3
+        working-directory: tarka
+        run: |
+          pip install --quiet -r requirements.txt
+          python -m tarka page ../news
       - name: Write the SANKALAN page with the checked news, quotes and charts
         working-directory: frontend
         run: >

@@ -1,0 +1,285 @@
+{
+ "fitted_on": "2020-2024",
+ "kinds": {
+  "rbi_policy": {
+   "NIFTY": {
+    "days": 218,
+    "measured": 0.0051,
+    "error": 0.1307,
+    "extra": 0.0485
+   },
+   "BANKNIFTY": {
+    "days": 218,
+    "measured": 0.0218,
+    "error": 0.1358,
+    "extra": 0.0623
+   }
+  },
+  "budget_tax": {
+   "NIFTY": {
+    "days": 249,
+    "measured": 0.1743,
+    "error": 0.1449,
+    "extra": 0.1659
+   },
+   "BANKNIFTY": {
+    "days": 249,
+    "measured": 0.1009,
+    "error": 0.1447,
+    "extra": 0.1178
+   }
+  },
+  "india_election": {
+   "NIFTY": {
+    "days": 93,
+    "measured": 0.5087,
+    "error": 0.3006,
+    "extra": 0.2601
+   },
+   "BANKNIFTY": {
+    "days": 93,
+    "measured": 0.5018,
+    "error": 0.317,
+    "extra": 0.2501
+   }
+  },
+  "us_fed": {
+   "NIFTY": {
+    "days": 791,
+    "measured": 0.0399,
+    "error": 0.0717,
+    "extra": 0.0467
+   },
+   "BANKNIFTY": {
+    "days": 791,
+    "measured": 0.0505,
+    "error": 0.0727,
+    "extra": 0.0562
+   }
+  },
+  "us_data": {
+   "NIFTY": {
+    "days": 220,
+    "measured": -0.0787,
+    "error": 0.1301,
+    "extra": 0.0
+   },
+   "BANKNIFTY": {
+    "days": 220,
+    "measured": -0.0129,
+    "error": 0.1352,
+    "extra": 0.0068
+   }
+  },
+  "india_inflation": {
+   "NIFTY": {
+    "days": 88,
+    "measured": 0.27,
+    "error": 0.2811,
+    "extra": 0.124
+   },
+   "BANKNIFTY": {
+    "days": 88,
+    "measured": 0.3211,
+    "error": 0.2969,
+    "extra": 0.1346
+   }
+  },
+  "india_growth": {
+   "NIFTY": {
+    "days": 297,
+    "measured": 0.3326,
+    "error": 0.1635,
+    "extra": 0.2194
+   },
+   "BANKNIFTY": {
+    "days": 297,
+    "measured": 0.2893,
+    "error": 0.1549,
+    "extra": 0.1996
+   }
+  },
+  "trade_tariff": {
+   "NIFTY": {
+    "days": 305,
+    "measured": 0.0839,
+    "error": 0.1185,
+    "extra": 0.0881
+   },
+   "BANKNIFTY": {
+    "days": 305,
+    "measured": 0.021,
+    "error": 0.1148,
+    "extra": 0.0406
+   }
+  },
+  "war_security": {
+   "NIFTY": {
+    "days": 671,
+    "measured": 0.0372,
+    "error": 0.0758,
+    "extra": 0.0451
+   },
+   "BANKNIFTY": {
+    "days": 671,
+    "measured": 0.0582,
+    "error": 0.0804,
+    "extra": 0.064
+   }
+  },
+  "crude_oil": {
+   "NIFTY": {
+    "days": 699,
+    "measured": 0.0193,
+    "error": 0.0738,
+    "extra": 0.026
+   },
+   "BANKNIFTY": {
+    "days": 699,
+    "measured": 0.0618,
+    "error": 0.0832,
+    "extra": 0.0637
+   }
+  },
+  "health_shock": {
+   "NIFTY": {
+    "days": 872,
+    "measured": 0.0493,
+    "error": 0.069,
+    "extra": 0.0547
+   },
+   "BANKNIFTY": {
+    "days": 872,
+    "measured": 0.0248,
+    "error": 0.0722,
+    "extra": 0.0335
+   }
+  },
+  "banking_stress": {
+   "NIFTY": {
+    "days": 260,
+    "measured": 0.0849,
+    "error": 0.1459,
+    "extra": 0.0902
+   },
+   "BANKNIFTY": {
+    "days": 260,
+    "measured": 0.156,
+    "error": 0.1473,
+    "extra": 0.1363
+   }
+  },
+  "sovereign_rating": {
+   "NIFTY": {
+    "days": 21,
+    "measured": 0.2991,
+    "error": 0.4952,
+    "extra": 0.0849
+   },
+   "BANKNIFTY": {
+    "days": 21,
+    "measured": 0.6134,
+    "error": 0.812,
+    "extra": 0.0822
+   }
+  },
+  "market_rules": {
+   "NIFTY": {
+    "days": 613,
+    "measured": 0.1031,
+    "error": 0.0816,
+    "extra": 0.0919
+   },
+   "BANKNIFTY": {
+    "days": 613,
+    "measured": 0.0791,
+    "error": 0.0911,
+    "extra": 0.0698
+   }
+  },
+  "foreign_flows": {
+   "NIFTY": {
+    "days": 922,
+    "measured": 0.063,
+    "error": 0.0636,
+    "extra": 0.0595
+   },
+   "BANKNIFTY": {
+    "days": 922,
+    "measured": 0.0735,
+    "error": 0.072,
+    "extra": 0.0679
+   }
+  },
+  "rupee": {
+   "NIFTY": {
+    "days": 536,
+    "measured": 0.0902,
+    "error": 0.0864,
+    "extra": 0.0799
+   },
+   "BANKNIFTY": {
+    "days": 536,
+    "measured": 0.0628,
+    "error": 0.097,
+    "extra": 0.0556
+   }
+  },
+  "bond_yields": {
+   "NIFTY": {
+    "days": 391,
+    "measured": 0.1444,
+    "error": 0.107,
+    "extra": 0.1178
+   },
+   "BANKNIFTY": {
+    "days": 391,
+    "measured": 0.2203,
+    "error": 0.1188,
+    "extra": 0.1693
+   }
+  },
+  "global_markets": {
+   "NIFTY": {
+    "days": 1207,
+    "measured": 0.0178,
+    "error": 0.0588,
+    "extra": 0.0184
+   },
+   "BANKNIFTY": {
+    "days": 1207,
+    "measured": 0.0135,
+    "error": 0.0577,
+    "extra": 0.0144
+   }
+  },
+  "monsoon": {
+   "NIFTY": {
+    "days": 96,
+    "measured": 0.0921,
+    "error": 0.2525,
+    "extra": 0.0447
+   },
+   "BANKNIFTY": {
+    "days": 96,
+    "measured": 0.067,
+    "error": 0.2637,
+    "extra": 0.034
+   }
+  },
+  "central_bank_other": {
+   "NIFTY": {
+    "days": 1031,
+    "measured": 0.0141,
+    "error": 0.0655,
+    "extra": 0.0142
+   },
+   "BANKNIFTY": {
+    "days": 1031,
+    "measured": 0.0374,
+    "error": 0.0624,
+    "extra": 0.0354
+   }
+  }
+ }
+}

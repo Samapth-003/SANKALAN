@@ -1,0 +1,8 @@
+{
+  "about": "Choices, not measurements. A story's typical effect is given as a share of a normal session's move of the index.",
+  "matters_from": 0.15,
+  "watch_from": 0.05,
+  "old_after_hours": 72,
+  "usual_absolute_share": 0.8,
+  "official_hosts": ["rbi.org.in", "sebi.gov.in", "bseindia.com", "nseindia.com", "nseindia.in", "federalreserve.gov", "ecb.europa.eu", "bls.gov", "pib.gov.in", "gov.in"]
+}

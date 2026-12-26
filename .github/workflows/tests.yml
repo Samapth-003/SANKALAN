@@ -50,6 +50,12 @@ jobs:
         run: |
           pip install --quiet -r requirements.txt pytest httpx
           python -m pytest -q
+      - name: TARKA tests
+        working-directory: tarka
+        shell: bash
+        run: |
+          pip install --quiet -r requirements-dev.txt
+          python -m pytest -q
       - name: The dashboard in index.html loads completely
         if: runner.os == 'Linux'
         run: python tests/check_dashboard.py

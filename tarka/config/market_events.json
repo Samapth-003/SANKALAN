@@ -1,0 +1,129 @@
+{
+ "about": "What TARKA assumes about each kind of market-wide news before looking at the measurements. expected_extra is the extra variance of an index in a session with such news, as a share of a normal session's variance; it is an assumption, not a measurement. reach says through which channel the news can move the indices.",
+ "how_sure": 0.2,
+ "kinds": {
+  "rbi_policy": {
+   "name": "RBI interest rate policy",
+   "expected_extra": 0.15,
+   "scheduled": true,
+   "reach": "Interest rates change the profits of banks and the borrowing costs of all companies. Banks react most.",
+   "banks_most": true
+  },
+  "budget_tax": {
+   "name": "Budget and taxes",
+   "expected_extra": 0.15,
+   "scheduled": true,
+   "reach": "Taxes and government spending change the profits of all companies, and taxes on trading change the return for investors."
+  },
+  "india_election": {
+   "name": "Indian elections",
+   "expected_extra": 0.15,
+   "scheduled": true,
+   "reach": "Who governs decides policy for all sectors."
+  },
+  "us_fed": {
+   "name": "US Federal Reserve",
+   "expected_extra": 0.1,
+   "scheduled": true,
+   "reach": "US interest rates move foreign money into and out of Indian shares."
+  },
+  "us_data": {
+   "name": "US economic data",
+   "expected_extra": 0.05,
+   "scheduled": true,
+   "reach": "US data changes what investors expect from the Federal Reserve."
+  },
+  "india_inflation": {
+   "name": "Indian inflation",
+   "expected_extra": 0.05,
+   "scheduled": true,
+   "reach": "Inflation changes what investors expect from the RBI."
+  },
+  "india_growth": {
+   "name": "Indian growth and output",
+   "expected_extra": 0.05,
+   "scheduled": true,
+   "reach": "Growth drives the profits of all companies."
+  },
+  "trade_tariff": {
+   "name": "Tariffs and trade",
+   "expected_extra": 0.1,
+   "scheduled": false,
+   "reach": "Tariffs change exports, above all of IT, medicines, metals and textiles."
+  },
+  "war_security": {
+   "name": "War and security",
+   "expected_extra": 0.1,
+   "scheduled": false,
+   "reach": "War raises the price of risk and of oil, and foreign money leaves."
+  },
+  "crude_oil": {
+   "name": "Crude oil",
+   "expected_extra": 0.075,
+   "scheduled": false,
+   "reach": "India imports most of its oil. A higher price raises inflation and weakens the rupee."
+  },
+  "health_shock": {
+   "name": "Health emergency",
+   "expected_extra": 0.1,
+   "scheduled": false,
+   "reach": "Lockdowns stop business in all sectors."
+  },
+  "banking_stress": {
+   "name": "Stress at banks",
+   "expected_extra": 0.1,
+   "scheduled": false,
+   "reach": "Trouble at one bank spreads to the others.",
+   "banks_most": true
+  },
+  "sovereign_rating": {
+   "name": "Credit rating of India",
+   "expected_extra": 0.05,
+   "scheduled": false,
+   "reach": "The rating changes what foreign investors ask for."
+  },
+  "market_rules": {
+   "name": "Rules of the stock market",
+   "expected_extra": 0.025,
+   "scheduled": false,
+   "reach": "SEBI's rules change trading volume and the profits of exchanges and brokers."
+  },
+  "foreign_flows": {
+   "name": "Foreign investors",
+   "expected_extra": 0.025,
+   "scheduled": false,
+   "reach": "Foreign investors own a large part of the biggest companies. The figures tell of trades already made."
+  },
+  "rupee": {
+   "name": "Rupee",
+   "expected_extra": 0.025,
+   "scheduled": false,
+   "reach": "A weak rupee helps exporters and drives foreign money away."
+  },
+  "bond_yields": {
+   "name": "Bond yields",
+   "expected_extra": 0.025,
+   "scheduled": false,
+   "reach": "Higher yields make shares less attractive and lower the value of the bonds that banks hold.",
+   "banks_most": true
+  },
+  "global_markets": {
+   "name": "Markets abroad",
+   "expected_extra": 0.025,
+   "scheduled": false,
+   "reach": "Indian shares often open in the direction of the US and Asia. The opening price already contains it."
+  },
+  "monsoon": {
+   "name": "Monsoon",
+   "expected_extra": 0.015,
+   "scheduled": false,
+   "reach": "Rain decides harvests, food prices and rural demand."
+  },
+  "central_bank_other": {
+   "name": "Other news from central banks",
+   "expected_extra": 0.015,
+   "scheduled": false,
+   "reach": "Rules for banks and money supply. Mostly routine."
+  }
+ }
+}
