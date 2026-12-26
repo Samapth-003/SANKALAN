@@ -117,7 +117,7 @@ const isUrl = value => {
   catch { return false; }
 };
 const textFields = ["title", "url", "summary", "source", "group", "publisher", "publishedAt", "updatedAt", "receivedAt",
-  "collectedAt", "dateOnly", "publicationRaw", "publicationZone", "publicationPrecision", "timeLabel"];
+  "collectedAt", "dateOnly", "publicationRaw", "publicationZone", "publicationPrecision", "timeLabel", "checks"];
 
 // Browser storage can hold data from an older version or a half-finished write. Keep what is readable.
 export function savedArticles(rows) {
@@ -173,6 +173,26 @@ export function combineArticles(records) {
   }
   return [...stories.values()].sort((left, right) =>
     (right.publishedAt ?? right.dateOnly ?? right.updatedAt ?? "").localeCompare(left.publishedAt ?? left.dateOnly ?? left.updatedAt ?? ""));
+}
+
+// Weekends and holidays have little news, so a section opens on its latest day that has some.
+export function latestDay(rows, today) {
+  return rows.reduce((latest, item) => {
+    const date = item.publishedAt ? inIndia(item.publishedAt)?.day : item.dateOnly;
+    return date && date <= today && date > latest ? date : latest;
+  }, "") || today;
+}
+
+// How many stories were read and what became of them, over the shortest recent period that has any.
+export function checkedSummary(checked, now = Date.now()) {
+  for (const days of [1, 3, 7, 30]) {
+    const recent = checked.filter(([at]) => now - Date.parse(at) < days * 86_400_000);
+    if (!recent.length) continue;
+    const count = (...statuses) => recent.filter(([, status]) => statuses.includes(status)).length;
+    return { days, total: recent.length, published: count("published"), unsure: count("unsure"), fake: count("fake"),
+      other: count("off_topic", "duplicate", "hidden") };
+  }
+  return null;
 }
 
 export function dayArticles(rows, date, session) {

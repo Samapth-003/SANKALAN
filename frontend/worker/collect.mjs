@@ -49,6 +49,14 @@ export function symbolsFor(text) {
   return catalogue.filter(company => found.has(company.symbol)).map(company => company.symbol);
 }
 
+export function indexesFor(text) {
+  return [
+    /\b(?:bank nifty|nifty bank|banking stocks)\b/i.test(text) ? "banks" : "",
+    /\bnifty\b/i.test(text) ? "nifty" : "",
+    /\bsensex\b/i.test(text) ? "sensex" : ""
+  ].filter(Boolean);
+}
+
 function dated(raw, zone) {
   const original = feedText(raw);
   if (dateIsValid(original)) return { dateOnly: original };
@@ -96,11 +104,7 @@ export function readFeed(xml, source, collectedAt) {
       const timestamp = dated(publication, source.publicationZone);
       const updatedAt = dated(field(item, "updated")).publishedAt;
       const keywords = title + " " + summary;
-      const relatedIndexes = source.group === "channels" ? [
-        /\b(?:bank nifty|nifty bank|banking stocks)\b/i.test(keywords) ? "banks" : "",
-        /\bnifty\b/i.test(keywords) ? "nifty" : "",
-        /\bsensex\b/i.test(keywords) ? "sensex" : ""
-      ].filter(Boolean) : [];
+      const relatedIndexes = source.group === "channels" ? indexesFor(keywords) : [];
       const rawLink = link.replace(/<!\[CDATA\[([\s\S]*?)\]\]>/g, "$1").trim();
       const issuer = source.group === "filings"
         ? feedText(field(item, "companyName") || field(item, "company") || field(item, "issuer")) : "";
@@ -240,9 +244,24 @@ function checkedQuote(url, parse) {
   return fetchText(url).then(parse).catch(() => ({}));
 }
 
+export async function collectQuotes(now = new Date()) {
+  const cutoff = new Date(+now - 35 * 86_400_000).toISOString().slice(0, 10);
+  const fredCsv = "https://fred.stlouisfed.org/graph/fredgraph.csv?id=" + quotes.map(([id]) => id).join(",") + "&cosd=" + cutoff;
+  const snapshots = await Promise.all([
+    checkedQuote(fredCsv, readFred), checkedQuote(treasuryCsvUrl(now.getUTCFullYear()), readTreasury),
+    checkedQuote(eiaPage, readEia), checkedQuote(ecbPage, readEcb)
+  ]);
+  const observed = {};
+  for (const snapshot of snapshots) {
+    for (const [id, record] of Object.entries(snapshot)) {
+      if (!observed[id] || record.date >= observed[id].date) observed[id] = record;
+    }
+  }
+  return observed;
+}
+
 export async function collectData(now = new Date()) {
   const collectedAt = now.toISOString();
-  const cutoff = new Date(+now - 35 * 86_400_000).toISOString().slice(0, 10);
   const feedJobs = feeds.filter(source => source.url).map(async source => {
     try {
       const body = await fetchText(source.url, { headers: { Accept: source.format === "nse" ? "application/json" : "application/rss+xml, application/atom+xml, application/xml, text/xml" } });
@@ -252,22 +271,7 @@ export async function collectData(now = new Date()) {
       return { source: source.name, group: source.group, available: false, articles: [] };
     }
   });
-  const year = now.getUTCFullYear();
-  const treasuryCsv = treasuryCsvUrl(year);
-  const fredCsv = "https://fred.stlouisfed.org/graph/fredgraph.csv?id=" + quotes.map(([id]) => id).join(",") + "&cosd=" + cutoff;
-  const [results, snapshots] = await Promise.all([
-    Promise.all(feedJobs),
-    Promise.all([
-      checkedQuote(fredCsv, readFred), checkedQuote(treasuryCsv, readTreasury),
-      checkedQuote(eiaPage, readEia), checkedQuote(ecbPage, readEcb)
-    ])
-  ]);
-  const observed = {};
-  for (const snapshot of snapshots) {
-    for (const [id, record] of Object.entries(snapshot)) {
-      if (!observed[id] || record.date >= observed[id].date) observed[id] = record;
-    }
-  }
+  const [results, observed] = await Promise.all([Promise.all(feedJobs), collectQuotes(now)]);
   return {
     refreshedAt: collectedAt,
     observed,

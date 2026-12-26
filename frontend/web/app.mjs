@@ -1,7 +1,7 @@
 import { bankSymbols, capGroups, catalogue, feeds, indexes, macroLinks, quotes, seedArticles } from "./market-data.mjs";
 import { drawTrends, trendsMarkup } from "./trends.mjs";
 import { heatmapMarkup, renderHeatTiles } from "./heat-view.mjs";
-import { combineArticles, dateIsValid, dayArticles, entryId, inIndia, ledgerSummary, paise, savedArticles, savedHeatmap, savedQuotes, savedTrends, sessions } from "./model.mjs";
+import { combineArticles, dateIsValid, dayArticles, entryId, inIndia, checkedSummary, latestDay, ledgerSummary, paise, savedArticles, savedHeatmap, savedQuotes, savedTrends, sessions } from "./model.mjs";
 
 const top = document.querySelector("#top");
 const main = document.querySelector("#main");
@@ -15,7 +15,7 @@ const nav = [
   ["banks", "Bank Nifty", [["index", "Bank Nifty companies"], ["public", "Public-sector banks"], ["other", "Other listed banks"], ["news", "Bank news"]]],
   ["nifty", "NIFTY", [["index", "NIFTY 50"], ...capGroups, ["heatmap", "Sector map"], ["news", "NIFTY news"]]],
   ["sensex", "SENSEX", [["index", "SENSEX 30"], ...capGroups, ["heatmap", "Sector map"], ["news", "SENSEX news"]]],
-  ["other", "Other", [["pnl", "Profit & Loss Calendar"], ["heatmap", "EEP Factor Heap"], ["sources", "Source Directory"]]]
+  ["other", "Other", [["pnl", "Profit & Loss Calendar"], ["heatmap", "EEP Factor Heap"], ["left", "Left out"], ["sources", "Source Directory"]]]
 ];
 
 const ledgerKey = "sankalan_demo_pl_v2";
@@ -32,6 +32,10 @@ let refreshMessage = "";
 let quoteStatus = "";
 let route;
 let day = today();
+let dayChosen = false;
+let leftOut = [];
+let checked = [];
+let team = "our team";
 let session = "";
 let term = "";
 let dialogTrigger;
@@ -155,6 +159,17 @@ function quoteCards() {
   }).join("");
 }
 
+function newsSummary() {
+  const sum = checkedSummary(checked);
+  if (!sum) return "";
+  const parts = [["published", sum.published, "published", "#india/channels"], ["unsure", sum.unsure, "need a look", "#other/left"],
+    ["fake", sum.fake, "likely fake", "#other/left"], ["other", sum.other, "other subjects or repeats", ""]];
+  return `<h2>${sum.published} of ${sum.total} stories matter to ${escape(team)}</h2>
+    <p class="muted">News checked in the last ${sum.days === 1 ? "24 hours" : sum.days + " days"}</p>
+    <div class="summary-bar">${parts.map(([kind, count, label, target]) => `<${target ? `a href="${target}"` : "div"} class="${kind}" style="flex-grow:${count}">
+      <i></i><strong>${count}</strong><span>${label}</span></${target ? "a" : "div"}>`).join("")}</div>`;
+}
+
 function renderHome() {
   main.className = "home";
   main.innerHTML = `<div class="market-board">
@@ -162,6 +177,7 @@ function renderHome() {
       <h1>Sankalan</h1>
       ${refreshControl()}
     </div>
+    <section class="news-summary" aria-label="News checked">${newsSummary()}</section>
     <div class="market-grid">${quoteCards()}</div>
     <div class="clock-grid">
       <div class="clock" data-clock="Asia/Kolkata"><h2>India <small>IST</small></h2><time></time><p class="clock-date"></p></div>
@@ -251,7 +267,7 @@ function indiaGroup() {
   return route.section === "channels" ? "channels" : "government";
 }
 
-function feedResults() {
+function sectionStories() {
   let groups;
   let items;
   if (route.page === "foreign") {
@@ -264,7 +280,27 @@ function feedResults() {
     groups = ["filings"];
     items = indexNews(route.page);
   }
+  return { groups, items };
+}
+
+function feedResults() {
+  const { groups, items } = sectionStories();
   return sessionArticles(items) + sourceStatus(groups);
+}
+
+function openLatestDay() {
+  const showsNews = ["foreign", "india"].includes(route.page) || route.section === "news";
+  if (!dayChosen && showsNews) day = latestDay(sectionStories().items, today());
+}
+
+function leftOutList() {
+  const group = (title, text, rows) => `<h3>${title}</h3><p class="muted">${text}</p>${rows.length ? rows.map(item => `
+    <article class="story-card"><div class="story-meta"><span>${escape(item.source)}</span>${publicationTime(item)}</div>
+      <h3><a href="${escape(item.url)}" target="_blank" rel="noopener noreferrer">${escape(item.title)}</a></h3>
+      <p>${escape(item.checks)}</p></article>`).join("") : '<p class="empty">None right now.</p>'}`;
+  main.innerHTML = headline("Other") + sectionLinks() + `<h2 class="subhead">Left out of the news</h2>
+    <div class="source-list left-out"><section>${group("Likely fake", "These show warning signs or are disputed by a fact-checker.", leftOut.filter(item => item.verdict === "fake"))}</section>
+    <section>${group("Not confirmed", "Only one source reports these, and it is not a high-trust one.", leftOut.filter(item => item.verdict === "unsure"))}</section></div>`;
 }
 
 function foreign() {
@@ -462,12 +498,14 @@ function fetchHeatmap(force = false) {
 
 function renderBody() {
   main.className = "content";
+  openLatestDay();
   if (route.section === "heatmap") heatmap();
   else if (route.page === "home") renderHome();
   else if (route.page === "foreign") foreign();
   else if (route.page === "india") india();
   else if (route.page === "other") {
     if (route.section === "sources") sourceDirectory();
+    else if (route.section === "left") leftOutList();
     else calendar();
   }
   else companies();
@@ -498,10 +536,14 @@ function updateMarketView() {
   syncRefreshControl();
   if (route.page === "home") {
     main.querySelector(".market-grid").innerHTML = quoteCards();
+    main.querySelector(".news-summary").innerHTML = newsSummary();
     main.querySelector(".board-status").textContent = quoteStatus;
   }
+  if (route.section === "left") leftOutList();
   const results = main.querySelector("#feed-results");
   if (!results) return;
+  openLatestDay();
+  if (!dayChosen) main.querySelector("#feed-date").value = day;
   const active = document.activeElement;
   const focused = results.contains(active);
   const fromDialog = article.open && results.contains(dialogTrigger);
@@ -527,7 +569,11 @@ async function refresh(manual = false) {
       }
       store("sankalan_observations_v1", observed);
       statuses = payload.statuses;
-      stories = combineArticles([...stories, ...payload.articles]);
+      leftOut = payload.leftOut ?? [];
+      checked = payload.checked ?? [];
+      team = payload.team || team;
+      const dropped = new Set(leftOut.map(item => item.url));
+      stories = combineArticles([...stories, ...payload.articles]).filter(item => !dropped.has(item.url));
       store(archiveKey, stories.filter(item => !seedArticles.some(seed => seed.url === item.url)).slice(0, 1200));
       updatedAt = payload.refreshedAt;
       quoteStatus = Object.keys(payload.observed).length
@@ -566,6 +612,7 @@ function openArticle(item, trigger) {
     <dt>${item.timeLabel === "Exchange broadcast" ? "Exchange broadcast time" : "Publication time"}</dt><dd>${publicationTime(item)}</dd>
     ${item.publicationRaw ? `<dt>Source timestamp</dt><dd>${escape(item.publicationRaw)}${item.publicationZone ? ` · Source local time (${escape(item.publicationZone)})` : ""}</dd>` : ""}
     ${item.receivedAt && item.receivedAt !== item.publishedAt ? `<dt>Exchange receipt</dt><dd>${publicationTime({ publishedAt: item.receivedAt, publicationPrecision: "second" })}</dd>` : ""}
+    ${item.checks ? `<dt>Checks</dt><dd>${escape(item.checks)}</dd>` : ""}
     ${updates}</dl>
     <ul class="article-sources">${item.links.map(link => `
       <li><a href="${escape(link.url)}" target="_blank" rel="noopener noreferrer">Read at ${escape(link.name)}</a>
@@ -723,6 +770,7 @@ main.addEventListener("change", event => {
   }
   if (event.target.id === "feed-date" && dateIsValid(event.target.value)) {
     day = event.target.value;
+    dayChosen = true;
     // Replacing the input while a year is being typed would discard the remaining digits.
     main.querySelector("#feed-results").innerHTML = feedResults();
   }

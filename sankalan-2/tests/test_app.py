@@ -109,6 +109,11 @@ class Judge(unittest.TestCase):
         self.assertFalse(judge.same_story(judge.words("KFC Japan warns of data breach affecting customers"), judge.words(
             "Singapore healthcare data breach impacts 1.1 million people")))
 
+    def test_one_website_with_the_same_headline_twice(self):
+        got = judged(news(1, "good", "AI rules agreed"), news(2, "good", "AI rules agreed", hours=2), news(3, "nse", "AI Works: Update"),
+                     news(4, "nse", "AI Works: Update"))
+        self.assertEqual([got[n]["status"] for n in (1, 2, 3, 4)], ["published", "duplicate", "published", "published"])
+
     def test_topics(self):
         got = judged(news(1, "good", "Minister said it would rain"), news(2, "good", "AI picks football team"))
         self.assertEqual([i["status"] for i in got.values()], ["off_topic"] * 2)

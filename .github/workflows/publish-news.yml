@@ -1,5 +1,5 @@
 # Reads the news websites whenever GitHub starts the schedule and puts the page online with GitHub Pages.
-# Lives in .github/workflows/ of the repository; the app is in the sankalan-2 folder.
+# Lives in .github/workflows/ of the repository; sankalan-2 reads and checks the news, frontend is the page.
 name: Publish SANKALAN 2.0 news
 on:
   schedule:
@@ -7,7 +7,7 @@ on:
   workflow_dispatch:
   push:
     branches: [main]
-    paths: ["sankalan-2/**", ".github/workflows/publish-news.yml"]
+    paths: ["sankalan-2/**", "frontend/**", ".github/workflows/publish-news.yml"]
 permissions:
   contents: read
   pages: write
@@ -27,12 +27,20 @@ jobs:
       - uses: actions/setup-python@v7
         with:
           python-version: "3.13"
-      - name: Read the websites and write the page
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 22
+      - name: Read and check the news
         working-directory: sankalan-2
         run: >
-          python publish.py --out ../site
+          python publish.py --out ../news
           --previous "https://${GITHUB_REPOSITORY_OWNER,,}.github.io/${GITHUB_REPOSITORY#*/}/"
           --edit-url "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/edit/main/sankalan-2/defaults.json"
+      - name: Write the SANKALAN page with the checked news, quotes and charts
+        working-directory: frontend
+        run: >
+          node scripts/publish.mjs --news ../news --out ../site
+          --previous "https://${GITHUB_REPOSITORY_OWNER,,}.github.io/${GITHUB_REPOSITORY#*/}/"
       - uses: actions/upload-pages-artifact@v5
         with:
           name: page-${{ github.run_attempt }} # so that a failed run can be started again

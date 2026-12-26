@@ -265,3 +265,36 @@ test("damaged browser data is dropped and readable data is kept", () => {
   assert.ok(savedHeatmap({ date: "2026-11-27", companies: [{ symbol: "A", name: "A", sector: "B" }] }));
   assert.ok(Object.is(paise("-0"), 0));
 });
+
+test("checked news reaches the page with its section, companies and checks", async () => {
+  const { marketPayload } = await import("../scripts/publish.mjs");
+  const item = { id: 1, source_name: "NSE", title: "Torrent Power Limited: Dividend", summary: "", url: "https://example.com/1", published: "2026-12-24T10:00:05+00:00",
+    found: "2026-12-24T10:10:00+00:00", also: [], reasons: ["You rated NSE as high trust"], score: 75, status: "published" };
+  const view = { last_refresh: { at: "2026-12-24T10:10:00+00:00", sources: { n: { error: null }, b: { error: "down" } } },
+    settings: { sources: [{ id: "n", name: "NSE", kind: "filings" }, { id: "b", name: "BBC Business", kind: "news" }, { id: "c", name: "Alt News", kind: "checker" }] },
+    items: [item, { ...item, source_name: "Business Standard", title: "Nifty ends higher", url: "https://example.com/2", published: "2026-12-23T18:30:00+00:00" },
+      { ...item, url: "https://example.com/3", status: "fake" }, { ...item, url: "https://example.com/4", status: "off_topic" }] };
+  const payload = marketPayload(view, {});
+  assert.deepEqual(payload.articles.map(story => story.group), ["filings", "channels"]);
+  assert.equal(payload.articles[0].publisher, "Torrent Power Limited");
+  assert.deepEqual(payload.articles[1].indexes, ["nifty"]);
+  assert.equal(payload.articles[1].dateOnly, "2026-12-24");
+  assert.deepEqual(payload.leftOut.map(story => story.url), ["https://example.com/3"]);
+  assert.deepEqual(payload.statuses, [{ source: "NSE", group: "filings", available: true }, { source: "BBC Business", group: "world", available: false }]);
+});
+
+test("a news section opens on its latest day with stories", async () => {
+  const { latestDay } = await import("../web/model.mjs");
+  const rows = [{ publishedAt: "2026-12-24T19:00:00Z" }, { dateOnly: "2026-12-20" }, { publishedAt: "2026-12-30T00:00:00Z" }];
+  assert.equal(latestDay(rows, "2026-12-26"), "2026-12-25");
+  assert.equal(latestDay([], "2026-12-26"), "2026-12-26");
+});
+
+test("the news summary uses the shortest recent period that has stories", async () => {
+  const { checkedSummary } = await import("../web/model.mjs");
+  const now = Date.parse("2026-12-26T12:00:00Z");
+  const rows = [["2026-12-26T10:00:00Z", "published"], ["2026-12-26T09:00:00Z", "off_topic"], ["2026-12-26T08:00:00Z", "fake"], ["2026-12-24T09:00:00Z", "unsure"]];
+  assert.deepEqual(checkedSummary(rows, now), { days: 1, total: 3, published: 1, unsure: 0, fake: 1, other: 1 });
+  assert.equal(checkedSummary(rows.slice(3), now).days, 3);
+  assert.equal(checkedSummary([], now), null);
+});

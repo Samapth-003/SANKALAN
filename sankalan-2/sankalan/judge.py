@@ -94,7 +94,7 @@ def credibility(item, source, others, checks, now=None):
     now = now or datetime.now(timezone.utc)
     trust = source["trust"]
     score = TRUST_START[trust]
-    reasons = [f"You rated {source['name']} as {trust} trust"]
+    reasons = [f"{source['name']} is set to {trust} trust"]
     text = item["title"] + " " + item["summary"]
 
     if others:
@@ -164,10 +164,14 @@ def judge_all(items, sources, topics, now=None):
             item["status"] = "hidden"
 
     # One entry per story: keep the most credible version and name the other websites.
-    kept = set()
+    kept, told = set(), set()
     for item in sorted((i for i in news if i["status"] == "published"),
                        key=lambda i: (i.get("choice") == "publish", i["score"], similar.when[i["id"]]), reverse=True):
         # Two filings by one company look alike but are separate announcements.
+        again = (item["source"], item["title"].lower())
+        if again in told and item.get("choice") != "publish":
+            item["status"] = "duplicate"  # one website, one headline, two addresses
+            continue
         lead = next((o for o in similar.to(item) if o["id"] in kept and by_id[o["source"]]["kind"] == "news"
                      and by_id[item["source"]]["kind"] == "news"), None)
         if lead and item.get("choice") != "publish":
@@ -175,4 +179,6 @@ def judge_all(items, sources, topics, now=None):
             lead["also"].append({"name": by_id[item["source"]]["name"], "url": item["url"]})
         else:
             kept.add(item["id"])
+            if by_id[item["source"]]["kind"] == "news":
+                told.add(again)
     return news

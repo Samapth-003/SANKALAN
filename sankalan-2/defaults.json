@@ -3,13 +3,13 @@
   "refresh_minutes": 15,
   "sources": [
     {
-      "name": "Economic Times Markets",
+      "name": "Economic Times",
       "url": "https://economictimes.indiatimes.com/markets/rssfeeds/1977021501.cms",
       "trust": "high",
       "kind": "news"
     },
     {
-      "name": "Business Standard Markets",
+      "name": "Business Standard",
       "url": "https://www.business-standard.com/rss/markets-106.rss",
       "trust": "high",
       "kind": "news"
@@ -27,13 +27,13 @@
       "kind": "news"
     },
     {
-      "name": "NSE filings",
+      "name": "NSE",
       "url": "https://www.nseindia.in/api/corporate-announcements?index=equities",
       "trust": "high",
       "kind": "filings"
     },
     {
-      "name": "BSE filings",
+      "name": "BSE",
       "url": "https://www.bseindia.com/data/xml/announcements.xml",
       "trust": "high",
       "kind": "filings"
