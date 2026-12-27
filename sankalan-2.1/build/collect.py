@@ -230,11 +230,15 @@ def read_nse(days):
         return 'nse', uniq, None if rows else 'no announcements returned'
     except Exception as e: return 'nse', [], f'{type(e).__name__}: {e}'[:160]
 
-def read_bse():
-    """Companies that trade only on the BSE. The feed carries about one day, so a rare run can miss some. Others are read from the NSE."""
+def read_bse(wait=5):
+    """Companies that trade only on the BSE. The feed carries about one day, so a rare run can miss some. Others are read from the NSE.
+    The BSE sometimes sends a feed without any announcements (13 of 75 runs on 26 and 27 December 2026), so an empty one is asked for again."""
     try:
         only = {m[0]: m[1] for m in load('members.json', []) if m[0].isdigit()}
-        rows, out = list(xml(get('https://www.bseindia.com/data/xml/announcements.xml')).iter('item')), []
+        for n in range(3):
+            if n: time.sleep(wait * n)
+            if rows := list(xml(get('https://www.bseindia.com/data/xml/announcements.xml')).iter('item')): break
+        out = []
         for i in rows:
             code, text, link = (i.findtext('scripcode') or '').strip(), clean(i.findtext('description')), (i.findtext('link') or '').strip()
             if code not in only or not text or ROUTINE.search(text) or BSE_ROUTINE.search(text) or not belongs(link, 'BSE'): continue

@@ -28,6 +28,11 @@ class Safety(unittest.TestCase):
     def test_a_story_of_the_second_reader(self):
         item = dict(source_name='CNBC World', title='China cuts oil imports', url='https://evil.com/1', found='2026-12-26T10:59:00+00:00')
         self.assertIsNone(join.extra(item, '2026-12-26T16:30:00+05:30')); self.assertTrue(join.extra(item | {'url': 'https://www.cnbc.com/1'}, '2026-12-26T16:30:00+05:30'))
+    def test_an_empty_bse_feed_is_asked_for_again(self):
+        full = b'<rss><item><scripcode>500001</scripcode><description>Order received from a customer</description><link>https://www.bseindia.com/a.pdf</link></item></rss>'
+        for answers, count, error in (([b'<rss/>', full], 1, None), ([b'<rss/>'] * 3, 0, 'no announcements returned')):
+            with patch.object(collect, 'get', side_effect=answers), patch.object(collect, 'load', return_value=[['500001', 'Alpha']]): _, items, wrong = collect.read_bse(0)
+            self.assertEqual((len(items), wrong), (count, error))
     def test_entities_are_refused(self):
         self.assertIn('entities', read(rss('https://www.bbc.co.uk/1', title='&a;', head='<!DOCTYPE rss [<!ENTITY a "oil">]>'))[2])
     def test_characters_that_cannot_be_seen(self):

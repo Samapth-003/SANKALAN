@@ -34,6 +34,15 @@ class Prices(unittest.TestCase):
             return get(url)
         q, errors = read(old, broken)
         self.assertEqual((q['US 10-year']['seen'], list(errors)), ('2026-12-25T09:00:00+05:30', ['price: US Treasury'])); self.assertNotIn('US 5-year', q)
+    def test_the_first_days_of_a_year(self):
+        asked = []
+        def text(url):
+            asked.append(url)
+            if '/2027/' in url: raise OSError('HTTP Error 404')
+            return YIELDS
+        q = prices.treasury(text, datetime.fromisoformat('2027-01-02T09:00:00+05:30'), STAMP, {})
+        self.assertEqual((q[0]['value'], len(asked)), (5.04, 2)); self.assertIn('/2026/', asked[1])
+        with self.assertRaises(OSError): prices.treasury(text, datetime.fromisoformat('2027-03-02T09:00:00+05:30'), STAMP, {})
     def test_indian_basket(self):
         q = read({prices.BASKET: dict(source='Petroleum Planning & Analysis Cell', days=[['2026-12-22', 92.5]])})[0][prices.BASKET]
         self.assertEqual((q['value'], q['time'], q['pct'], q['months']), (90.0, '2026-12-23', -2.7, [['November', 93.28], ['December', 91.73]]))
