@@ -66,6 +66,14 @@ def yields(text, stamp, old):
     return [make('bond', label, '%', {d: v for d, r in rows if (v := number(r.get(key))) is not None}, 'US Treasury', TREASURY + 'TextView?type=daily_treasury_yield_curve', stamp, old.get(label))
             for key, label in YIELDS.items()]
 
+def treasury(text, now, stamp, old):
+    """The Treasury has one file for each year. That of a new year is missing until its first trading day is over."""
+    file = lambda year: text(f'{TREASURY}daily-treasury-rates.csv/{year}/all?type=daily_treasury_yield_curve&field_tdr_date_value={year}&_format=csv')
+    try: return yields(file(now.year), stamp, old)
+    except (OSError, ValueError):
+        if now.month > 1: raise
+        return yields(file(now.year - 1), stamp, old)
+
 def currencies(text, stamp, old):
     days = {d: {c: float(r) for c, r in re.findall(r'currency="(\w+)" rate="([\d.]+)"', part)} for d, part in re.findall(r'<Cube time="([\d-]+)">(.*?)</Cube>\s*(?=<Cube time|</Cube>)', text, re.S)}
     def pair(label, unit, value, needs):
@@ -94,7 +102,7 @@ def read(get, status, sessions, now, old, rest=()):
     start = f'{start},{start}'          # one for each series, or FRED sends all days since 1986
     waited = lambda: not all(l in old for l in OIL.values()) or now - datetime.fromisoformat(old['Brent crude']['seen']) >= OIL_EVERY
     jobs = {
-        'US Treasury': lambda: yields(text(f'{TREASURY}daily-treasury-rates.csv/{now.year}/all?type=daily_treasury_yield_curve&field_tdr_date_value={now.year}&_format=csv'), stamp, old),
+        'US Treasury': lambda: treasury(text, now, stamp, old),
         'European Central Bank': lambda: currencies(text(ECB), stamp, old),
         # FRED answers Python under its own name, and lets a program that calls itself a browser wait
         'oil prices': lambda: oil(text(FRED + start, agent=None), stamp, old) if waited() else [],

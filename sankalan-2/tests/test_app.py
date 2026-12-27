@@ -71,6 +71,16 @@ class Extract(unittest.TestCase):
         with mock.patch.object(extract, "fetch", return_value=("https://x.com/feed", feed.encode(), "text/xml")):
             self.assertEqual([len(extract.extract("https://x.com/feed")), len(extract.extract("https://x.com/feed", limit=100))], [40, 90])
 
+    def test_an_empty_list_is_asked_for_again(self):
+        def answers(*bodies):
+            return mock.patch.object(extract, "fetch", side_effect=[("https://x.com/feed", b, "text/xml") for b in bodies])
+        full = b"<rss><item><title>RBI holds the repo rate</title><link>https://x.com/1</link></item></rss>"
+        with mock.patch.object(extract, "EMPTY_WAIT", 0):
+            with answers(b"<rss/>", full):
+                self.assertEqual(len(extract.extract("https://x.com/feed")), 1)
+            with answers(b"<rss/>", b"<rss/>"), self.assertRaises(fetch.FetchError):
+                extract.extract("https://x.com/feed")
+
     def test_bad_dates(self):
         for text in ("", "yesterday", "0001-01-01T00:00:00+14:00"):
             self.assertIsNone(extract.parse_date(text))

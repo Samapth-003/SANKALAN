@@ -5,6 +5,7 @@ from the page itself, and each article page is opened for its summary and date.
 """
 import json
 import re
+import time
 import xml.etree.ElementTree as ET
 from datetime import datetime, timedelta, timezone
 from email.utils import parsedate_to_datetime
@@ -16,6 +17,7 @@ from .fetch import FetchError, fetch, robots_allow
 MAX_ITEMS = 40          # per website, per refresh, unless its "read" setting says otherwise
 MAX_ARTICLE_PAGES = 12  # article pages opened when a website has no feed
 SUMMARY_LENGTH = 320
+EMPTY_WAIT = 5          # seconds before a list that came empty is asked for again
 INDIA = timezone(timedelta(hours=5, minutes=30))
 VOID = {"area", "base", "br", "col", "embed", "hr", "img", "input", "link", "meta", "source", "track", "wbr"}
 
@@ -279,6 +281,12 @@ def _extract(url, known, limit):
     if items is None:
         items = parse_filings(body, final)
     if items is not None:
+        if not items:  # the BSE does this now and then
+            time.sleep(EMPTY_WAIT)
+            _, body, _ = fetch(url)
+            items = parse_feed(body, final) or parse_filings(body, final)
+        if not items:
+            raise FetchError("The website sent an empty list")
         return items[:limit]
     page = read_page(body, kind)
     for address in page.feeds[:3]:
