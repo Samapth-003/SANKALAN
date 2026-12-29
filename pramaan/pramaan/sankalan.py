@@ -5,13 +5,17 @@
 It reads state.json (all collected stories, the evidence) and view.json (what SANKALAN decided), and writes a short
 text into every news story in view.json. A story about a listed company also carries the company's own stock exchange
 announcements ("announcements", from sankalan-2.1/build/join.py), and the best match is linked. It never changes SANKALAN's own score or decision.
+
+On a day with much news the comparisons take longer than an update has time for. So --scores keeps the answers of the language
+model for the next update, and after --minutes the newest stories have their result and the rest follow in the next update.
 """
 import argparse
 import json
+import time
 from collections import Counter
 from pathlib import Path
 
-from . import company, feed
+from . import company, feed, models
 from .claims import rule_kind
 from .memory import Memory
 from .retrieval import Index
@@ -52,18 +56,23 @@ def with_announcement(text, found):
     return f"{old if old == Status.VERIFIED.value else status}. {own} {others}".strip()
 
 
-def add_results(folder):
-    folder = Path(folder)
+def add_results(folder, seconds=float("inf"), clock=time.monotonic):
+    """seconds: when this time is over, the stories that are left keep no result. The newest come first."""
+    folder, end = Path(folder), clock() + seconds
     view = json.loads((folder / "view.json").read_text("utf-8"))
     kinds = {s["id"]: s["kind"] for s in view["settings"]["sources"]}
     memory = Memory(":memory:")
     memory.add(feed.stories(str(folder / "state.json")))
     engine, index, count = Pramaan(memory), Index(*memory.passages()), Counter()
     names = {i["url"]: i["source_name"] for i in view["items"]}
-    for item in view["items"]:
+    for item in sorted(view["items"], key=lambda i: i["published"] or i["found"] or "", reverse=True):
         if item["status"] not in SHOWN or kinds.get(item["source"]) != "news" or source_type(item["url"]) == "official":
             continue  # filings and official notices are the original source themselves
-        own = company.check(item["title"], item.pop("announcements", []))
+        announced = item.pop("announcements", [])
+        if clock() > end:
+            count["Left for the next update"] += 1
+            continue
+        own = company.check(item["title"], announced)
         kind = rule_kind(item["title"])
         if kind and kind != "opinion" and not own:  # words such as "should know" are also common in headlines that state facts
             item["pramaan"] = f"Not checked. This headline is {'an' if kind[0] == 'a' else 'a'} {kind}, not a statement of fact."
@@ -83,4 +92,11 @@ def add_results(folder):
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description="Add PRAMAAN's result to SANKALAN's news.")
     parser.add_argument("--news", required=True, help="the folder that sankalan-2/publish.py wrote")
-    print(dict(add_results(parser.parse_args().news)))
+    parser.add_argument("--scores", default="", help="file that keeps the language model's answers for the next run")
+    parser.add_argument("--minutes", type=float, default=float("inf"), help="stop after this time and leave the rest for the next run")
+    args = parser.parse_args()
+    models.scores = models.Scores(args.scores) if args.scores else None
+    print(dict(add_results(args.news, args.minutes * 60)))
+    if models.scores:
+        models.scores.save()
+        print(f"{len(models.scores.used)} answers of the language model kept, {len(models.scores.used.keys() - models.scores.old.keys())} of them new")

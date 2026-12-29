@@ -72,5 +72,10 @@ class Report(unittest.TestCase):
             text = json.dumps(dict(version=1, items=[line('ABC', '2026-12-21T16:00')])); (site / R.FILE).write_text(text)
             with self.assertRaises(RuntimeError): self.run_at(site, '2026-12-27T00:10:00+05:30')
             self.assertEqual((site / R.FILE).read_text(), text)
+    def test_a_session_without_share_prices_is_not_left_out(self):
+        with tempfile.TemporaryDirectory() as f:
+            site = Path(f); (site / 'api').mkdir(); (site / 'members.json').write_text('[]'); (site / R.FILE).write_text(json.dumps(dict(version=1, items=[line('ABC', '2026-12-21T16:00')])))
+            (site / 'api/story-history.json').write_text(json.dumps(dict(sessions={f'2026-12-{d}': {'NIFTY': {'change': .5}} for d in (21, 22, 23, 24)})))
+            with self.assertRaisesRegex(RuntimeError, '2026-12-23'): self.run_at(site, '2026-12-27T00:10:00+05:30', lambda url: None if '23122026' in url else fake(url))
 
 if __name__ == '__main__': unittest.main()

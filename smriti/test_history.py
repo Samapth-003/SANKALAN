@@ -1,4 +1,5 @@
 """Run with: python -m unittest -v (no internet connection is used)"""
+import gzip
 import json
 import tempfile
 import unittest
@@ -181,6 +182,41 @@ class Earlier(unittest.TestCase):
         result = json.loads(saved.read_text("utf-8"))
         self.assertEqual(result["stories"][0]["after"], {"session": "2026-12-28", "next": dict.fromkeys(h.INDICES, 1.0), "during": True})
         self.assertEqual(result["stories"][0]["title"], "₹500 crore order")
+
+
+class Months(unittest.TestCase):
+    def setUp(self):
+        folder = tempfile.TemporaryDirectory()
+        self.addCleanup(folder.cleanup)
+        self.site, self.copy = Path(folder.name) / "site", Path(folder.name) / "copy" / "story-history.json"
+
+    def put(self, history, day, get=lambda *a: None, copy=True):
+        return h.put_away(history, self.site, "https://a.example/", self.copy if copy else None, at(day + "T10:00"), get)
+
+    def read(self, month):
+        return h.read_history(gzip.decompress((self.site / h.MONTH.format(month)).read_bytes()).decode("utf-8"))["stories"]
+
+    def online(self, address, *a):
+        path = self.site / address.removeprefix("https://a.example/")
+        return gzip.decompress(path.read_bytes()).decode("utf-8") if path.exists() else None
+
+    def test_finished_stories_move_and_none_is_lost(self):
+        history = empty(stories=[story("2026-12-24T18:00", "a"), story("2027-01-02T18:00", "b"), story("2027-01-20T18:00", "c")])
+        self.assertEqual(self.put(history, "2027-01-05"), 0)
+        self.assertNotIn("months", history)
+        self.assertEqual(self.put(history, "2027-01-15"), 1)
+        for copy in (True, False):  # the copy of the last update, or the page alone
+            history["stories"].append(story("2027-01-01T18:00", f"d{copy}"))
+            self.put(history, "2027-01-24", self.online, copy)
+            self.assertEqual((history["months"], [s["url"] for s in history["stories"]]), (["2026-12", "2027-01"], ["c"]))
+            self.assertEqual([s["url"] for s in self.read("2026-12")], ["a"])
+        self.assertEqual({s["url"] for s in self.read("2027-01")}, {"b", "dTrue", "dFalse"})
+
+    def test_a_month_that_cannot_be_read_stops_the_step(self):
+        for get in (lambda *a: None, lambda *a: "<html>"):
+            with self.assertRaises((h.Unavailable, ValueError)):
+                self.put(empty(months=["2026-12"]), "2027-02-20", get)
+            self.assertFalse(self.site.exists())
 
 
 if __name__ == "__main__":

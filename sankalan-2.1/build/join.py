@@ -67,8 +67,10 @@ def start(previous, first='', get=fetch):
         texts = {f: get(f'{page.rstrip("/")}/data/{f}.json') for f in FILES}
         if all(texts.values()):
             for f, text in texts.items(): json.loads(text); (collect.DATA / f'{f}.json').write_bytes(text)
-            if text := get(f'{page.rstrip("/")}/api/story-history.json'):       # SMRITI's closing levels of the indices, for the charts
-                json.loads(text); collect.HISTORY.mkdir(exist_ok=True); (collect.HISTORY / 'indices.json').write_bytes(text)
+            try:                                                                # SMRITI's closing levels of the indices, only for the charts
+                if text := get(f'{page.rstrip("/")}/api/story-history.json'):
+                    json.loads(text); collect.HISTORY.mkdir(exist_ok=True); (collect.HISTORY / 'indices.json').write_bytes(text)
+            except (OSError, ValueError) as e: print('The charts keep their earlier days:', e)
             return page
     return None
 

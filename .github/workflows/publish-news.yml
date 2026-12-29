@@ -90,13 +90,30 @@ jobs:
             pramaan/models/nli
             pramaan/models/encoder
           key: ${{ steps.models.outputs.cache-primary-key }}
+      # Most stories were already compared in the last update. Keeping those answers saves most of the time: without them
+      # this took more than its 8 minutes on 29 December 2026, a busy day, and then no story had a result.
+      - name: Find the answers of the last update (PRAMAAN)
+        continue-on-error: true
+        uses: actions/cache/restore@caa296126883cff596d87d8935842f9db880ef25 # v5.1.0
+        with:
+          path: pramaan/answers
+          key: pramaan-answers-${{ steps.models.outputs.cache-primary-key }}-${{ github.run_id }}-${{ github.run_attempt }}
+          restore-keys: pramaan-answers-${{ steps.models.outputs.cache-primary-key }}-
       - name: Compare each story with the other sources (PRAMAAN)
+        id: pramaan
         continue-on-error: true
         timeout-minutes: 8
         working-directory: pramaan
         run: |
           pip install --quiet --only-binary :all: --require-hashes -r requirements.lock
-          python -m pramaan.sankalan --news ../joined
+          python -m pramaan.sankalan --news ../joined --scores answers/nli.npz --minutes 5
+      - name: Keep the answers for the next update (PRAMAAN)
+        if: steps.pramaan.outcome == 'success'
+        continue-on-error: true
+        uses: actions/cache/save@caa296126883cff596d87d8935842f9db880ef25 # v5.1.0
+        with:
+          path: pramaan/answers
+          key: pramaan-answers-${{ steps.models.outputs.cache-primary-key }}-${{ github.run_id }}-${{ github.run_attempt }}
       # If this fails, the news is published without TARKA's ratings.
       - name: Rate how much each story could move the indices (TARKA)
         continue-on-error: true
@@ -165,6 +182,10 @@ jobs:
         run: |
           pip install --quiet --only-binary :all: --require-hashes -r requirements.lock
           python report.py --site ../online --members ../sankalan-2.1/site/data/members.json --backup backup --previous "$PAGE"
+      - name: Look for problems that nobody would notice
+        continue-on-error: true
+        timeout-minutes: 1
+        run: python3 sankalan-2.1/build/health.py --site online
       - id: name
         run: echo "page=page-$GITHUB_RUN_ATTEMPT" >> "$GITHUB_OUTPUT" # so that a failed run can be started again
       - uses: actions/upload-pages-artifact@184611a949513b20f61dfa428290541c8711cfdf # v5.0.1

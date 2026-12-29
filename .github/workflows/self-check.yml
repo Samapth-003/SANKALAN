@@ -1,0 +1,26 @@
+# Once a day, looks at the page that is online for problems that nobody would notice, such as a source that stays silent
+# or a weekly report that never came. A failed run means that something needs attention, and GitHub can send an email about it.
+# The same problems stand on the owner's page (sankalan-2.1/site/registrations.html). The rules: sankalan-2.1/build/health.py
+name: Self-check
+on:
+  schedule:
+    - cron: "37 2 * * *" # 8:07 in India, before the market opens. GitHub can start it later
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: write # only to keep the schedule switched on
+jobs:
+  look:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Look at the page that is online
+        run: python3 sankalan-2.1/build/health.py --page "https://${GITHUB_REPOSITORY_OWNER,,}.github.io/${GITHUB_REPOSITORY#*/}/"
+      - name: Keep the schedule on (GitHub pauses it after 60 quiet days)
+        if: always()
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh api -X PUT "repos/$GITHUB_REPOSITORY/actions/workflows/self-check.yml/enable"

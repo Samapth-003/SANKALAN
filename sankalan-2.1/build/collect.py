@@ -96,6 +96,12 @@ REST = {
     'US Treasury': (60, ('price: US Treasury',)), 'European Central Bank': (60, ('price: European Central Bank',)),
 } | {feed: (60, (feed,)) for feed in ('white-house', 'sebi', 'alt-news', 'snopes')}
 
+# A website that refuses to be read is left alone for an hour. Asking on every 15 minutes would only prolong a block.
+REFUSED, PAUSE = re.compile(r'HTTP Error (401|403|418|429)\b'), 60
+# Business Standard has refused the plain name 'Mozilla/5.0' since 29 December 2026, 14:54 IST. In the same updates it answered
+# sankalan-2, which says what it is, so this reader now gives the same name there.
+READER = 'Mozilla/5.0 (compatible; SankalanNewsReader/2.0)'
+
 # ---------- helpers ----------
 MAX_BYTES = 20_000_000
 
@@ -177,7 +183,7 @@ def tags(table, text, flags=0):
 def read_feed(feed):
     fid, page, who, addr, strict = feed
     try:
-        body, out = get(addr), []
+        body, out = get(addr, agent=READER if who == 'Business Standard' else 'Mozilla/5.0'), []
         if fid == 'us-register':
             raw = [(r['title'], r['html_url'], r.get('abstract'), r['publication_date']) for r in json.loads(body)['results']]
         else:
@@ -296,6 +302,15 @@ def tell(ran):
     if os.environ.get('GITHUB_OUTPUT'):
         with open(os.environ['GITHUB_OUTPUT'], 'a') as f: f.write(f"ran={'yes' if ran else 'no'}\n")
 
+def read_holidays(known, now):
+    """The NSE's trading holidays. Its list has the current year only, so in December the next year is asked for as well, until it is known."""
+    year = now.year + 1; ask = [''] + ([f'&year={year}'] if now.month == 12 and not any(d.startswith(str(year)) for d in known) else [])
+    return [h for more in ask for h in json.loads(get('https://www.nseindia.in/api/holiday-master?type=trading' + more))['CM']]
+
+def pausing(refused, now):
+    """The feeds that refused to be read less than an hour ago. refused: {feed: when}."""
+    return {f for f, t in refused.items() if now - datetime.fromisoformat(t) < timedelta(minutes=PAUSE - 3)}
+
 def resting(asked, now):
     """The sources that were read too recently to be read again. asked: {source: when}. Three minutes are allowed for runs that start unevenly."""
     return {name for name, (minutes, _) in REST.items() if name in asked and now - datetime.fromisoformat(asked[name]) < timedelta(minutes=minutes - 3)}
@@ -341,9 +356,12 @@ def main():
     if '--if-due' in sys.argv and not due(NOW, runs and datetime.fromisoformat(runs[0]['time']), market.get('holidays', {})):
         print('Not due yet.'); tell(False); return 0
     rest = resting(market.get('asked', {}), NOW); nse_too = 'nse' not in rest
+    refused = {f: t for f, t in market.get('refused', {}).items() if f in pausing(market['refused'], NOW)}
     market['asked'] = {name: market['asked'][name] if name in rest else STAMP for name in REST}
     # a source that did not answer is still named while it rests
     errors = {k: v for name in rest for k in REST[name][1] if (v := (runs[0]['errors'] if runs else {}).get(k))}
+    errors.update({f: v for f in refused if (v := (runs[0]['errors'] if runs else {}).get(f))})
+    rest |= refused.keys()
     holidays, got = market.get('holidays', {}), []
     news['items'] = [x for x in news['items'] if not BARRED.match(x['url']) and belongs(x['url'], x['source'])]
     old_quotes = {q['label']: q for q in market.get('quotes', []) if q['source'] != 'Yahoo Finance'}
@@ -352,7 +370,7 @@ def main():
     with ThreadPoolExecutor(12) as pool:
         # the NSE
         nse = nse_too and pool.submit(read_nse, 2 if comp['items'] and runs and NOW - datetime.fromisoformat(runs[0]['time']) < timedelta(days=1.5) else KEEP_DAYS)
-        hol = nse_too and pool.submit(lambda: json.loads(get('https://www.nseindia.in/api/holiday-master?type=trading'))['CM'])
+        hol = nse_too and pool.submit(read_holidays, dict(holidays), NOW)
         state = nse_too and pool.submit(lambda: json.loads(get('https://www.nseindia.in/api/marketStatus')))
         stocks = nse_too and pool.submit(lambda: json.loads(get('https://www.nseindia.in/api/live-analysis-stocksTraded'))['total']['data'])
         # everything else
@@ -390,6 +408,7 @@ def main():
     try:
         if stocks: save('prices.json', {'seen': STAMP, 'stocks': {r['symbol']: [r['lastPrice'], r['pchange']] for r in stocks.result() if r['series'] in ('EQ', 'BE', 'SM', 'ST', 'BZ') and all(isinstance(r[k], (int, float)) for k in ('lastPrice', 'pchange'))}})
     except Exception as e: errors['stock prices'] = str(e)[:160]
+    market['refused'] = refused | {f[0]: STAMP for f in FEEDS + CHECKERS if f[0] not in rest and REFUSED.search(errors.get(f[0], ''))}
     market.update(quotes=qs, holidays=holidays, updated=STAMP)
     # write
     keep = lambda d: sorted((x for x in d.values() if expires(x, holidays) > NOW), key=lambda x: (at(x), x['id']), reverse=True)
