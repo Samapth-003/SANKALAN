@@ -25,5 +25,20 @@ service cloud.firestore {
       allow create, update: if me(id) && confirmed() && request.resource.data.keys().hasOnly(['companies'])
         && request.resource.data.companies is list && request.resource.data.companies.size() <= 200;
     }
+    // Visitors, as numbers alone. Anyone may add 1 to the numbers of today (Indian date), and only the owner may read them.
+    match /visits/{day} {
+      function today() {
+        let t = request.time + duration.value(330, 'm');
+        return string(t.year()) + (t.month() < 10 ? '-0' : '-') + string(t.month()) + (t.day() < 10 ? '-0' : '-') + string(t.day());
+      }
+      function step(key) {
+        let before = resource == null ? 0 : resource.data.get(key, 0);
+        let after = request.resource.data.get(key, 0);
+        return after is int && (after == before || after == before + 1);
+      }
+      allow read: if owner();
+      allow create, update: if day == today() && request.resource.data.keys().hasOnly(['people', 'first', 'used'])
+        && step('people') && step('first') && step('used');
+    }
   }
 }

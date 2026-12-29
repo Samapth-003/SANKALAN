@@ -73,6 +73,13 @@ self.SERVICE = {
     if (me.confirmed) await db(`/watchlists/${me.uid}`, null, 'DELETE'); await db(`/people/${me.uid}`, null, 'DELETE');
     await id('delete', {idToken: me.token}); save(null);
   },
+  // Visitors, as numbers per day (visits.js). Adding 1 needs no account; reading is for the owner.
+  async count(day, what) { const r = await fetch(DB + ':commit', {method: 'POST', keepalive: true, headers: {'Content-Type': 'application/json'}, body: JSON.stringify({writes: [{update: {name: `${ROOT}/visits/${day}`, fields: {}}, updateMask: {fieldPaths: []}, updateTransforms: what.map(w => ({fieldPath: w, increment: {integerValue: '1'}}))}]})}); if (!r.ok) throw fault('NOT_COUNTED'); },
+  async visits(days) {
+    const row = d => [d.name.split('/').pop(), Object.fromEntries(Object.entries(d.fields || {}).map(([k, v]) => [k, Number(v.integerValue)]))];
+    if (days) return (await Promise.all(days.map(d => get('/visits/' + d)))).filter(Boolean).map(row);
+    const all = []; let next = ''; do { const j = await db(`/visits?pageSize=300${next && '&pageToken=' + encodeURIComponent(next)}`, null, 'GET'); all.push(...(j.documents || []).map(row)); next = j.nextPageToken || ''; } while (next); return all;
+  },
   async people() { const all = []; let next = ''; do { const j = await db(`/people?pageSize=300${next && '&pageToken=' + encodeURIComponent(next)}`, null, 'GET'); all.push(...(j.documents || []).map(person)); next = j.nextPageToken || ''; } while (next); return all; },
 };
 }
