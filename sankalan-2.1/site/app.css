@@ -118,18 +118,9 @@ summary{font:600 22px/1.3 Newsreader,Georgia,serif;padding:14px 0;cursor:pointer
 .pick{position:absolute;z-index:5;top:48px;inset-inline:0;background:var(--bg);border:1px solid var(--line);border-radius:4px;box-shadow:0 10px 26px #0004}
 .pick button{display:block;width:100%;text-align:left;font:inherit;color:inherit;background:none;border:0;padding:10px 12px;min-height:44px;cursor:pointer}.pick button:hover,.pick button:focus{background:var(--soft)}
 
-.chat{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,2.4fr);gap:28px 48px;margin-top:22px}
-.chat label{display:block;font-weight:600;margin-bottom:6px}.chat select{width:100%}
-.chat aside .chip{display:block;width:100%;text-align:left;margin-top:8px;padding-block:9px}
-#log{display:grid;gap:18px;align-content:start;min-height:280px}
-.me{justify-self:end;background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:12px 12px 2px 12px;max-width:85%}
-.bot small{display:block;color:var(--mute);font-size:14px;margin-top:8px}
-.bot{border-left:0;overflow-wrap:anywhere;padding:2px 0;max-width:75ch;min-width:0}
-.bot h3{font:600 17px/1.3 "Source Sans 3",system-ui,sans-serif;margin:20px 0 2px}.bot h3.positive{color:var(--up)}.bot h3.negative{color:var(--down)}
-.bot ul{list-style:none;margin:0;padding:0}.bot li{padding:10px 0;border-bottom:1px solid var(--line)}
-.bot li span{display:flex;flex-wrap:wrap;gap:2px 14px;font-size:15px;color:var(--mute);margin-top:2px}.bot li i{font-style:normal}.bot p+p{margin-top:8px}.bot ul+p{margin-top:14px}
-#ask{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;margin-top:20px}
-#ask textarea{height:52px;padding:12px;resize:vertical}#ask button{height:52px;background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.paper{border:1px solid var(--line);border-top:4px solid var(--ink);background:var(--soft);padding:22px 24px 24px;margin-top:24px;max-width:640px}.paper p{color:var(--mute);margin-top:6px}
+.open{display:inline-block;margin-top:16px;padding:11px 22px;border-radius:4px;background:var(--ink);color:var(--bg);font-weight:600;text-decoration:none}.open:hover{text-decoration:underline}
+.papers{list-style:none;margin:8px 0 0;padding:0;max-width:640px}.papers li{padding:11px 0;border-bottom:1px solid var(--line)}
 footer{border-top:1px solid var(--line);padding-block:24px;color:var(--mute);font-size:15px}footer .wrap{display:grid;gap:8px}
 #tip{position:fixed;z-index:9;pointer-events:none;background:var(--ink);color:var(--bg);font-size:15px;padding:5px 10px;border-radius:4px}
 
@@ -140,7 +131,7 @@ footer{border-top:1px solid var(--line);padding-block:24px;color:var(--mute);fon
 .morning{margin-bottom:clamp(30px,4vw,48px)}.morning ol{list-style:none;margin:14px 0 0;padding:0;border-top:2px solid var(--ink);columns:2;column-gap:48px}
 .morning li{break-inside:avoid;padding:13px 0;border-bottom:1px solid var(--line)}.morning h3{line-height:1.22}.morning h3 a{color:var(--ink);text-decoration:none}.morning h3 a:hover{text-decoration:underline}.morning li p{margin-top:4px}
 
-@media(max-width:900px){.front,.chat{grid-template-columns:minmax(0,1fr)}.parts{grid-template-columns:minmax(0,1fr)}.dir{columns:2}}
+@media(max-width:900px){.front{grid-template-columns:minmax(0,1fr)}.parts{grid-template-columns:minmax(0,1fr)}.dir{columns:2}}
 @media(max-width:680px){.mast{position:relative;padding-right:max(16px,3vw)}#mode{position:absolute;right:max(16px,3vw);top:10px;padding:0 12px}#mode span{display:none}.links thead{display:none}.links,.links tbody,.links tr,.links th{display:block}.links tr{padding:12px 0;border-bottom:1px solid var(--line)}.links th,.quotes.links td{border:0;padding:0}.quotes.links td{display:flex;gap:4px 10px;align-items:baseline}.links td::before{content:attr(data-l);color:var(--mute);width:130px;flex:none}.links td a{padding:8px 0}.split{gap:3px}.split a{min-width:74px;font-size:14px}.split i{height:40px}.split b{font-size:24px}.list,.dir,.morning ol{columns:1}.three{grid-template-columns:minmax(0,1fr)}.days button{padding-inline:12px}.quotes td+td{padding-left:10px}}
 
 /* read and unread */

@@ -6,7 +6,7 @@
      A new outside service, such as the helper in config.js (connect-src), has to be added. -->
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data:; connect-src 'self' https://identitytoolkit.googleapis.com https://securetoken.googleapis.com https://firestore.googleapis.com; frame-src https://www.tradingview-widget.com; base-uri 'none'; form-action 'none'">
 <title>Sankalan 2.0: market news for retail traders</title>
-<meta name="claude:search" content="A market news site for retail traders in India that shows extracted information with the time it was extracted. Its home page shows Brent crude, bond yields and currency values. Other pages hold foreign news, Indian government bodies, Nifty 50, Sensex and Bank Nifty announcements split into pre-market, market hours and post-market, media news, a watchlist and a chatbot that reads sentiment. Classic black on white financial newspaper look with a dark mode. Also called a market dashboard or news terminal.">
+<meta name="claude:search" content="A market news site for retail traders in India that shows extracted information with the time it was extracted. Its home page shows Brent crude, bond yields and currency values. Other pages hold foreign news, Indian government bodies, Nifty 50, Sensex and Bank Nifty announcements split into pre-market, market hours and post-market, media news, a watchlist and a weekly PDF report on how stocks moved after their news. Classic black on white financial newspaper look with a dark mode. Also called a market dashboard or news terminal.">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Newsreader:opsz,wght@6..72,500;6..72,600&family=Source+Sans+3:wght@400;500;600&display=swap">
 <link rel="icon" href="logo.svg" type="image/svg+xml">
@@ -18,19 +18,18 @@
 <header class="top">
   <div class="wrap mast"><a class="brand" href="#home" title="Home page"><img src="logo.svg" alt="" width="46" height="46">SANKALAN 2.0</a><div class="pull"><p id="run" role="status">Loading the latest extraction…</p><button id="pull" hidden>Extract now</button><a id="who" href="#account" hidden><svg viewBox="0 0 24 24" width="21" height="21" aria-hidden="true"><path d="M12 12.5a4.2 4.2 0 100-8.4 4.2 4.2 0 000 8.4zM4 20.5c.8-3.6 3.9-5.4 8-5.4s7.2 1.8 8 5.4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg><span></span></a><button id="mode" type="button"><svg viewBox="0 0 24 24" width="19" height="19" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg><span>Dark mode</span></button></div></div>
   <nav aria-label="Pages"><div class="wrap">
-    <a href="#home">Home</a><a href="#foreign">Foreign</a><a href="#stories">Stories</a><a href="#government">Government</a><a href="#nifty">Nifty</a><a href="#sensex">Sensex</a><a href="#banknifty">Bank Nifty</a><a href="#companies">All companies</a><a href="#links">Direct links</a><a href="#media">Media</a><a href="#watchlist">Watchlist</a><a href="#sentiment">Sentiment chat</a>
+    <a href="#home">Home</a><a href="#foreign">Foreign</a><a href="#stories">Stories</a><a href="#government">Government</a><a href="#nifty">Nifty</a><a href="#sensex">Sensex</a><a href="#banknifty">Bank Nifty</a><a href="#companies">All companies</a><a href="#links">Direct links</a><a href="#media">Media</a><a href="#watchlist">Watchlist</a><a href="#report">Weekly report</a>
   </div></nav>
 </header>
 <p id="old" role="alert" hidden></p>
 <main id="main" class="wrap"></main>
 <footer><div class="wrap">
-  <p>Every item links to its source and shows when it was extracted here. News is read in every extraction, and a few sources only every 30 to 60 minutes. Company summaries are the NSE's and BSE's own. Prices are from the US Treasury, the European Central Bank, the US Energy Information Administration through FRED, India's Petroleum Planning &amp; Analysis Cell, the RBI and the NSE, and can be some days old. Only the Brent chart is live: your browser loads it from TradingView.</p>
+  <p>News is deleted three days after its own day: Monday's when Thursday begins, Tuesday's when Friday begins, and so on. News from after the market closes stays until the next trading day has closed. Every item links to its source and shows when it was extracted here. News is read in every extraction, and a few sources only every 30 to 60 minutes. Company summaries are the NSE's and BSE's own. Prices are from the US Treasury, the European Central Bank, the US Energy Information Administration through FRED, India's Petroleum Planning &amp; Analysis Cell, the RBI and the NSE, and can be some days old. Only the Brent chart is live: your browser loads it from TradingView.</p>
   <p id="audit"></p>
   <p>This site is for retail traders in India. It gives information only and is not investment advice. It does not tell you to buy or sell, and any stock tip that remains in a headline is the publisher's view.</p>
 </div></footer>
 <div id="tip" hidden></div>
 <script src="config.js"></script>
-<script src="tone.js"></script>
 <script src="drum.js"></script>
 <script src="account-service.js"></script>
 <script src="account.js"></script>

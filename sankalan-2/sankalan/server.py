@@ -17,7 +17,7 @@ from urllib.parse import urlsplit
 from .extract import MAX_ITEMS, extract
 from .fetch import FetchError, check_url
 from .judge import judge_all
-from .store import KEEP_DAYS, now_iso
+from .store import now_iso
 
 log = logging.getLogger("sankalan")
 WEB = Path(__file__).resolve().parent.parent / "web"
@@ -28,6 +28,7 @@ FILES = {"/": ("index.html", "text/html"), "/login.js": ("login.js", "text/javas
 
 OPEN_FILES = {"/style.css", "/font.woff2", "/login.js"}  # served before sign-in
 SIGN_IN_DAYS = 30
+STOPPED_DAYS = 30  # a feed whose newest story is older than this has stopped
 
 
 class BadSettings(ValueError):
@@ -126,9 +127,9 @@ class App:
             def read(source):
                 try:
                     items = extract(source["url"], self.store.known(source["id"]), source.get("read", MAX_ITEMS))
-                    # A website can stop a feed without taking it away. None of its stories would be kept.
+                    # A website can stop a feed without taking it away.
                     newest = max((item["published"] or now_iso() for item in items), default=now_iso())
-                    if datetime.now(timezone.utc) - datetime.fromisoformat(newest) > timedelta(days=KEEP_DAYS):
+                    if datetime.now(timezone.utc) - datetime.fromisoformat(newest) > timedelta(days=STOPPED_DAYS):
                         return source, [], f"Its newest story is from {newest[:10]}"
                     return source, items, None
                 except FetchError as err:
