@@ -4,5 +4,8 @@ self.SANKALAN = {
   // Add that address to connect-src in index.html too, or the browser blocks it.
   // Without it, "Extract now" loads the newest extraction and says when the next is due, and the sentiment chat uses the simple reader in tone.js.
   helper: '',
+  // Registration and watchlists (account-service.js): the project's name and web key from the Firebase console. Firebase means both to be public.
+  // While they are empty, there is no registration and the watchlist stays in the browser. The rules that protect people's emails are in firestore.rules.
+  account: {project: 'sankalan-2', key: 'AIzaSyBmUkwGSfxeuEXkXZvs4yL_Vx6o7ZoYl7Q'},
   minutes: 30,   // between the automatic extractions. The news timer on GitHub measures this and fills it in
 };

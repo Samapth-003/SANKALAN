@@ -1,0 +1,27 @@
+// Who may read and write what. Paste this in the Firebase console under Firestore Database, Rules.
+// There, put the owner's own email in place of OWNER_EMAIL. Never commit it with a real address.
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{db}/documents {
+    function me(id) { return request.auth != null && request.auth.uid == id; }
+    function confirmed() { return request.auth != null && request.auth.token.email_verified == true; }
+    function owner() { return confirmed() && request.auth.token.email == 'OWNER_EMAIL'.trim().lower(); }
+
+    // One entry for each registered person. Both times come from the server's clock, so nobody can make them up.
+    match /people/{id} {
+      allow get: if me(id) || owner();
+      allow list: if owner();
+      allow create: if me(id) && request.resource.data.keys().hasOnly(['email', 'registeredAt'])
+        && request.resource.data.email == request.auth.token.email && request.resource.data.registeredAt == request.time;
+      allow update: if me(id) && confirmed() && !('confirmedAt' in resource.data)
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['confirmedAt']) && request.resource.data.confirmedAt == request.time;
+      allow delete: if me(id);
+    }
+    // A watchlist belongs to one person, and only after the email is confirmed.
+    match /watchlists/{id} {
+      allow get, delete: if me(id) && confirmed();
+      allow create, update: if me(id) && confirmed() && request.resource.data.keys().hasOnly(['companies'])
+        && request.resource.data.companies is list && request.resource.data.companies.size() <= 200;
+    }
+  }
+}
