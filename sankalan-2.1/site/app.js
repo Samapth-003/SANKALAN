@@ -429,10 +429,9 @@ function old() {
   if (el.hidden === late) el.hidden = !late;
 }
 function status() {
-  const r = D.runs[0], bad = Object.keys(r.errors || {}).length;
+  const r = D.runs[0];
   $('#run').innerHTML = `Last extraction <b>${both(r.time)}</b>. ${r.message ? 'No new verified information.' : first() ? count(r.new, 'item') + ' extracted.' : `${count(r.new, 'new item')}, ${num(r.updated, 0)} updated.`}`;
   old();
-  $('#audit').textContent = `This was a ${r.set} extraction.${bad ? ` ${count(bad, 'source')} did not answer: ${Object.keys(r.errors).join(', ')}. Earlier information from ${bad === 1 ? 'it' : 'them'} is still shown.` : ' Every source answered.'}${D.market.asked?.nse ? ` The NSE is read about every 30 minutes, last on ${both(D.market.asked.nse)}.` : ''}`;
 }
 (async () => {
   try { await load(); } catch { main.innerHTML = '<p class="empty">The information did not load. Check your connection and reload the page.</p>'; $('#run').textContent = ''; return; }
