@@ -50,7 +50,7 @@ jobs:
         working-directory: sankalan-2.1
         shell: bash
         run: |
-          node --check site/app.js
+          for script in site/*.js; do node --check "$script"; done
           node --test tests/*.mjs
           for test in tests/test_*.py; do python "$test"; done
       - name: PRAMAAN tests that need no model files

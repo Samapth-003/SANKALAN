@@ -1,0 +1,12 @@
+/* registering and signing in: account.js and registrations.js */
+.account{max-width:620px}.account h1{font-size:clamp(30px,3.8vw,40px)}
+.account form{display:grid;justify-items:start;gap:6px;margin-top:22px}.account form input{width:100%;max-width:420px;margin-bottom:10px}
+.account label{font-weight:600}.account .lead b{color:var(--ink);overflow-wrap:anywhere}.account .quotes{margin-top:20px}
+.account form .star{min-height:44px}
+.solid{background:var(--ink);color:var(--bg);border-color:var(--ink);font-weight:600}.solid:hover{opacity:.88}
+.answer{margin-top:14px;font-weight:600}.answer:empty{display:none}.answer.wrong{color:var(--down)}
+#who{display:flex;gap:8px;align-items:center;min-height:44px;max-width:250px;color:var(--ink);font-size:16px;font-weight:600;text-decoration:none}
+#who span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#who:hover span{text-decoration:underline;text-underline-offset:3px}#who svg{flex:none}
+.people{margin-top:24px}.people thead th{font-weight:600;border-bottom:2px solid var(--ink)}.people.quotes th,.people.quotes td{text-align:left;padding-left:0;padding-right:20px}.people tbody th{font-weight:600;overflow-wrap:anywhere}
+@media(max-width:680px){#who{position:absolute;right:calc(max(16px,3vw) + 56px);top:10px}#who span{display:none}
+.people thead{display:none}.people,.people tbody,.people tr,.people th,.people td{display:block}.people tr{padding:12px 0;border-bottom:1px solid var(--line)}.people.quotes th,.people.quotes td{border:0;padding:2px 0}.people td::before{content:attr(data-l) ": ";color:var(--mute)}}

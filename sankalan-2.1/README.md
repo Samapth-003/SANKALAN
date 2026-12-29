@@ -10,7 +10,11 @@ The page at https://samapth-003.github.io/SANKALAN/. It comes from the [SANKALAN
 - **Live Brent**: TradingView's free mini chart in a frame (`live()` in `site/app.js`). "Refresh price" loads that frame again and nothing else. Keep the TradingView link, which is the condition for using it. ICE forbids reading its website.
 - **Indian basket crude oil**: from PPAC, read about every 30 minutes. PPAC's terms allow reuse with the source named. Its website policy also asks for permission by e-mail, which has not been requested.
 - **Checks** under a story: what PRAMAAN found at the other sources and in the company's own NSE announcements, and how TARKA rates its effect on the indices.
-- **Before the market opens** at the top of the first page: up to five stories since the last close that TARKA rates Matters.
+- **Home page** (`#home`): all prices, each in a box of its own. Under them **Before the market opens**: up to five stories since the last close that TARKA rates Matters.
+- **Look**: black on white, with a dark mode. `site/mode.js` sets it before the page is drawn. Do not use `light-dark()` in `site/app.css`.
+- **One tab per day** on the company pages, and an envelope on each story, closed until it is read. Read marks stay in the browser.
+- **The drum** over the Brent chart while it loads: `site/drum.js`. If TradingView does not answer in 20 seconds, the official daily price is shown.
+- **Registration**: see below.
 - **Extract now** never leaves the page. It loads the newest extraction and says when the next is due. Starting one from the page needs the helper of the 2.1 project.
 - It updates about every 15 minutes on every day, started by `.github/workflows/news-timer.yml`. The wait timer of the environment `news-timer` (Settings, Environments) sets the time, and the page takes it over by itself (`minutes` in `site/config.js`). The NSE and the Indian basket are read about every 30 minutes and some other sources every hour: `REST` in `build/collect.py`, `every` in `../sankalan-2/defaults.json`.
 - There is no `data` branch. Each run takes the news of the last 7 days back from the page that is online.
@@ -30,9 +34,19 @@ To take over a newer version of the 2.1 project, compare `site/tone.js`, `build/
 
 If PRAMAAN, TARKA, the sentiment or SMRITI fails, the page goes online without that part. If the collecting fails, the page that is online stays.
 
+## Registration and watchlists
+
+The news is open to everyone. A watchlist needs a registered person: an email that was confirmed through a link, and a password. Accounts and lists are in the Firebase project `sankalan-2` (Google, free Spark plan), never in this repository.
+
+- `site/account-service.js` talks to Firebase through its web addresses, so no outside script runs. `site/account.js` has the forms and keeps the list of each person. If `account` in `site/config.js` is empty, there is no registration and the watchlist stays in the browser.
+- `site/registrations.html` is the owner's page: who registered, when, and when the email was confirmed. Nothing links to it. Firebase gives the list only to the owner's confirmed email.
+- `firebase/firestore.rules` decides who may read what. A change here does nothing by itself: paste it in the Firebase console (Firestore Database, Rules) with the owner's email in place of `OWNER_EMAIL`. Never commit an email address.
+- "Confirmed" is the time when the page notices that the link was pressed.
+- Free limits on 29 December 2026: 1,000 confirmation emails and 150 password emails a day, 50,000 reads and 20,000 writes a day.
+
 ## Safety
 
-- The page has no server, no sign-in and no key, so there is nothing secret in it. Never put a key into `site/`.
+- The page has no server of its own and nothing secret in it. The Firebase key in `site/config.js` only names the project and is public by design. Never put any other key into `site/`.
 - The browser runs scripts of this site alone (Content-Security-Policy in `site/index.html`). TradingView's chart stays in a frame of its own.
 - `HOMES` in `build/collect.py` lists the websites of each publisher. Links to other addresses are left out. A new feed needs its publisher there.
 - Text loses characters that cannot be seen. A price that moves by more than 40% in one step (`JUMP` in `build/prices.py`) is held back, and the earlier one stays.

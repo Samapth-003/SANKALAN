@@ -18,11 +18,11 @@ const count = (n, one, many = one + 's') => `${Number(n).toLocaleString('en-IN')
 const nice = s => (/[a-z]/.test(s) ? s : s.toLowerCase().replace(/\b[a-z]/g, c => c.toUpperCase())).replace(/\s+(Limited|Ltd\.?)$/i, '');
 const CAP = {L: 'Large cap', M: 'Mid cap', S: 'Small cap'};
 const move = q => q.pct == null ? '<span class="mute">No earlier value yet</span>' : `<span class="${q.pct > 0 ? 'up' : q.pct < 0 ? 'down' : 'mute'}">${q.pct > 0 ? '▲' : q.pct < 0 ? '▼' : '■'} ${num(Math.abs(q.pct))}%</span>`;
-const chips = (list, val, key) => list.map(([v, l, off]) => `<button class="chip" data-set="${key}" data-val="${esc(v)}" aria-pressed="${v === val}"${off ? ' disabled' : ''}>${esc(l)}</button>`).join('');
+const chips = (list, val, key) => list.map(([v, l, off, own]) => `<button class="chip${own ? ' own ' + own : ''}" data-set="${key}" data-val="${esc(v)}" aria-pressed="${v === val}"${off ? ' disabled' : ''}>${esc(l)}</button>`).join('');
 
 // ---------- remembered in this browser ----------
 const KEY = 'sankalan-v2';
-const st = {watch: [], country: '', topic: '', body: '', outlet: '', day: '', scope: 'foreign', chat: [], draft: '', choice: {}, linkSize: '', linkSet: 'bse', linkFind: ''};
+const st = {watch: [], country: '', topic: '', body: '', outlet: '', day: '', scope: 'foreign', chat: [], draft: '', choice: {}, linkSize: '', linkSet: 'bse', linkFind: '', read: {}};
 try { for (const [k, v] of Object.entries(JSON.parse(localStorage.getItem(KEY) || '{}'))) if (typeof v === typeof st[k] && v && Array.isArray(v) === Array.isArray(st[k])) st[k] = v; } catch {}
 const keep = () => { try { localStorage.setItem(KEY, JSON.stringify(st)); } catch {} };
 let shown = 40, view = '', cap = '', part = '';
@@ -30,16 +30,25 @@ let shown = 40, view = '', cap = '', part = '';
 // ---------- one extracted item ----------
 const lastRun = () => D.runs[0]?.time, first = () => D.runs.length < 2;
 const flag = x => x.updated && x.updated === lastRun() ? '<span class="flag">Updated</span>' : !first() && x.seen === lastRun() ? '<span class="flag">New</span>' : '';
+// A closed envelope is an item not read yet, an open one was read. Kept in this browser only.
+const MAIL = ['<path d="M2 5h20v14H2z" fill="currentColor"/><path d="M2.5 6l9.5 7.5L21.5 6" fill="none" stroke="var(--under,var(--bg))" stroke-width="1.8"/>', '<path d="M2.5 9.5L12 3l9.5 6.5v11h-19zM2.5 9.5L12 16l9.5-6.5" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/>'];
+const seen = x => st.read[x.id] ? ' seen' : '', say = on => on ? 'Read. Mark as unread' : 'Unread. Mark as read';
+const mail = x => { const on = !!st.read[x.id]; return `<button class="mail" data-mail title="${say(on)}" aria-label="${say(on)}"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true">${MAIL[+on]}</svg></button>`; };
+const tag = x => `data-id="${esc(x.id)}"`;
+function mark(id, on) {
+  if (!!st.read[id] === on) return; if (on) st.read[id] = 1; else delete st.read[id]; keep();
+  for (const el of main.querySelectorAll('[data-id]')) if (el.dataset.id === id) { el.classList.toggle('seen', on); el.querySelector('.mail').outerHTML = mail({id}); }
+}
 const times = x => `<span><b>Extracted ${both(x.updated || x.seen)}</b></span><span>${x.time ? (x.time.slice(0, 10) > x.seen.slice(0, 10) ? 'To be published ' : 'Published ') + both(x.time) : 'Source gives no publication time'}</span>`;
 // What the models found: PRAMAAN compares the story with the other sources, TARKA rates how much it could move the indices
 const impact = x => x.tarkaVerdict === 'Matters' ? `TARKA: Matters, ${esc(x.tarkaSize)}, up or down` : x.tarkaVerdict === 'Watch' ? 'TARKA: Watch' : '';
 const checks = x => x.pramaan || x.tarka ? `<details class="checks${x.tarkaVerdict === 'Matters' ? ' lead-story' : ''}"><summary>${impact(x) || 'Checks'}</summary>
   ${x.pramaan ? `<p><b>PRAMAAN, other sources:</b> ${esc(x.pramaan)}${x.pramaanLink ? ` <a href="${web(x.pramaanLink)}" target="_blank" rel="noopener">Read the announcement</a>` : ''}</p>` : ''}${x.tarka ? `<p><b>TARKA, effect on the indices:</b> ${esc(x.tarka)}</p>` : ''}</details>` : '';
-const newsItem = x => `<article class="item"><h3><a href="${web(x.url)}" target="_blank" rel="noopener">${esc(x.title)}</a></h3>${x.text || x.summary ? `<p class="t">${esc(x.text || x.summary)}</p>` : ''}
+const newsItem = x => `<article class="item${seen(x)}" ${tag(x)}>${mail(x)}<h3><a href="${web(x.url)}" target="_blank" rel="noopener">${esc(x.title)}</a></h3>${x.text || x.summary ? `<p class="t">${esc(x.text || x.summary)}</p>` : ''}
   <p class="meta">${flag(x)}<span>${esc(x.source)}</span>${times(x)}</p>${checks(x)}</article>`;
 function companyItem(x) {
   const m = member.get(x.nse), name = m ? nice(m[1]) : x.nse, on = st.watch.includes(x.nse);
-  return `<article class="item"><h3>${esc(name)}${m?.[2] ? ` <small>${CAP[m[2]]}</small>` : ''}</h3><p class="t">${esc(x.text)}</p><p class="meta">${flag(x)}${times(x)}
+  return `<article class="item${seen(x)}" ${tag(x)}>${mail(x)}<h3>${esc(name)}${m?.[2] ? ` <small>${CAP[m[2]]}</small>` : ''}</h3><p class="t">${esc(x.text)}</p><p class="meta">${flag(x)}${times(x)}
     <a href="${web(x.url)}" target="_blank" rel="noopener" aria-label="Open the filing from ${esc(name)}">Open filing</a>${m ? `<button class="star" data-watch="${esc(x.nse)}" aria-pressed="${on}">${on ? 'Watching' : 'Watch'}</button>` : ''}</p>${checks(x)}</article>`;
 }
 const list = (items, draw, cls = 'list') => items.length ? `<div class="${cls}">${items.slice(0, shown).map(draw).join('')}</div>${items.length > shown ? `<button class="chip more" data-more>Show ${Math.min(40, items.length - shown)} more</button>` : ''}` : '<p class="empty">Nothing extracted here in the last 7 days.</p>';
@@ -68,7 +77,9 @@ const drawAll = () => document.querySelectorAll('svg[data-q]').forEach(s => byQu
 const sizes = new ResizeObserver(drawAll);
 const svg = (q, cls, axis) => q?.days?.length > 1 ? `<svg class="${cls}" data-q="${esc(q.label)}"${axis ? ' data-axis' : ''} role="img" aria-label="${esc(q.label)} over the last month, from ${num(q.days[0][1])} to ${num(q.value)}"></svg>` : '';
 const show = q => q.unit === '%' ? num(q.value, 3) + '%' : esc(q.unit) + num(q.value, q.group === 'fx' && q.value < 10 ? 4 : 2);
-const table = (title, qs) => qs.length ? `<table class="quotes"><caption>${title}</caption><tbody>${qs.map(q => `<tr><th scope="row">${esc(q.label)}<small>${esc(both(q.time))}</small></th><td><b>${show(q)}</b></td><td>${move(q)}</td></tr>`).join('')}</tbody></table><p class="stamp">Extracted ${both(qs.map(q => q.seen).sort()[0])}. Change is from the previous close.</p>` : '';
+// Each currency, bond and so on keeps one colour (app.css, .c1 to .c8). The figures stay white, or black in the light theme.
+const SIGN = {'US dollar': '$', Euro: '€', 'British pound': '£', 'Japanese yen (100)': '¥', 'Chinese yuan': '元', 'Euro in dollars': '€/$'};
+const table = (title, qs) => qs.length ? `<table class="quotes"><caption>${title}</caption><tbody>${qs.map((q, i) => `<tr class="c${i % 8 + 1}"><th scope="row">${SIGN[q.label] ? `<i class="sign" aria-hidden="true">${SIGN[q.label]}</i>` : ''}<span class="own">${esc(q.label)}</span><small>${esc(both(q.time))}</small></th><td><b>${show(q)}</b></td><td>${move(q)}</td></tr>`).join('')}</tbody></table><p class="stamp">Extracted ${both(qs.map(q => q.seen).sort()[0])}. Change is from the previous close.</p>` : '';
 const group = g => D.market.quotes.filter(q => q.group === g);
 
 // ---------- directory of official pages, loaded when opened ----------
@@ -83,10 +94,10 @@ main.addEventListener('toggle', async e => {
 // ---------- the panel: which collected stories matter ----------
 const GROUPS = {published: ['published', ['published']], check: ['need a look', ['unsure']], fake: ['likely fake', ['fake']], other: ['other subjects, stock tips, repeats or hidden', ['off_topic', 'repeat', 'hidden']]};
 const sorted = x => st.choice[x.id] || x.sort;
-function panel(on) {
+function panel(on, low = '') {
   const all = D.news.items.filter(x => x.sort), n = Object.fromEntries(Object.entries(GROUPS).map(([k, [, l]]) => [k, all.filter(x => l.includes(sorted(x))).length]));
   if (!all.length) return '';
-  return `<section class="panel" aria-label="How the collected stories were sorted"><div class="wrap"><h2>${n.published.toLocaleString('en-IN')} of ${count(all.length, 'story', 'stories')} matter to retail traders</h2>
+  return `<section class="panel ${low}" aria-label="How the collected stories were sorted"><div class="wrap"><h2>${n.published.toLocaleString('en-IN')} of ${count(all.length, 'story', 'stories')} matter to retail traders</h2>
     <div class="split">${Object.entries(GROUPS).map(([k, [l]]) => `<a href="#stories/${k}" class="${k}${n[k] ? '' : ' none'}" style="flex-grow:${n[k]}"${on === k ? ' aria-current="true"' : ''}><i></i><b>${n[k]}</b>${l}</a>`).join('')}</div>
     <p>Market news for retail traders in India, from every story collected in the last 7 days. Sorted ${both(D.news.updated)}. This is information, not advice to buy or sell.</p></div></section>`;
 }
@@ -109,12 +120,13 @@ function morning() {
   const support = x => x.pramaanLink ? ', matched by an announcement of the company' : /Supported by /.test(x.pramaan) ? ', also reported by another source' : /No other website/.test(x.pramaan) ? ', not confirmed by another source' : '';
   return `<section class="morning" aria-label="Before the market opens"><h2>Before the market ${opened ? 'opened' : 'opens'} on ${long(w.day)}</h2>
     <p class="stamp">News since the close on ${long(w.last)} that could move the indices, as rated by TARKA, a program of this site. The sizes are typical moves, up or down. TARKA cannot say which way prices will go, and its ratings of market-wide news are not proven yet.</p>
-    ${hit.length ? `<ol>${hit.slice(0, 5).map(x => `<li><h3><a href="${web(x.url)}" target="_blank" rel="noopener">${esc(x.title)}</a></h3><p><b>${esc(x.tarkaSize)}</b>${support(x)}</p><p class="meta"><span>${esc(x.source)}</span><span>${x.time ? 'Published ' + both(x.time) : 'Extracted ' + both(x.seen)}</span></p></li>`).join('')}</ol>`
+    ${hit.length ? `<ol>${hit.slice(0, 5).map(x => `<li class="note${seen(x)}" ${tag(x)}>${mail(x)}<h3><a href="${web(x.url)}" target="_blank" rel="noopener">${esc(x.title)}</a></h3><p><b>${esc(x.tarkaSize)}</b>${support(x)}</p><p class="meta"><span>${esc(x.source)}</span><span>${x.time ? 'Published ' + both(x.time) : 'Extracted ' + both(x.seen)}</span></p></li>`).join('')}</ol>`
     : `<p class="empty">${Date.parse(D.news.updated) <= w.from ? 'No news has been read since the close yet.' : opened ? 'No story was rated Matters.' : 'No story is rated Matters so far.'}</p>`}
     ${hit.length > 5 || watch ? `<p class="stamp">${hit.length > 5 ? `${hit.length - 5} more rated Matters. ` : ''}${watch ? `${watch} rated Watch.` : ''}</p>` : ''}</section>`;
 }
 
 // ---------- pages ----------
+const BODY = {'Reserve Bank of India': 'c4', SEBI: 'c3', 'Press Information Bureau': 'c2'};
 const news = page => D.news.items.filter(x => x.page === page);
 const tally = (items, f) => { const n = {}; for (const x of items) for (const k of f(x)) n[k] = (n[k] || 0) + 1; return Object.entries(n).sort((a, b) => b[1] - a[1]); };
 // PPAC's monthly averages, the current month last
@@ -134,27 +146,31 @@ const pages = {
       <li><b>Stock tips.</b> Headlines that tell readers what to buy or sell are left out, and so are lists of shares made from chart signals. The rule can miss some. A tip is the publisher's view, and this site does not recommend any share.</li>
       <li><b>Your choices.</b> Hide and Publish change the count only in this browser.</li></ul></details>`;
   },
-  foreign() {
-    const b = byQuote['Brent crude'], all = news('foreign'), hit = all.filter(x => (!st.country || x.countries.includes(st.country)) && (!st.topic || x.topics.includes(st.topic)));
+  home() {
+    const b = byQuote['Brent crude'];
     const oil = group('oil').map(q => q === b ? {...q, label: 'Brent, official daily price'} : q), bond = group('bond'), basket = group('basket')[0];
-    return `${panel()}${morning()}<h1>Foreign policy and world markets</h1><div class="front"><section><div class="again"><h2>Brent crude oil</h2><button class="chip" data-brent>Refresh price</button></div><p class="stamp" id="said" role="status"></p><div id="live"><div id="tv"></div>
+    return `<h1 class="home">Prices and markets</h1><div class="front"><section class="card"><div class="again"><h2>Brent crude oil</h2><button class="chip" data-brent>Refresh price</button></div><p class="stamp" id="said" role="status"></p><div id="live"><div class="well"><div id="tv"></div>${tank}</div>
       <p class="stamp"><a href="https://www.tradingview.com/symbols/BCOUSD/?exchange=OANDA" target="_blank" rel="noopener">Brent crude chart</a> by TradingView, live, in dollars a barrel. This is a contract for difference (CFD) on Brent at the broker OANDA. It changes by itself while that market is open, stands still at other times, and can differ a little from the Brent futures price at ICE.</p></div>
       <div id="daily" hidden><p class="stamp">The live price did not load. This is the official daily price.</p>${b ? `<div class="price"><span class="big">${show(b)}</span><b>${move(b)}</b><span class="mute">a barrel</span></div>
       <p class="stamp">Extracted ${both(b.seen)}. Price as of ${both(b.time)}.</p>${svg(b, 'chart', true)}` : '<p class="empty">The Brent price has not been extracted yet.</p>'}</div></section>
-      <section>${basket ? `<h2>Indian basket crude oil</h2><div class="price"><span class="big mid">${show(basket)}</span>${basket.pct == null ? '' : `<b>${move(basket)}</b>`}<span class="mute">a barrel</span></div>
-      <p class="stamp">Price of ${both(basket.time)}, checked ${both(basket.seen)}. ${means(basket.months)}This is the mix of Brent, Oman and Dubai crude that Indian refineries import. <a href="${web(basket.url)}" target="_blank" rel="noopener">Source: PPAC, oil ministry</a></p><div class="gap"></div>` : ''}${table('Bond yields', bond)}</section></div>
-      <div class="three"><section>${table('Currency values', group('fx'))}</section><section>${table('World markets', group('world'))}<div style="margin-top:28px">${table('Other commodities', oil)}</div></section></div>
-      <h2 class="head">Foreign policy news by country</h2>
+      <div class="pile">${basket ? `<section class="card"><h2>Indian basket crude oil</h2><div class="price"><span class="big mid">${show(basket)}</span>${basket.pct == null ? '' : `<b>${move(basket)}</b>`}<span class="mute">a barrel</span></div>
+      <p class="stamp">Price of ${both(basket.time)}, checked ${both(basket.seen)}. ${means(basket.months)}This is the mix of Brent, Oman and Dubai crude that Indian refineries import. <a href="${web(basket.url)}" target="_blank" rel="noopener">Source: PPAC, oil ministry</a></p></section>` : ''}<section class="card">${table('Bond yields', bond)}</section></div></div>
+      <div class="three"><section class="card">${table('Currency values', group('fx'))}</section><div class="pile"><section class="card">${table('Share indices', [...group('india'), ...group('world')])}</section><section class="card">${table('Other commodities', oil)}</section></div></div>
+      ${morning()}${panel('', 'low')}`;
+  },
+  foreign() {
+    const all = news('foreign'), hit = all.filter(x => (!st.country || x.countries.includes(st.country)) && (!st.topic || x.topics.includes(st.topic)));
+    return `<h1>Foreign</h1><p class="lead">News from other countries that can matter to Indian markets.</p>
       <div class="row" role="group" aria-label="Country">${chips([['', 'All countries'], ...tally(all, x => x.countries).map(([k, n]) => [k, `${k} (${n})`])], st.country, 'country')}</div>
       <div class="row" role="group" aria-label="Topic">${chips([['', 'All topics'], ...tally(all, x => x.topics).map(([k]) => [k, k])], st.topic, 'topic')}</div>
-      ${list(hit, newsItem)}${directory('world', 'Official foreign pages to check yourself')}`;
+      <div class="read">${list(hit, newsItem)}</div>${directory('world', 'Official foreign pages to check yourself')}`;
   },
   government() {
     const all = news('government'), r = D.market.rbi, hit = all.filter(x => !st.body || x.source === st.body);
     return `<h1>Indian government bodies</h1><p class="lead">Releases from the RBI, SEBI and the Press Information Bureau, which carries news from every ministry.</p>
-      ${r ? `<div class="rates">${r.rates.map(([n, v]) => `<div><span class="mute">${esc(n)}</span><b>${num(v)}%</b></div>`).join('')}</div><p class="stamp">RBI rates, extracted ${both(r.seen)}.</p>` : ''}
-      <div class="row head" role="group" aria-label="Government body">${chips([['', 'All bodies'], ...tally(all, x => [x.source]).map(([k, n]) => [k, `${k} (${n})`])], st.body, 'body')}</div>
-      ${list(hit, newsItem)}${directory('gov', 'Official pages of every ministry, regulator and state')}`;
+      ${r ? `<div class="rates">${r.rates.map(([n, v], i) => `<div class="c${i % 8 + 1}"><span>${esc(n)}</span><b>${num(v)}%</b></div>`).join('')}</div><p class="stamp">RBI rates, extracted ${both(r.seen)}.</p>` : ''}
+      <div class="row head" role="group" aria-label="Government body">${chips([['', 'All bodies'], ...tally(all, x => [x.source]).map(([k, n]) => [k, `${k} (${n})`, false, BODY[k]])], st.body, 'body')}</div>
+      <div class="read">${list(hit, x => newsItem(x).replace('<span>' + esc(x.source), `<span class="own ${BODY[x.source] || ''}">` + esc(x.source)))}</div>${directory('gov', 'Official pages of every ministry, regulator and state')}`;
   },
   nifty: () => index('nifty', 'Nifty 50'), sensex: () => index('sensex', 'Sensex'), banknifty: () => index('banknifty', 'Bank Nifty'), companies: () => index('companies'),
   media() {
@@ -176,11 +192,12 @@ const pages = {
   watchlist() {
     const hit = D.company.items.filter(x => st.watch.includes(x.nse)), P = D.prices.stocks || {};
     const rows = st.watch.map(s => { const m = member.get(s), p = P[s]; return `<tr><th scope="row">${esc(m ? nice(m[1]) : s)}<small>${esc([s, CAP[m?.[2]]].filter(Boolean).join(', '))}</small></th><td>${p ? `<b>₹${num(p[0])}</b>` : '<span class="mute">No price</span>'}</td><td>${p ? move({pct: p[1]}) : ''}</td><td><button class="star" data-watch="${esc(s)}" aria-label="Remove ${esc(s)}">Remove</button></td></tr>`; });
-    return `<h1>Watchlist</h1><p class="lead">Companies you follow, kept in this browser.</p>
+    return ACCOUNT.gate() || `<h1>Watchlist</h1><p class="lead">${ACCOUNT.lead()}</p>${ACCOUNT.trouble()}
       <div class="add"><input id="add" type="search" placeholder="Add a company by name, NSE symbol or BSE code" aria-label="Add a company" autocomplete="off"><div class="pick" id="pick" hidden></div></div>
       ${rows.length ? `<div class="scroll"><table class="quotes" style="margin-top:26px"><caption>Prices</caption><tbody>${rows.join('')}</tbody></table></div><p class="stamp">Extracted ${D.prices.seen ? both(D.prices.seen) : 'never'}. Change is from the previous close.</p>
       <h2 class="head">What was extracted about them</h2>${list(hit, companyItem)}` : '<p class="empty">Nothing here yet. Add a company above, or press Watch beside any extracted item.</p>'}`;
   },
+  ...(ACCOUNT.on ? {account: () => ACCOUNT.page()} : {}),
   sentiment() {
     return `<h1>Sentiment chat</h1><p class="lead">Ask how positive, negative or neutral the extracted information is. It reads sentiment only. It does not predict prices or suggest trades.</p>
       <div class="chat"><aside><label for="scope">Information to read</label><select id="scope">${SCOPES.map(([k, l]) => `<option value="${k}"${k === st.scope ? ' selected' : ''}>${l}</option>`).join('')}</select>
@@ -226,21 +243,21 @@ function about(page) {
 const holiday = d => D.market.holidays?.[d], dayOf = x => (x.time || x.seen).slice(0, 10);
 const shift = (d, n) => new Date(Date.parse(d + 'T00:00:00Z') + n * 864e5).toISOString().slice(0, 10);
 const closed = d => [0, 6].includes(new Date(d + 'T00:00:00Z').getUTCDay()) || !!holiday(d);
-function closedRun(last) { const run = [last]; while (closed(shift(run[0], -1))) run.unshift(shift(run[0], -1)); return run; }   // every closed day up to the one the tab is dated
+const LONG = {weekday: 'long', day: 'numeric', month: 'short'}, weekday = d => new Date(d + 'T00:00:00Z').getUTCDay();
+const tab = x => x.part === 'closed' ? dayOf(x) : x.day;       // the collector files a weekend under its last day, the page gives every day a tab of its own
 function index(page, quote) {
   const [title] = INDEX[page], q = byQuote[quote], all = D.company.items.filter(x => onPage(page, member.get(x.nse)));
   const hit = all.filter(x => ofSize(page, cap, member.get(x.nse))).sort((a, b) => tier(a) - tier(b));      // items arrive newest first, and the sort keeps that order inside a tier
-  const days = [...new Set(D.company.items.map(x => x.day))].sort().slice(-6), today = lastRun()?.slice(0, 10) || '';
-  const day = days.includes(st.day) ? st.day : days.filter(d => hit.some(x => x.day === d)).at(-1) || days.at(-1);
-  const part = (p, name, when, on) => { const l = hit.filter(x => x.day === day && x.part === p && (!on || dayOf(x) === on)); return `<section><h2>${name}</h2><p>${when}</p>${list(l, companyItem, '').replace('in the last 7 days', 'for this day')}</section>`; };
+  const days = [...new Set(D.company.items.map(tab))].sort().slice(-7), today = lastRun()?.slice(0, 10) || '';      // seven days at most, so that no weekday and no colour comes twice
+  const day = days.includes(st.day) ? st.day : days.filter(d => hit.some(x => tab(x) === d)).at(-1) || days.at(-1) || today;
+  const part = (p, name, when) => { const l = hit.filter(x => tab(x) === day && x.part === p); return `<section><h2>${name}</h2><p>${when}</p>${list(l, companyItem, '').replace('in the last 7 days', 'for this day')}</section>`; };
   return `<div class="level"><div><h1>${title}${cap ? ` <span class="size">${label(page, cap)}</span>` : ''}</h1><p class="lead">${about(page)}</p>${q ? `<div class="price"><span class="big">${num(q.value)}</span><b>${move(q)}</b></div><p class="stamp">Extracted ${both(q.seen)}. Level as of ${both(q.time)}.</p>` : page === 'sensex' ? '<p class="stamp">We have no source for the Sensex level that allows automatic reading. <a href="https://www.bseindia.com/" target="_blank" rel="noopener">See it at the BSE</a>.</p>' : ''}</div>${q ? svg(q, 'spark') : ''}</div>
-    <div class="days" role="group" aria-label="Day">${days.map(d => `<button data-set="day" data-val="${esc(d)}" aria-pressed="${d === day}"><b>${date(d, {weekday: 'long'})}</b><span>${date(d)}, ${count(hit.filter(x => x.day === d).length, 'item')}${closed(d) ? '<br>Market closed' : ''}</span></button>`).join('')}</div>
-    ${closed(day || today) ? before(day, today, part) : `<div class="parts">${part('pre', 'Pre-market', 'Before 9:15 am')}${part('live', 'Market hours', '9:15 am to 3:30 pm')}${part('post', 'Post-market', 'After 3:30 pm')}</div>`}`;
+    <div class="days" role="group" aria-label="Day">${days.map(d => `<button class="d${weekday(d)}" data-set="day" data-val="${esc(d)}" aria-pressed="${d === day}"><b>${date(d, {weekday: 'long'})}</b><span>${date(d)}, ${count(hit.filter(x => tab(x) === d).length, 'item')}${closed(d) ? '<br>Market closed' : ''}</span></button>`).join('')}</div>
+    <div class="day d${weekday(day)}"><h2>${date(day, LONG)}</h2>${closed(day) ? before(day, hit.filter(x => tab(x) === day)) : `<div class="parts">${part('pre', 'Pre-market', 'Before 9:15 am')}${part('live', 'Market hours', '9:15 am to 3:30 pm')}${part('post', 'Post-market', 'After 3:30 pm')}</div>`}</div>`;
 }
-function before(day, today, part) {   // the tab for closed days: all their news in one place, to prepare for the next opening
-  const run = closedRun(day), open = shift(day, 1), long = {weekday: 'long', day: 'numeric', month: 'short'};
-  return `<p class="lead">Everything published while the market is closed, to prepare for ${date(open, long)}, when it opens at 9:15 am.</p>
-    <div class="parts">${run.filter(d => d <= today).map(d => part('closed', date(d, long), holiday(d) ? 'Market holiday: ' + esc(holiday(d)) : 'Weekend', d)).join('')}</div>`;
+function before(day, items) {   // a weekend day or market holiday: the news of that day alone
+  let open = shift(day, 1); while (closed(open)) open = shift(open, 1);
+  return `<p class="mute">${holiday(day) ? 'Market holiday: ' + esc(holiday(day)) : 'Weekend'}. The market opens next on ${date(open, LONG)} at 9:15 am.</p>${list(items, companyItem).replace('in the last 7 days', 'for this day')}`;
 }
 
 // ---------- sentiment chat ----------
@@ -353,19 +370,24 @@ new ResizeObserver(() => document.documentElement.style.setProperty('--mast', ma
 
 // ---------- the live Brent price: TradingView's free mini chart in a frame, which TradingView keeps up to date ----------
 // The frame belongs to TradingView's own address, so its program cannot reach this page. Keep the TradingView link under it: it is the condition for the free use.
-const dark = () => document.documentElement.dataset.theme === 'dark' || document.documentElement.dataset.theme !== 'light' && matchMedia('(prefers-color-scheme:dark)').matches;
+const dark = () => document.documentElement.dataset.mode === 'dark';
 const TV = 'https://www.tradingview-widget.com';
+// While the chart loads, the drum of drum.js lies over it. The chart must not be hidden, or it never reports that it is ready.
+const tank = '<div id="tank" aria-hidden="true"><canvas></canvas></div>';
+let poured = 0, halt = null;               // a pressed button shows the drum filling up once, however fast the answer is
+function pour() { const t = $('#tank'); if (!t) return; halt?.(); poured = Date.now(); t.className = 'on'; halt = self.drum(t.firstChild, still.matches); }
 let asked = null, late;                    // what waits for the frame's answer, and for how long
 function live() {
   const box = $('#tv'); if (!box || box.firstChild) return;
   const f = document.createElement('iframe'), set = {symbol: 'OANDA:BCOUSD', width: '100%', height: '100%', dateRange: '1D', colorTheme: dark() ? 'dark' : 'light', isTransparent: true, autosize: true,
     utm_source: location.hostname, utm_medium: 'widget', utm_campaign: 'mini-symbol-overview', 'page-uri': location.host + location.pathname};
   f.title = 'Live Brent crude oil price from TradingView'; f.setAttribute('sandbox', 'allow-scripts allow-same-origin allow-popups allow-popups-to-escape-sandbox');
-  f.src = TV + '/embed-widget/mini-symbol-overview/?locale=en#' + encodeURIComponent(JSON.stringify(set)); box.append(f);
+  pour(); f.src = TV + '/embed-widget/mini-symbol-overview/?locale=en#' + encodeURIComponent(JSON.stringify(set)); box.append(f);
   clearTimeout(late); late = setTimeout(brentIs, 20000, false);
 }
-function brentIs(ok) { clearTimeout(late); if ($('#live')) { $('#live').hidden = !ok; $('#daily').hidden = ok; if (!ok) drawAll(); } asked?.(ok); asked = null; }
-addEventListener('message', e => { if (e.origin === TV && e.source === $('#tv iframe')?.contentWindow && e.data?.name === 'tv-widget-ready') brentIs(true); });
+function brentIs(ok) { clearTimeout(late); $('#tank')?.classList.replace('on', 'full'); setTimeout(() => { if (!$('#tank.on')) halt?.(); }, 500); if ($('#live')) { $('#live').hidden = !ok; $('#daily').hidden = ok; if (!ok) drawAll(); } asked?.(ok); asked = null; }
+// TradingView reports that it is ready a few seconds before its price appears (measured), so the drum stays until then.
+addEventListener('message', e => { if (e.origin === TV && e.source === $('#tv iframe')?.contentWindow && e.data?.name === 'tv-widget-ready') { clearTimeout(late); late = setTimeout(brentIs, Math.max(2500, asked && !still.matches ? poured + 4400 - Date.now() : 0), true); } });
 // The button beside the price. A new frame asks TradingView for the present price, and nothing else on the page changes.
 async function refreshBrent(button) {
   button.disabled = true; $('#said').textContent = 'Asking TradingView for the present price…';
@@ -386,10 +408,10 @@ function paint(html) {
 // ---------- drawing and moving between pages ----------
 const still = matchMedia('(prefers-reduced-motion:reduce)');
 function draw() {
-  const [h, c] = location.hash.slice(1).split('/'); view = pages[h] ? h : 'foreign'; cap = INDEX[view] && SIZE[c] ? c : ''; part = view === 'stories' && GROUPS[c] ? c : '';
+  const [h, c] = location.hash.slice(1).split('/'); view = pages[h] ? h : 'home'; cap = INDEX[view] && SIZE[c] ? c : ''; part = view === 'stories' && GROUPS[c] ? c : '';
   paint(pages[view]());
   for (const a of bar.querySelectorAll('a')) a.toggleAttribute('aria-current', a.hash === '#' + view + (cap && a.closest('.drop') ? '/' + cap : ''));
-  const a = bar.querySelector(`a[href="#${view}"]`), r = a.getBoundingClientRect(), w = bar.getBoundingClientRect(); if (r.left < w.left || r.right > w.right) bar.scrollLeft += r.left - w.left - 40;
+  const a = bar.querySelector(`a[href="#${view === 'account' ? 'watchlist' : view}"]`), r = a.getBoundingClientRect(), w = bar.getBoundingClientRect(); if (r.left < w.left || r.right > w.right) bar.scrollLeft += r.left - w.left - 40;
   if (view === 'sentiment') scope();
   live();
   const t = $('.days [aria-pressed=true]'); if (t) t.parentNode.scrollLeft = t.offsetLeft - t.parentNode.offsetLeft - 40;
@@ -400,19 +422,29 @@ const go = (fn, top) => { const f = () => { fn(); if (top) scrollTo(0, 0); }; do
 function redraw() { const y = scrollY; go(() => { draw(); scrollTo(0, y); }); }
 addEventListener('hashchange', () => { shown = 40; stop?.abort(); go(draw, view !== 'stories' || !location.hash.startsWith('#stories')); });
 
+// The cursor on an item marks it as read after a short moment, so that items only passed over stay unread. On a phone, a tap on the item does it.
+let rest = 0, over = null;
+main.addEventListener('pointerover', e => { if (e.pointerType !== 'mouse') return; const el = e.target.closest('[data-id]'); if (el === over) return; clearTimeout(rest); over = el; if (el) rest = setTimeout(mark, 350, el.dataset.id, true); });
+main.addEventListener('pointerleave', () => { clearTimeout(rest); over = null; });
+main.addEventListener('click', e => {
+  const el = e.target.closest('[data-id]'), m = e.target.closest('.mail'); if (!el) return;
+  clearTimeout(rest); if (m) { mark(el.dataset.id, !st.read[el.dataset.id]); el.querySelector('.mail').focus(); } else mark(el.dataset.id, true);
+});
+main.addEventListener('auxclick', e => { const el = e.target.closest('[data-id]'); if (el && e.target.closest('a')) mark(el.dataset.id, true); });
 main.addEventListener('click', e => {
   const b = e.target.closest('button'); if (!b) return; const d = b.dataset;
   if ('brent' in d) refreshBrent(b);
   else if (d.set) { st[d.set] = d.val; shown = 40; keep(); redraw(); }
   else if ('more' in d) { shown += 40; redraw(); }
-  else if (d.watch) { const i = st.watch.indexOf(d.watch); i < 0 ? st.watch.push(d.watch) : st.watch.splice(i, 1); keep();
+  else if ((d.watch || d.add) && !ACCOUNT.may(d.watch || d.add)) return;       // a watchlist needs a registered person
+  else if (d.watch) { const i = st.watch.indexOf(d.watch); i < 0 ? st.watch.unshift(d.watch) : st.watch.splice(i, 1); keep(); ACCOUNT.change(d.watch, i < 0);
     if (view === 'watchlist') redraw(); else for (const x of main.querySelectorAll('[data-watch]')) if (x.dataset.watch === d.watch) { x.textContent = i < 0 ? 'Watching' : 'Watch'; x.setAttribute('aria-pressed', i < 0); } }
-  else if (d.add) { if (!st.watch.includes(d.add)) st.watch.unshift(d.add); keep(); redraw(); }
+  else if (d.add) { if (!st.watch.includes(d.add)) { st.watch.unshift(d.add); ACCOUNT.change(d.add, true); } keep(); redraw(); }
   else if (d.pick) { if (d.as) st.choice[d.pick] = d.as; else delete st.choice[d.pick]; keep(); redraw(); }
   else if ('ask' in d) ask(b.textContent);
   else if ('clearchat' in d) { st.chat = []; keep(); redraw(); }
 });
-main.addEventListener('submit', e => { e.preventDefault(); ask($('#q').value); });
+main.addEventListener('submit', e => { if (e.target.id !== 'ask') return; e.preventDefault(); ask($('#q').value); });
 main.addEventListener('keydown', e => { if (e.target.id === 'q' && e.key === 'Enter' && !e.shiftKey && !e.isComposing) { e.preventDefault(); ask(e.target.value); } });
 main.addEventListener('change', e => { if (e.target.id === 'scope') { st.scope = e.target.value; keep(); scope(); } });
 main.addEventListener('input', e => {
@@ -423,6 +455,16 @@ main.addEventListener('input', e => {
   const l = q.length < 2 ? [] : D.members.filter(m => m[0].toLowerCase().startsWith(q) || m[1].toLowerCase().includes(q)).sort((a, b) => b[0].toLowerCase().startsWith(q) - a[0].toLowerCase().startsWith(q)).slice(0, 7);
   p.hidden = q.length < 2; p.innerHTML = l.map(m => `<button type="button" data-add="${esc(m[0])}">${esc(nice(m[1]))} <span class="mute">${esc(m[0])}</span></button>`).join('') || '<p class="empty" style="margin:0">No listed company matches.</p>';
 });
+
+// ---------- dark mode, remembered in this browser (mode.js sets it before the page is drawn) ----------
+const mode = $('#mode');
+const named = () => { mode.querySelector('span').textContent = mode.title = dark() ? 'Light mode' : 'Dark mode'; mode.setAttribute('aria-label', mode.title); mode.querySelector('path').setAttribute('d', dark() ? 'M12 7a5 5 0 100 10 5 5 0 000-10zM12 1v3M12 20v3M1 12h3M20 12h3M4.2 4.2l2.1 2.1M17.7 17.7l2.1 2.1M4.2 19.8l2.1-2.1M17.7 6.3l2.1-2.1' : 'M20.5 14.5A8.5 8.5 0 019.5 3.5a8.5 8.5 0 1011 11z'); };
+mode.addEventListener('click', () => {
+  if (dark()) delete document.documentElement.dataset.mode; else document.documentElement.dataset.mode = 'dark';
+  try { localStorage.setItem('sankalan-mode', dark() ? 'dark' : 'light'); } catch {}
+  named(); if ($('#tv')) { $('#tv').replaceChildren(); $('#live').hidden = false; $('#daily').hidden = true; live(); }       // TradingView's chart gets its colours when it loads
+});
+named();
 
 // ---------- the "Extract now" button ----------
 const pull = $('#pull');
@@ -460,6 +502,7 @@ async function load() {
   const runs = await read('runs'); if (runs[0]?.time === D.runs?.[0]?.time) return false;       // the small log first, the rest only after a new run
   const got = await Promise.all(FILES.map(f => D[f] && f === 'members' ? D[f] : read(f))), n = {runs, ...Object.fromEntries(FILES.map((f, i) => [f, got[i]]))};
   D = n; member = new Map(D.members.map(m => [m[0], m])); byQuote = Object.fromEntries(D.market.quotes.map(q => [q.label, q]));
+  const here = new Set([...D.news.items, ...D.company.items].map(x => x.id)); for (const id in st.read) if (!here.has(id)) delete st.read[id];      // forget items that are gone
   return true;
 }
 // The extractions run on GitHub. If they stop, the page must not pass old news and prices off as new.
@@ -477,7 +520,8 @@ function status() {
 (async () => {
   try { await load(); } catch { main.innerHTML = '<p class="empty">The information did not load. Check your connection and reload the page.</p>'; $('#run').textContent = ''; return; }
   try { const o = JSON.parse(localStorage.getItem('sankalan-v1') || 'null'); if (o && !localStorage.getItem(KEY)) { const m = new Map(D.members.map(x => [x[0].replace(/[^A-Za-z0-9]+/g, '-'), x[0]])); st.watch = o.saved.map(i => m.get(i)).filter(Boolean); keep(); } } catch {}
+  ACCOUNT.start({get: () => st.watch, set: l => { st.watch = l; keep(); }, name: s => { const m = member.get(s); return m ? nice(m[1]) : s; }, view: () => view, redraw: () => { const y = scrollY; draw(); scrollTo(0, y); }});
   menus(); status(); draw();
-  setInterval(async () => { old(); if (document.hidden || busy) return; try { if (await load()) { status(); if (!/^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement.tagName)) redraw(); } } catch {} }, 60000);
+  setInterval(async () => { old(); if (document.hidden || busy) return; try { if (await load()) { status(); if (!/^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement.tagName) && !ACCOUNT.typing()) redraw(); } } catch {} }, 60000);
 })();
 }

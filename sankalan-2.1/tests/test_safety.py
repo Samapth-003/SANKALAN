@@ -49,5 +49,10 @@ class Safety(unittest.TestCase):
     def test_the_page_loads_scripts_from_this_site_alone(self):
         page = (ROOT / 'site/index.html').read_text(encoding='utf-8')
         self.assertIn("default-src 'none'; script-src 'self';", page); self.assertNotIn('<script>', page); self.assertLess(page.index('Content-Security-Policy'), page.index('<link'))
+        owner = (ROOT / 'site/registrations.html').read_text(encoding='utf-8')
+        self.assertIn("default-src 'none'; script-src 'self';", owner); self.assertNotIn('<script>', owner); self.assertIn('noindex', owner)
+    def test_no_email_address_is_published(self):
+        self.assertIn("'OWNER_EMAIL'", (ROOT / 'firebase/firestore.rules').read_text(encoding='utf-8'))
+        for f in ('account.js', 'account-service.js', 'registrations.js', 'registrations.html', 'config.js'): self.assertNotRegex((ROOT / 'site' / f).read_text(encoding='utf-8'), r'[\w.]+@[\w-]+\.(com|in|org)', f)
 
 if __name__ == '__main__': unittest.main()
