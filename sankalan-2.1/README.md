@@ -47,6 +47,16 @@ The news is open to everyone. A watchlist needs a registered person: an email th
 - "Confirmed" is the time when the page notices that the link was pressed.
 - Free limits on 29 December 2026: 1,000 confirmation emails and 150 password emails a day, 50,000 reads and 20,000 writes a day.
 
+## Visitor counter
+
+`site/visits.js` counts how many people open the page, how many are there for the first time, and how many use it (open another section or press something). The owner sees the numbers per day on `site/registrations.html`.
+
+- Firebase holds three numbers for each Indian day (`visits` in `firebase/firestore.rules`), and nothing about a person: no email, name, address or identifier. The browser itself remembers the day when it was last counted.
+- It counts browsers. Someone with a phone and a computer counts twice, and someone who clears the browser's data counts as new. Known robots, browsers that save nothing, and every browser in which the owner has opened `registrations.html` are left out.
+- Anyone may add 1, because visitors have no account, so somebody could raise the numbers on purpose. They cannot lower them, change earlier days or read the list. Firebase's answer to an added 1 does contain that day's new number.
+- A visitor costs one or two of the 20,000 free writes a day, which registrations and watchlists share.
+- Until the rules are pasted in the Firebase console, nothing is counted.
+
 ## Safety
 
 - The page has no server of its own and nothing secret in it. The Firebase key in `site/config.js` only names the project and is public by design. Never put any other key into `site/`.
