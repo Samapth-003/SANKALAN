@@ -1,7 +1,7 @@
 """Joins the news of the 2.1 collector with the checks of this repository (DRISHTI, PRAMAAN, TARKA and SMRITI).
 
     python3 build/join.py start  --previous https://name.github.io/repository/ --first https://name.github.io/other/
-        gets the news of the last 7 days back from the page that is online, before collect.py runs
+        gets the news that is still kept back from the page that is online, before collect.py runs
     python3 build/join.py join   --news ../news --out ../joined
         adds the stories that only sankalan-2 reads, and writes all stories in the form that the models read
     python3 build/join.py finish --news ../news --joined ../joined
@@ -62,7 +62,7 @@ def fetch(url):
 
 def start(previous, first='', get=fetch):
     """All five files come from one page. The first time, that is the 2.1 page, so that this one begins with its news.
-    An error stops the run: going on would put a page online without the news of the last 7 days."""
+    An error stops the run: going on would put a page online without the news that is still kept."""
     for page in filter(None, (previous, first)):
         texts = {f: get(f'{page.rstrip("/")}/data/{f}.json') for f in FILES}
         if all(texts.values()):
@@ -94,7 +94,7 @@ def extra(item, stamp):
         if strict and not x['topics']: return None
     return x
 
-def add_stories(news, runs, view):
+def add_stories(news, runs, view, holidays=()):
     """Adds what only sankalan-2 has read, sorts everything again and brings the run's own report up to date."""
     stamp = news['updated']; now = datetime.fromisoformat(stamp)
     known = {x['id']: x for x in news['items']}
@@ -103,7 +103,7 @@ def add_stories(news, runs, view):
     for item in view['items']:
         if kinds.get(item['source']) != 'news': continue
         x = extra(item, stamp)
-        if not x or collect.at(x) <= now - timedelta(days=collect.KEEP_DAYS): continue
+        if not x or x['id'] in news.get('gone', {}) or collect.expires(x, holidays) <= now: continue
         if same := known.get(x['id']):
             # A summary that only sankalan-2 has, such as DRISHTI's of an official notice. In its own field, because
             # collect.py would take a changed text for news that the source has rewritten.
@@ -182,7 +182,7 @@ def main():
     news, view = read(collect.DATA / 'news.json'), read(Path(a.news) / 'view.json')
     if a.step == 'join':
         runs, out = read(collect.DATA / 'runs.json'), Path(a.out); before = len(news['items'])
-        add_stories(news, runs, view)
+        add_stories(news, runs, view, read(collect.DATA / 'market.json').get('holidays', {}))
         collect.save('news.json', head(news), news['items']); collect.save('runs.json', runs)
         out.mkdir(parents=True, exist_ok=True)
         for name, data in zip(('view', 'state'), for_models(news, view, read(Path(a.news) / 'state.json'), read(collect.DATA / 'company.json')['items'])): (out / f'{name}.json').write_text(json.dumps(data), encoding='utf-8')

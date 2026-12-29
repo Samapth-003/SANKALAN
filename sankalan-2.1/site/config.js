@@ -2,7 +2,7 @@
 self.SANKALAN = {
   // Address of the Cloudflare helper (folder cloud/ of the SANKALAN-2.0 repository), such as https://sankalan.YOUR-NAME.workers.dev
   // Add that address to connect-src in index.html too, or the browser blocks it.
-  // Without it, "Extract now" loads the newest extraction and says when the next is due, and the sentiment chat uses the simple reader in tone.js.
+  // Without it, "Extract now" loads the newest extraction and says when the next is due.
   helper: '',
   // Registration and watchlists (account-service.js): the project's name and web key from the Firebase console. Firebase means both to be public.
   // While they are empty, there is no registration and the watchlist stays in the browser. The rules that protect people's emails are in firestore.rules.

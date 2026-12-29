@@ -18,7 +18,10 @@ sys.path.insert(0, str(ROOT / 'build'))
 import prices
 from judge import judge
 DATA, HISTORY = ROOT / 'site/data', ROOT / 'history'
-KEEP_DAYS = 7
+KEEP_DAYS = 3                      # Sam's rule: Monday's news goes when Thursday begins, Tuesday's when Friday begins, and so on
+# News from after the close, such as Friday evening's, stays until the first session after it has closed (Sam's choice, 29 December 2026).
+# False deletes it strictly after three days, which is before the market opens on Monday.
+KEEP_FOR_OPENING = True
 IST = timezone(timedelta(hours=5, minutes=30))
 NOW = datetime.now(IST)
 STAMP = NOW.isoformat(timespec='seconds')
@@ -315,12 +318,28 @@ def at(x):
     t = datetime.fromisoformat(t)
     return min(t if t.tzinfo else t.replace(tzinfo=IST), seen)
 
+def expires(x, holidays):
+    """When an item is deleted: at midnight, KEEP_DAYS days after its own day began."""
+    d = at(x).astimezone(IST); end = datetime.combine(d.date() + timedelta(days=KEEP_DAYS), datetime.min.time(), IST)
+    if not KEEP_FOR_OPENING: return end
+    day = d.date() + timedelta(days=d.strftime('%H:%M') >= '15:30')
+    while day.weekday() > 4 or day.isoformat() in holidays: day += timedelta(days=1)
+    return max(end, datetime.combine(day, datetime.strptime('15:30', '%H:%M').time(), IST))
+
+def forget(news, items, now, holidays):
+    """Leaves out what is over. A source without publication times can send a deleted item again, so the addresses of those are
+    remembered for 30 days in news['gone'], without any of their words."""
+    kept = [x for x in items if expires(x, holidays) > now]; ids = {x['id'] for x in kept}
+    gone = {k: v for k, v in news.get('gone', {}).items() if v > (now - timedelta(days=30)).date().isoformat()}
+    gone.update({x['id']: now.date().isoformat() for x in items if x['id'] not in ids and not x.get('time')})
+    news['gone'] = gone
+    return kept
+
 def main():
     DATA.mkdir(parents=True, exist_ok=True); HISTORY.mkdir(exist_ok=True)
     news, comp, market, runs = load('news.json', {'items': []}), load('company.json', {'items': []}), load('market.json', {}), load('runs.json', [])
     if '--if-due' in sys.argv and not due(NOW, runs and datetime.fromisoformat(runs[0]['time']), market.get('holidays', {})):
         print('Not due yet.'); tell(False); return 0
-    limit = NOW - timedelta(days=KEEP_DAYS)
     rest = resting(market.get('asked', {}), NOW); nse_too = 'nse' not in rest
     market['asked'] = {name: market['asked'][name] if name in rest else STAMP for name in REST}
     # a source that did not answer is still named while it rests
@@ -346,7 +365,7 @@ def main():
             if err: errors[fid] = err
     # items
     # a page that was too old when first read must not come back as new on each run
-    dated = lambda x: not x.get('time') or at({**x, 'seen': STAMP}) > limit
+    dated = lambda x: x['id'] not in news.get('gone', {}) and (not x.get('time') or expires({**x, 'seen': STAMP}, holidays) > NOW)
     once = {}                                                   # two feeds of one publisher can carry the same story
     for x in got: once.setdefault(x['id'], x)
     items, new, upd = merge(news['items'], filter(dated, once.values()), ('title', 'text'))
@@ -373,9 +392,10 @@ def main():
     except Exception as e: errors['stock prices'] = str(e)[:160]
     market.update(quotes=qs, holidays=holidays, updated=STAMP)
     # write
-    keep = lambda d: sorted((x for x in d.values() if at(x) > limit), key=lambda x: (at(x), x['id']), reverse=True)
+    keep = lambda d: sorted((x for x in d.values() if expires(x, holidays) > NOW), key=lambda x: (at(x), x['id']), reverse=True)
+    forget(news, items.values(), NOW, holidays)
     for x in citems.values(): x['day'], x['part'] = session(x, holidays)
-    save('news.json', {'updated': STAMP, 'checks': list(checks.values())}, judge(keep(items), checks.values(), NOW, at)); save('company.json', {'updated': STAMP}, keep(citems)); save('market.json', market)
+    save('news.json', {'updated': STAMP, 'checks': list(checks.values()), 'gone': news['gone']}, judge(keep(items), checks.values(), NOW, at)); save('company.json', {'updated': STAMP}, keep(citems)); save('market.json', market)
     changed = new + upd + cnew + cupd
     with open(HISTORY / f'{NOW:%Y-%m}.jsonl', 'a', encoding='utf-8') as f:
         for x in changed: f.write(json.dumps({**x, 'run': STAMP}, ensure_ascii=False) + '\n')

@@ -51,8 +51,13 @@ jobs:
         shell: bash
         run: |
           for script in site/*.js; do node --check "$script"; done
-          node --test tests/*.mjs
           for test in tests/test_*.py; do python "$test"; done
+      - name: Weekly report tests
+        shell: bash
+        working-directory: weekly
+        run: |
+          pip install --quiet -r requirements.txt
+          python -m unittest -v
       - name: PRAMAAN tests that need no model files
         working-directory: pramaan
         shell: bash

@@ -6,7 +6,15 @@ import sqlite3
 import threading
 from datetime import datetime, timedelta, timezone
 
-KEEP_DAYS = 30
+INDIA = timezone(timedelta(hours=5, minutes=30))
+KEEP_DAYS = 3  # Monday's news goes when Thursday begins in India, and so on. The rule of sankalan-2.1/build/collect.py
+KEEP_CLAIMS = 30  # days. False claims that a fact-checker named are needed longer, because they come back
+
+
+def oldest(days):
+    """The first moment that is still kept, in UTC."""
+    first = datetime.now(INDIA).date() - timedelta(days=days - 1)
+    return datetime.combine(first, datetime.min.time(), INDIA).astimezone(timezone.utc).isoformat(timespec="seconds")
 
 
 def now_iso():
@@ -40,18 +48,21 @@ class Store:
 
     def add_items(self, source_id, items):
         """Save new items and update changed ones; a person's choice is kept."""
-        oldest = (datetime.now(timezone.utc) - timedelta(days=KEEP_DAYS)).isoformat(timespec="seconds")
+        checkers = [s["id"] for s in (self.get("settings") or {}).get("sources", []) if s.get("kind") == "checker"]
+        limit, limit_claims = oldest(KEEP_DAYS), oldest(KEEP_CLAIMS)
         with self.lock, self.db:
             self.version += 1
             for i in items:
-                if i["published"] and i["published"] < oldest:
+                if i["published"] and i["published"] < (limit_claims if source_id in checkers else limit):
                     continue
                 self.db.execute("""INSERT INTO items(source,url,title,summary,published,found) VALUES(?,?,?,?,?,?)
                     ON CONFLICT(url) DO UPDATE SET title=excluded.title, 
                     summary=CASE excluded.summary WHEN '' THEN summary ELSE excluded.summary END,
                     published=COALESCE(excluded.published, published)""",
                     (source_id, i["url"], i["title"], i["summary"], i["published"], now_iso()))
-            self.db.execute("DELETE FROM items WHERE COALESCE(published, found) < ? AND choice IS NULL", (oldest,))
+            marks = ",".join("?" * len(checkers))
+            self.db.execute(f"""DELETE FROM items WHERE choice IS NULL AND COALESCE(published, found) <
+                CASE WHEN source IN ({marks}) THEN ? ELSE ? END""", (*checkers, limit_claims, limit))
 
     def add_summaries(self, summaries):
         """Fill in summaries that a website's feed left out. The others stay as they are."""

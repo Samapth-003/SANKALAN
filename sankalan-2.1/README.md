@@ -17,22 +17,24 @@ The page at https://samapth-003.github.io/SANKALAN/. It comes from the [SANKALAN
 - **Registration**: see below.
 - **Extract now** never leaves the page. It loads the newest extraction and says when the next is due. Starting one from the page needs the helper of the 2.1 project.
 - It updates about every 15 minutes on every day, started by `.github/workflows/news-timer.yml`. The wait timer of the environment `news-timer` (Settings, Environments) sets the time, and the page takes it over by itself (`minutes` in `site/config.js`). The NSE and the Indian basket are read about every 30 minutes and some other sources every hour: `REST` in `build/collect.py`, `every` in `../sankalan-2/defaults.json`.
-- There is no `data` branch. Each run takes the news of the last 7 days back from the page that is online.
+- There is no `data` branch. Each run takes the kept news back from the page that is online.
+- **Deletion after three days** (Sam's rule, 29 December 2026): Monday's news goes when Thursday begins in India, Tuesday's when Friday begins, and so on, in the first update after midnight. `expires()` in `build/collect.py`. News from after the close stays until the next session has closed (`KEEP_FOR_OPENING`, Sam's choice), so Friday evening's is there on Monday. The other reader follows the same rule in `../sankalan-2/sankalan/store.py`. Kept longer: the short lines for the weekly report, SMRITI's headlines with index moves, and the false claims of the fact-checkers (30 days).
 - The page is for retail traders in India, not for a team (Sam's decision, 26 December 2026). `build/judge.py` also counts news about any listed company, such as results, orders and share moves, and leaves out stock tips, including lists of shares made from chart signals.
 
-- **Sentiment chat**: each update reads every item with the small model and the rules for India of `../sentiment` and stores the result as `tone`. `site/tone.js` uses it, and its word lists only for items without one.
+- **Weekly report**: a PDF every Sunday on how stocks moved after their news, see `../weekly`. It replaced the sentiment chat (Sam's decision, 29 December 2026). `../sentiment` is no longer used.
 
-To take over a newer version of the 2.1 project, compare `site/tone.js`, `build/judge.py`, `build/collect.py`, `site/app.js`, `site/app.css`, `site/index.html`, `site/config.js` and `build/topics.json` by hand.
+To take over a newer version of the 2.1 project, compare `build/judge.py`, `build/collect.py`, `site/app.js`, `site/app.css`, `site/index.html`, `site/config.js` and `build/topics.json` by hand.
 
 ## One update
 
 1. `build/join.py start` gets the earlier news from the page.
 2. `build/collect.py` reads the feeds, the NSE and BSE announcements and the prices.
 3. `build/join.py join` adds the stories from `sankalan-2`, sorts all of them and writes them for the models.
-4. PRAMAAN and TARKA add their results, `../sentiment/page.py` adds the sentiment, and `build/join.py finish` puts them into the page's news.
+4. PRAMAAN and TARKA add their results, and `build/join.py finish` puts them into the page's news.
 5. SMRITI remembers the stories in `api/story-history.json`.
+6. `../weekly/reactions.py` notes one line per story, and `../weekly/report.py` writes the report on Sundays.
 
-If PRAMAAN, TARKA, the sentiment or SMRITI fails, the page goes online without that part. If the collecting fails, the page that is online stays.
+If PRAMAAN, TARKA, SMRITI or the weekly report fails, the page goes online without that part. If the collecting fails, the page that is online stays.
 
 ## Registration and watchlists
 
@@ -59,5 +61,5 @@ The news is open to everyone. A watchlist needs a registered person: an email th
 - Company announcements for PRAMAAN: `ANNOUNCEMENTS` in `build/join.py`. `('BSE',)` leaves out NSE and `()` turns this check off. The page's own list of announcements is not affected.
 - The feeds: `FEEDS` in `build/collect.py`. The extra websites: `sankalan-2/defaults.json`, and `SOURCES` in `build/join.py`.
 
-Tests: `node --test tests/*.mjs`, and `python3 tests/test_join.py`, `test_judge.py`, `test_days.py`, `test_prices.py` and `test_safety.py`.
+Tests: `python3 tests/test_join.py`, `test_judge.py`, `test_days.py`, `test_prices.py` and `test_safety.py`.
 On your own computer: `python3 build/collect.py`, then `python3 -m http.server -d site 8000`.
