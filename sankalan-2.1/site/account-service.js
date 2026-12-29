@@ -35,7 +35,7 @@ async function token(fresh) {
 const db = async (path, body, method) => call(DB + path, body, {Authorization: 'Bearer ' + await token()}, method);
 const enter = j => save({uid: j.localId, email: j.email, token: j.idToken, refresh: j.refreshToken, until: until(j.expiresIn), confirmed: false, moved: false});
 const now = field => ({fieldPath: field, setToServerValue: 'REQUEST_TIME'});
-const person = d => ({email: d.fields.email?.stringValue || '', registeredAt: d.fields.registeredAt?.timestampValue, confirmedAt: d.fields.confirmedAt?.timestampValue});
+const person = d => ({name: d.fields.name?.stringValue || '', email: d.fields.email?.stringValue || '', registeredAt: d.fields.registeredAt?.timestampValue, confirmedAt: d.fields.confirmedAt?.timestampValue});
 const get = async path => { try { return await db(path, null, 'GET'); } catch (e) { if (e.code === 'NOT_FOUND') return null; throw e; } };
 const write = w => db(':commit', {writes: [w]});
 
@@ -43,7 +43,7 @@ self.SERVICE = {
   ready: !!(A.project && A.key),
   get me() { return me; },
   note(v) { if (me) save({...me, ...v}); },
-  async register(email, password) { enter(await id('signUp', {email, password, returnSecureToken: true})); await this.record(); await this.sendLink(); },
+  async register(email, password, name) { enter(await id('signUp', {email, password, returnSecureToken: true})); if (name) save({...me, name, rename: true}); await this.record(); await this.sendLink(); },
   async signIn(email, password) { enter(await id('signInWithPassword', {email, password, returnSecureToken: true})); await this.check(); },
   signOut() { save(null); },
   async sendLink() { await id('sendOobCode', {requestType: 'VERIFY_EMAIL', idToken: await token()}); },
@@ -60,8 +60,11 @@ self.SERVICE = {
     const path = `/people/${me.uid}`, name = ROOT + path; let d = await get(path);
     if (!d) { await write({update: {name, fields: {email: {stringValue: me.email}}}, updateTransforms: [now('registeredAt')], currentDocument: {exists: false}}); d = await get(path); }
     if (me.confirmed && !d.fields.confirmedAt) { await write({update: {name, fields: {}}, updateMask: {fieldPaths: []}, updateTransforms: [now('confirmedAt')], currentDocument: {exists: true}}); d = await get(path); }
-    return person(d);
+    // A user name that could not be saved yet is tried again at each visit, and never stops the registration
+    if (me.rename) try { await this.setName(me.name); } catch (e) { if (e.code === 'SIGNED_OUT') throw e; } else if (person(d).name !== (me.name || '')) save({...me, name: person(d).name});
+    return {...person(d), name: me.name || ''};
   },
+  async setName(name) { await write({update: {name: `${ROOT}/people/${me.uid}`, fields: {name: {stringValue: name}}}, updateMask: {fieldPaths: ['name']}, currentDocument: {exists: true}}); save({...me, name, rename: false}); },
   async list() { const d = await get(`/watchlists/${me.uid}`); return (d?.fields.companies?.arrayValue?.values || []).map(v => v.stringValue).filter(Boolean).reverse(); },   // newest first
   // Adds or takes out single companies, so that two open devices never undo each other's changes
   async change(companies, on) { const l = {values: companies.map(c => ({stringValue: c}))}; await write({update: {name: `${ROOT}/watchlists/${me.uid}`, fields: {}}, updateMask: {fieldPaths: []}, updateTransforms: [{fieldPath: 'companies', [on ? 'appendMissingElements' : 'removeAllFromArray']: l}]}); },

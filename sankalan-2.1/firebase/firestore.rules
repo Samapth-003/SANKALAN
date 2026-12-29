@@ -7,14 +7,16 @@ service cloud.firestore {
     function confirmed() { return request.auth != null && request.auth.token.email_verified == true; }
     function owner() { return confirmed() && request.auth.token.email == 'OWNER_EMAIL'.trim().lower(); }
 
+    function changes(keys) { return request.resource.data.diff(resource.data).affectedKeys().hasOnly(keys); }
+
     // One entry for each registered person. Both times come from the server's clock, so nobody can make them up.
     match /people/{id} {
       allow get: if me(id) || owner();
       allow list: if owner();
       allow create: if me(id) && request.resource.data.keys().hasOnly(['email', 'registeredAt'])
         && request.resource.data.email == request.auth.token.email && request.resource.data.registeredAt == request.time;
-      allow update: if me(id) && confirmed() && !('confirmedAt' in resource.data)
-        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['confirmedAt']) && request.resource.data.confirmedAt == request.time;
+      allow update: if me(id) && (changes(['confirmedAt']) && confirmed() && !('confirmedAt' in resource.data) && request.resource.data.confirmedAt == request.time
+        || changes(['name']) && request.resource.data.name is string && request.resource.data.name.size() <= 30);
       allow delete: if me(id);
     }
     // A watchlist belongs to one person, and only after the email is confirmed.

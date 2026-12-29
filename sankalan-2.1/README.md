@@ -41,7 +41,8 @@ If PRAMAAN, TARKA, SMRITI or the weekly report fails, the page goes online witho
 The news is open to everyone. A watchlist needs a registered person: an email that was confirmed through a link, and a password. Accounts and lists are in the Firebase project `sankalan-2` (Google, free Spark plan), never in this repository.
 
 - `site/account-service.js` talks to Firebase through its web addresses, so no outside script runs. `site/account.js` has the forms and keeps the list of each person. If `account` in `site/config.js` is empty, there is no registration and the watchlist stays in the browser.
-- `site/registrations.html` is the owner's page: who registered, when, and when the email was confirmed. Nothing links to it. Firebase gives the list only to the owner's confirmed email.
+- A person can choose a user name, which the page shows in place of the email. It is saved in the person's entry, need not be unique, and is not for signing in.
+- `site/registrations.html` is the owner's page: who registered, with the user name, when, and when the email was confirmed. Nothing links to it. Firebase gives the list only to the owner's confirmed email.
 - `firebase/firestore.rules` decides who may read what. A change here does nothing by itself: paste it in the Firebase console (Firestore Database, Rules) with the owner's email in place of `OWNER_EMAIL`. Never commit an email address.
 - "Confirmed" is the time when the page notices that the link was pressed.
 - Free limits on 29 December 2026: 1,000 confirmation emails and 150 password emails a day, 50,000 reads and 20,000 writes a day.
