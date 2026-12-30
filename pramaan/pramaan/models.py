@@ -1,5 +1,8 @@
 """Loads the small open models from disk and runs them with ONNX Runtime, on the CPU and without internet."""
+import hashlib
 import json
+import os
+import zipfile
 from functools import lru_cache
 from pathlib import Path
 
@@ -66,9 +69,52 @@ def softmax(x):
     return x / x.sum(-1, keepdims=True)
 
 
+class Scores:
+    """Remembers what the nli model answered for a pair of texts, so that the next run need not calculate it again.
+
+    Only pairs that were asked for since the start are saved, so the file does not grow with old news.
+    """
+    def __init__(self, path):
+        self.path, self.old, self.used = Path(path), {}, {}
+        try:
+            with np.load(self.path, allow_pickle=False) as saved:
+                keys, values = saved["keys"], saved["values"]
+            if values.shape == (len(keys), 3) and np.isfinite(values).all():
+                self.old = {k.tobytes(): v for k, v in zip(keys, values)}
+        except (OSError, ValueError, KeyError, EOFError, zipfile.BadZipFile):
+            pass  # no file yet, or a damaged one: everything is calculated again
+
+    @staticmethod
+    def key(pair):
+        return hashlib.sha256(json.dumps(pair).encode()).digest()[:16]
+
+    def answer(self, pairs, calculate):
+        keys = [self.key(p) for p in pairs]
+        for k in keys:
+            if k in self.old:
+                self.used[k] = self.old[k]
+        new = {k: p for k, p in zip(keys, pairs) if k not in self.used}
+        if new:
+            self.used.update(zip(new, calculate(list(new.values()))))
+        return np.array([self.used[k] for k in keys])
+
+    def save(self):
+        self.path.parent.mkdir(parents=True, exist_ok=True)
+        part = self.path.with_name("part.npz")
+        np.savez_compressed(part, keys=np.frombuffer(b"".join(self.used), dtype=np.uint8).reshape(-1, 16),
+                            values=np.array(list(self.used.values())).reshape(-1, 3))
+        os.replace(part, self.path)
+
+
+scores = None  # a Scores object, when answers are to be remembered
+
+
 def nli(pairs):
     """For (evidence, claim) pairs return scores in the order supports, neutral, contradicts."""
-    return _run(_nli(), pairs) if pairs else np.zeros((0, 3))
+    if not pairs:
+        return np.zeros((0, 3))
+    calculate = lambda missing: _run(_nli(), missing)
+    return scores.answer(pairs, calculate) if scores else calculate(pairs)
 
 
 def embed(texts):

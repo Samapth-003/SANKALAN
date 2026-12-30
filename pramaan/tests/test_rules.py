@@ -114,3 +114,42 @@ def piece(stance, kind="news", origin=0, day=None):
 ])
 def test_status_rules(yes, no, related, status):
     assert decide(yes, no, related)[0] is status
+
+
+def test_answers_of_the_language_model_are_kept(tmp_path):
+    from pramaan.models import Scores
+    asked = []
+    def calculate(pairs):
+        asked.append(pairs)
+        return [[len(a), len(b), 0.5] for a, b in pairs]
+    first = Scores(tmp_path / "x" / "nli.npz")
+    a, b, c = ("one", "claim"), ("three", "claim"), ("sixsix", "claim")
+    assert first.answer([a, b, a], calculate).tolist() == [[3, 5, 0.5], [5, 5, 0.5], [3, 5, 0.5]]
+    first.save()
+    second = Scores(tmp_path / "x" / "nli.npz")
+    assert second.answer([b, c], calculate).tolist() == [[5, 5, 0.5], [6, 5, 0.5]]
+    second.save()
+    assert asked == [[a, b], [c]]
+    assert len(Scores(tmp_path / "x" / "nli.npz").old) == 2  # a is no longer asked for, so it is gone
+    (tmp_path / "x" / "nli.npz").write_bytes(b"damaged")
+    assert Scores(tmp_path / "x" / "nli.npz").old == {}
+
+
+def test_when_the_time_is_over_the_newest_stories_have_their_result(tmp_path, monkeypatch):
+    import json
+    from pramaan import sankalan
+    class Quick:
+        def __init__(self, memory): pass
+        def check(self, title, **more): return title
+    monkeypatch.setattr(sankalan, "Pramaan", Quick)
+    monkeypatch.setattr(sankalan, "Index", lambda *a: None)
+    monkeypatch.setattr(sankalan, "describe", lambda result, names: "Checked.")
+    monkeypatch.setattr(sankalan.feed, "stories", lambda place: [])
+    items = [{"source": "a", "source_name": "A", "title": f"Sales rose {n}%", "url": f"https://a.com/{n}", "status": "published", "announcements": [],
+              "published": f"2026-12-2{n}T10:00:00+00:00", "found": None} for n in (3, 5, 4)]
+    (tmp_path / "view.json").write_text(json.dumps({"items": items, "settings": {"sources": [{"id": "a", "kind": "news"}]}}))
+    ticks = iter(range(10))
+    count = sankalan.add_results(tmp_path, seconds=2, clock=lambda: next(ticks))
+    done = json.loads((tmp_path / "view.json").read_text())["items"]
+    assert [i.get("pramaan") for i in done] == [None, "Checked.", "Checked."]
+    assert count["Left for the next update"] == 1 and not any("announcements" in i for i in done)

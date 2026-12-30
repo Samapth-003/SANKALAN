@@ -8,6 +8,7 @@ README.md explains every field. Only Python's standard library is needed.
 """
 import argparse
 import csv
+import gzip
 import io
 import json
 import re
@@ -22,6 +23,8 @@ INDIA = timezone(timedelta(hours=5, minutes=30))
 OPEN, CLOSE = "09:15", "15:30"
 VERSION = 1
 FILE = "api/story-history.json"
+MONTH = "api/story-history-{}.json.gz"  # the finished stories of a month
+RECENT = 21  # days that a story stays in FILE. Its five sessions are over by then, also after a missed one was filled in
 WEIGHTS = Path(__file__).resolve().parent.parent / "tarka" / "models" / "market.json"
 INDICES = ("NIFTY", "BANKNIFTY", "SENSEX")
 NSE_NAMES = {"Nifty 50": "NIFTY", "Nifty Bank": "BANKNIFTY"}
@@ -36,14 +39,15 @@ class Unavailable(Exception):
     """The address could not be read now. This says nothing about whether the file exists."""
 
 
-def download(address, tries=1):
+def download(address, tries=1, packed=False):
     """The text at an address, or None when the website answers that there is no such file."""
     for attempt in range(tries):
         try:
             request = urllib.request.Request(address, headers={"User-Agent": "Sankalan/2.0"})
             with urllib.request.urlopen(request, timeout=10) as reply:
-                return reply.read().decode("utf-8-sig")
-        except (OSError, ValueError) as error:  # URLError and timeouts are kinds of OSError
+                body = reply.read()
+                return (gzip.decompress(body) if packed else body).decode("utf-8-sig")
+        except (OSError, ValueError, EOFError) as error:  # URLError and timeouts are kinds of OSError
             if isinstance(error, urllib.error.HTTPError) and error.code == 404:
                 return None
             if attempt + 1 == tries:
@@ -78,6 +82,8 @@ def earlier(previous, backup, get=download):
     for copy in filter(None, (kept, online)):  # the page is newer, so it comes last
         history["sessions"].update(copy["sessions"])
         history["closed"] = sorted({*history["closed"], *copy["closed"]})
+        if copy.get("months"):
+            history["months"] = sorted({*history.get("months", []), *copy["months"]})
         history["stories"] = list({s["url"]: s for s in history["stories"] + copy["stories"]
                                    if not REMOVED.match(s["url"])}.values())
     return history
@@ -227,6 +233,56 @@ def add_moves(history):
     return done
 
 
+# ---- Finished months ----
+
+def put_away(history, site, previous, backup, now, get=download):
+    """Move finished stories out of the main file into one packed file for each month, and carry the earlier months along.
+
+    Without this the main file would grow by about 0.1 MB a day. Every update reads it, so that would slow the updates and
+    use up the free traffic of the website. Raises Unavailable when a month cannot be read, so that none is ever lost.
+    """
+    limit = (now.astimezone(INDIA).date() - timedelta(days=RECENT)).isoformat()
+    month = lambda story: datetime.fromisoformat(story["found"]).astimezone(INDIA).strftime("%Y-%m")
+    done = [s for s in history["stories"] if datetime.fromisoformat(s["found"]).astimezone(INDIA).date().isoformat() < limit]
+    changed, files = {month(s) for s in done}, {}
+    settled = min(changed | {(date.fromisoformat(limit) - timedelta(days=7)).strftime("%Y-%m")})
+    for name in sorted({*history.get("months", []), *changed}):
+        copy = backup.with_name(Path(MONTH.format(name)).name) if backup else None
+        if copy and copy.exists() and name < settled:  # nothing in it can change any more
+            files[name] = (copy.read_bytes(), None)
+            continue
+        stories, found = {}, False
+        if copy and copy.exists():
+            try:
+                stories = {s["url"]: s for s in read_history(gzip.decompress(copy.read_bytes()).decode("utf-8"))["stories"]}
+                found = True
+            except (OSError, ValueError, EOFError):
+                print("The copy of", name, "is damaged")
+        # The copy is saved once a day, so the page can have more
+        if name in history.get("months", []) and previous:
+            text = get(previous.rstrip("/") + "/" + MONTH.format(name), 3, True)
+            if text:
+                stories.update({s["url"]: s for s in read_history(text)["stories"]})
+                found = True
+        if name in history.get("months", []) and not found:
+            raise Unavailable(f"The stories of {name} are neither on the page nor in the copy")
+        for story in done:
+            if month(story) == name:
+                stories.setdefault(story["url"], story)
+        text = json.dumps({"version": VERSION, "stories": sorted(stories.values(), key=lambda s: (s["found"], s["url"]))},
+                          ensure_ascii=False, separators=(",", ":"))
+        files[name] = (gzip.compress(text.encode("utf-8"), mtime=0), copy)
+    for name, (body, copy) in files.items():  # only now, when every month is complete
+        for path in filter(None, (site / MONTH.format(name), copy)):
+            path.parent.mkdir(parents=True, exist_ok=True)
+            path.write_bytes(body)
+    if files:
+        history["months"] = sorted(files)
+        away = {s["url"] for s in done}
+        history["stories"] = [s for s in history["stories"] if s["url"] not in away]
+    return len(done)
+
+
 def main(args=None, get=download, now=None):
     parser = argparse.ArgumentParser(description="Remember each story with how the indices moved afterwards.")
     parser.add_argument("--news", required=True, help="folder with view.json")
@@ -243,6 +299,7 @@ def main(args=None, get=download, now=None):
     market = json.loads(WEIGHTS.read_text("utf-8"))
     add_sessions(history, json.loads(heatmap.read_text("utf-8")) if heatmap.exists() else None, market, now, get)
     done = add_moves(history)
+    put_away(history, site, args.previous, backup, now, get)
     history["updated"] = now.isoformat(timespec="seconds")
 
     text = json.dumps(history, ensure_ascii=False, separators=(",", ":"))

@@ -57,6 +57,16 @@ The news is open to everyone. A watchlist needs a registered person: an email th
 - A visitor costs one or two of the 20,000 free writes a day, which registrations and watchlists share.
 - Until the rules are pasted in the Firebase console, nothing is counted.
 
+## What is watched, and what needs a hand
+
+`build/health.py` looks for problems that nobody would notice on the page: a source silent for 12 hours, checks that are missing, a Nifty close or a weekly report that did not come, files that grow too large. The owner sees the result on `site/registrations.html`. Once a day `.github/workflows/self-check.yml` looks at the page that is online, and a failed run means that something needs attention.
+
+- A website that refuses to be read (errors 401, 403, 418 and 429) is left alone for an hour.
+- PRAMAAN keeps the language model's answers from one update to the next in GitHub's cache. If its five minutes are over, the newest stories have a result and the others follow in the next update.
+- The NSE's holidays of the next year are read in December. TARKA and the earlier page have a list of their own, which ends in 2027.
+- Index companies and company sizes are lists in `site/data/members.json`, `tarka/models/market.json` and `frontend/web/market-data.mjs`. The official ones change in January, March, June or July, and September. After comparing them, change `LISTS_CHECKED` in `build/health.py`.
+- The owner's page reads the list of registered people less often as it grows (`wait()` in `site/registrations.js`), because Firebase's free readings are shared with every watchlist.
+
 ## Safety
 
 - The page has no server of its own and nothing secret in it. The Firebase key in `site/config.js` only names the project and is public by design. Never put any other key into `site/`.

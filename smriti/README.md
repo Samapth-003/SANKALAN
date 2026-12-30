@@ -20,6 +20,10 @@ memory for full articles are a separate package.
   - `unaccounted`: weekdays in between of which it is not known whether the exchange was open. A session may be missing.
 - `sessions`: the daily changes that the moves are calculated from. `closed`: days on which the exchange was closed.
 
+- `months`: the months that have a file of their own. A story moves there 21 days after it was found, when its five
+  sessions are over: `api/story-history-2026-12.json.gz` and so on, packed, with the same fields. For a test of TARKA, read
+  those files too.
+
 ## Where the prices come from
 
 - NIFTY and Bank Nifty: NSE's free daily index file, from the same website as the page's heatmap.

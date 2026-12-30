@@ -1,6 +1,7 @@
 """Run: python3 tests/test_join.py"""
 import json, sys, tempfile, unittest
 from pathlib import Path
+from unittest import mock
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent / 'build'))
 import collect, join
 
@@ -87,5 +88,10 @@ class Start(unittest.TestCase):
     def test_an_error_stops_the_run(self):
         def get(url): raise OSError('timed out')
         with self.assertRaises(OSError): join.start('https://own/', 'https://first/', get)
+    def test_a_history_that_cannot_be_read_does_not_stop_the_news(self):
+        def get(url):
+            if 'story-history' in url: raise ValueError('the answer is too large')
+            return b'{"a":1}'
+        with mock.patch('builtins.print'): self.assertEqual(join.start('https://own/', '', get), 'https://own/')
 
 if __name__ == '__main__': unittest.main()

@@ -180,6 +180,7 @@ def main(now=None, get=R.download):
         days = R.prices(first, last, get); skip = R.adjusted(first - timedelta(days=45), last, get)
         inside = [d for d in days if str(first) <= d <= str(last)]
         if missing := [d for d in inside if 'NIFTY' not in sessions.get(d, {})]: raise RuntimeError(f'No Nifty value for {missing}. The next update tries again')
+        if lost := [d for d in sessions if str(first) <= d <= str(last) and d not in days]: raise RuntimeError(f'No share prices for {lost}. The next update tries again')
         if not inside: raise RuntimeError('No prices for this week. The next update tries again')
         results, quiet, waiting = R.react(data['items'], days, {d: v['NIFTY']['change'] for d, v in sessions.items() if 'NIFTY' in v}, skip, str(first), str(last))
         name = f'sankalan-week-{last}.pdf'; write(folder / name, first, last, data['items'], results, quiet, waiting, list(days), sessions, members)
