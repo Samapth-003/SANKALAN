@@ -48,7 +48,7 @@ const newsItem = x => `<article class="item${seen(x)}" ${tag(x)}>${mail(x)}<h3><
   <p class="meta">${flag(x)}<span>${esc(x.source)}</span>${times(x)}</p>${checks(x)}</article>`;
 function companyItem(x) {
   const m = member.get(x.nse), name = m ? nice(m[1]) : x.nse, on = st.watch.includes(x.nse);
-  return `<article class="item${seen(x)}" ${tag(x)}>${mail(x)}<h3>${esc(name)}${m?.[2] ? ` <small>${CAP[m[2]]}</small>` : ''}</h3><p class="t">${esc(x.text)}</p><p class="meta">${flag(x)}${times(x)}
+  return `<article class="item${seen(x)}" ${tag(x)}>${mail(x)}<h3><span class="name">${esc(name)}</span>${m?.[2] ? ` <small>${CAP[m[2]]}</small>` : ''}</h3><p class="t">${esc(x.text)}</p><p class="meta">${flag(x)}${times(x)}
     <a href="${web(x.url)}" target="_blank" rel="noopener" aria-label="Open the filing from ${esc(name)}">Open filing</a>${m ? `<button class="star" data-watch="${esc(x.nse)}" aria-pressed="${on}">${on ? 'Watching' : 'Watch'}</button>` : ''}</p>${checks(x)}</article>`;
 }
 const list = (items, draw, cls = 'list') => items.length ? `<div class="${cls}">${items.slice(0, shown).map(draw).join('')}</div>${items.length > shown ? `<button class="chip more" data-more>Show ${Math.min(40, items.length - shown)} more</button>` : ''}` : '<p class="empty">Nothing extracted here in the last 3 days.</p>';
@@ -329,11 +329,115 @@ function paint(html) {
   old.before(...all.slice(0, at)); old.after(...all.slice(at + 1)); old.lastElementChild.replaceWith(next.lastElementChild); $('#daily').innerHTML = next.querySelector('#daily').innerHTML;
 }
 
+// ---------- the search beside the title of each news page: from a company's name to its information ----------
+const SEARCHED = ['foreign', 'stories', 'government', 'nifty', 'sensex', 'banknifty', 'companies', 'media'];
+const LENS = '<svg viewBox="0 0 24 24" width="21" height="21" aria-hidden="true"><path d="M10.5 17.5a7 7 0 100-14 7 7 0 000 14zM15.7 15.7L21 21" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg>';
+const seek = {on: false, q: '', all: ''};          // open or not, what was typed, and the company whose whole list is shown
+let trail = null;                                  // where a search led: the items of that company, and the one shown now
+const plain = s => s.toLowerCase().replace(/['’.]/g, '').replace(/[^\p{L}\p{M}\d]+/gu, ' ').trim(), tight = s => plain(s).replace(/ /g, '');
+const starts = (text, words) => { const l = text.split(' '); return words.every(w => l.some(t => t.startsWith(w))); };
+// How many letters have to change to get from one word to the other. Only for words that match nothing.
+function apart(a, b) { let row = [...Array(b.length + 1).keys()]; for (let i = 1; i <= a.length; i++) { const next = [i]; for (let j = 1; j <= b.length; j++) next[j] = Math.min(row[j] + 1, next[j - 1] + 1, row[j - 1] + (a[i - 1] !== b[j - 1])); row = next; } return row.at(-1); }
+let book = null, bookOf = null;                    // every company as it is searched, made once for each extraction
+function companies() {
+  if (bookOf === D) return book; bookOf = D; const own = new Map();
+  for (const x of D.company.items) own.has(x.nse) ? own.get(x.nse).push(x) : own.set(x.nse, [x]);
+  const known = [...D.members, ...[...own.keys()].filter(k => !member.has(k)).map(k => [k, k, '', '', '', '', 6])], n = {};
+  book = known.map(m => { const name = nice(m[1]), text = plain(name); return {m, name, text, code: tight(m[0]), short: m[2] === 'L' ? plain(m[1]).split(' ').map(w => w[0]).join('') : '', items: own.get(m[0]) || []}; });
+  for (const c of book) { const w = c.text.split(' ')[0]; n[w] = (n[w] || 0) + 1; }
+  for (const c of book) { const w = c.name.split(/[^\p{L}\p{M}\d]+/u)[0]; if (w.length > 4 && n[w.toLowerCase()] === 1) c.word = w; }      // a first word that no other company has, such as Cupid
+  return book;
+}
+function find(q) {
+  const t = plain(q), words = t.split(' '), code = tight(q); if (code.length < 2) return null;
+  const rank = c => c.code === code || c.text === t || c.m[7] === code ? 0 : c.short === code ? 1 : c.text.startsWith(t) ? 2 : c.code.startsWith(code) || c.m[7]?.startsWith(code) ? 2 : starts(c.text, words) ? 4 : code.length > 3 && c.text.includes(t) ? 5 : 9;
+  let close = false, l = companies().map(c => [c, rank(c)]).filter(x => x[1] < 9);
+  const told = D.news.items.filter(x => !x.tip && route(x) && starts(plain(x.title), words));
+  if (!l.length && !told.length && code.length > 3) {              // nothing is spelled like this: the nearest names
+    const far = code.length > 6 ? 2 : 1; close = true;
+    l = companies().map(c => { const w = c.text.split(' '); return [c, Math.min(apart(code, c.code), ...w.map(v => apart(code, v)), apart(t, w.slice(0, words.length).join(' ')))]; }).filter(x => x[1] <= far);
+  }
+  l.sort((a, b) => !!a[1] - !!b[1] || !a[0].items.length - !b[0].items.length || a[1] - b[1] || a[0].m[6] - b[0].m[6]);
+  const hit = l.map(x => x[0]), one = hit.length === 1 || l[0]?.[1] === 0 ? hit[0] : null;
+  const word = one?.word && RegExp(`(^|[^\\p{L}])${one.word}(?![\\p{L}])`, 'u');
+  return {hit, news: word ? D.news.items.filter(x => !x.tip && route(x) && (word.test(x.title) || told.includes(x))) : told, close};
+}
+// The page on which an item stands: the page that is open now if it is there too
+function route(x) {
+  if (x.nse) { const m = member.get(x.nse); if (INDEX[view] && onPage(view, m)) return view + (cap && ofSize(view, cap, m) ? '/' + cap : ''); return m ? m[5] === 'N' ? 'nifty' : 'sensex' : 'companies'; }
+  const k = Object.keys(GROUPS).find(g => GROUPS[g][1].includes(sorted(x))); if (view === 'stories' && k && k !== 'other') return k === 'published' ? 'stories' : 'stories/' + k;
+  return ['foreign', 'government', 'media'].includes(x.page) ? x.page : '';
+}
+const pageName = r => ({foreign: 'Foreign', stories: 'Stories', government: 'Government', media: 'Media'})[r.split('/')[0]] || INDEX[r.split('/')[0]][0];
+const session = x => closed(tab(x)) ? '' : {pre: ', pre-market', live: ', market hours', post: ', post-market'}[x.part] || '';
+const cut = s => s.length > 130 ? s.slice(0, 130).replace(/\s+\S*$/, '') + '…' : s;
+function results() {
+  const r = find(seek.q); if (!r) return `<p class="hint">Type the name of a company, its NSE symbol or its BSE code.</p>`;
+  const row = (x, key) => `<button type="button" class="to" data-to="${esc(x.id)}" data-from="${esc(key)}"><span>${esc(cut(x.nse ? x.text : x.title))}</span><small>${x.nse ? `${pageName(route(x))}, ${date(tab(x), LONG)}${session(x)}` : `${pageName(route(x))}, ${esc(x.source)}, ${both(x.time || x.seen)}`}</small></button>`;
+  const firms = r.hit.slice(0, 12).map(c => { const all = seek.all === c.m[0] || r.hit.length === 1, few = all ? c.items : c.items.slice(0, 3);
+    return `<div class="firm"><h3>${esc(c.name)} <small>${esc(c.m[0])}</small></h3>${few.map(x => row(x, c.m[0])).join('')}${c.items.length > few.length ? `<button type="button" class="star" data-every="${esc(c.m[0])}">Show all ${c.items.length} about ${esc(c.name)}</button>` : ''}
+      ${c.items.length ? '' : `<p>No announcement in the last 3 days.${member.has(c.m[0]) ? ` <button type="button" class="star" data-official="${esc(c.m[0])}">Open its official pages</button>` : ''}</p>`}</div>`; });
+  const stories = r.news.length ? `<div class="firm"><h3>In the news</h3>${r.news.slice(0, 20).map(x => row(x, '')).join('')}${r.news.length > 20 ? `<p>${r.news.length - 20} more. Type more of the name to see fewer.</p>` : ''}</div>` : '';
+  if (!firms.length && !stories) return '<p class="hint">No company and no story matches. Check the spelling, or try the NSE symbol.</p>';
+  return `${r.close && firms.length ? '<p class="hint">Nothing is spelled exactly like this. The nearest names:</p>' : ''}${r.hit.length && !r.hit[0].items.length ? firms[0] + stories + firms.slice(1).join('') : firms.join('') + stories}${r.hit.length > 12 ? `<p class="hint">${count(r.hit.length - 12, 'more company', 'more companies')}. Type more of the name to see fewer.</p>` : ''}`;
+}
+// Puts the search beside the title of the page that was just drawn
+function searchBox() {
+  const h = SEARCHED.includes(view) && main.querySelector('h1'); if (!h) return;
+  const box = document.createElement('div'); box.className = 'title'; h.replaceWith(box); box.append(h);
+  box.insertAdjacentHTML('beforeend', seek.on ? `<div class="seek" role="search"><span class="lens">${LENS}</span><input id="seek" type="search" placeholder="Company name, such as Cupid" aria-label="Search for a company" aria-controls="found" autocomplete="off" spellcheck="false" enterkeyhint="search" value="${esc(seek.q)}"><button type="button" class="shut" data-shut aria-label="Close the search">✕</button><div id="found">${results()}</div></div>`
+    : `<button type="button" class="chip lens-button" data-seek title="Search for a company" aria-label="Search for a company">${LENS}<span>Search</span></button>`);
+}
+function seeking(on) {
+  seek.on = on; seek.all = ''; const t = main.querySelector('.title'); if (!t) return; t.replaceWith(t.firstElementChild); searchBox();
+  const i = $('#seek'); if (i) { i.focus(); i.select(); } else $('[data-seek]')?.focus();
+}
+// Goes to an item: its page, its day and its place in the list
+function reach(id, list, name) {
+  const x = [...D.company.items, ...D.news.items].find(x => x.id === id); if (!x) return; const to = '#' + route(x);
+  trail = {id, list, name}; seek.on = false; shown = 40;
+  if (x.nse) st.day = tab(x);
+  else if (x.page === 'foreign') { if (st.country && !x.countries.includes(st.country)) st.country = ''; if (st.topic && !x.topics.includes(st.topic)) st.topic = ''; }
+  else if (x.page === 'government') { if (st.body !== x.source) st.body = ''; } else if (st.outlet !== x.source) st.outlet = '';
+  keep(); if (location.hash !== to) history.pushState(null, '', to);
+  go(() => {
+    draw(); let el; while (!(el = target()) && shown < 5000) { shown *= 2; draw(); }      // further down than the first 40
+    if (el) { el.tabIndex = -1; el.focus({preventScroll: true}); el.scrollIntoView({block: 'center'}); }
+  });
+}
+const target = () => trail && [...main.querySelectorAll('[data-id]')].find(el => el.dataset.id === trail.id);
+const steps = document.body.appendChild(Object.assign(document.createElement('div'), {id: 'steps', hidden: true}));
+function showTrail() {      // after each drawing: the frame around the item, and the bar with the company's other items
+  target()?.classList.add('here'); const l = trail?.list || [], i = l.indexOf(trail?.id); steps.hidden = !trail; if (!trail) return;
+  steps.innerHTML = `<b>${esc(trail.name)}</b>${l.length > 1 ? `<span>${i + 1} of ${l.length}</span><button type="button" class="chip" data-step="-1"${i ? '' : ' disabled'}>Newer</button><button type="button" class="chip" data-step="1"${i < l.length - 1 ? '' : ' disabled'}>Older</button>` : ''}<button type="button" class="chip" data-again>${LENS}<span>Search again</span></button><button type="button" class="shut" data-end aria-label="Close">✕</button>`;
+}
+const leave = () => { trail = null; main.querySelector('.here')?.classList.remove('here'); showTrail(); };
+steps.addEventListener('click', e => {
+  const d = e.target.closest('button')?.dataset; if (!d) return;
+  if (d.step) { reach(trail.list[trail.list.indexOf(trail.id) + +d.step], trail.list, trail.name); steps.querySelector(`[data-step="${d.step}"]:enabled`)?.focus(); }
+  else { leave(); if ('again' in d) { scrollTo(0, 0); seeking(true); } }
+});
+main.addEventListener('click', e => {
+  const b = e.target.closest('button'), d = b?.dataset; if (!d) return;
+  if ('seek' in d) seeking(true); else if ('shut' in d) seeking(false);
+  else if (d.every) { seek.all = d.every; $('#found').innerHTML = results(); $('#seek').focus(); }
+  else if (d.official) { const m = member.get(d.official); Object.assign(st, {linkSet: 'all', linkSize: '', linkFind: nice(m[1])}); seek.on = false; keep(); location.hash = 'links'; }
+  else if (d.to) { const c = companies().find(c => c.m[0] === d.from); reach(d.to, c ? c.items.map(x => x.id) : [...b.parentNode.querySelectorAll('.to')].map(x => x.dataset.to), c ? c.name : `“${seek.q.trim()}” in the news`); }
+});
+main.addEventListener('input', e => { if (e.target.id === 'seek') { seek.q = e.target.value; seek.all = ''; const f = $('#found'); f.innerHTML = results(); f.scrollTop = 0; } });
+main.addEventListener('keydown', e => {
+  if (!e.target.closest('.seek')) return; const l = [$('#seek'), ...main.querySelectorAll('#found button')], i = l.indexOf(document.activeElement);
+  if (e.key === 'Escape') { e.preventDefault(); seeking(false); }
+  else if (e.key === 'Enter' && !i) { e.preventDefault(); $('#found .to')?.click(); }
+  else if (e.key === 'ArrowDown' || e.key === 'ArrowUp') { e.preventDefault(); l[Math.max(0, Math.min(l.length - 1, i + (e.key === 'ArrowDown' ? 1 : -1)))].focus(); }
+});
+addEventListener('pointerdown', e => { if (seek.on && !e.target.closest('.seek')) { seek.on = false; const t = main.querySelector('.title'); if (t) { t.replaceWith(t.firstElementChild); searchBox(); } } });
+
 // ---------- drawing and moving between pages ----------
 const still = matchMedia('(prefers-reduced-motion:reduce)');
 function draw() {
   const [h, c] = location.hash.slice(1).split('/'); view = pages[h] ? h : 'home'; cap = INDEX[view] && SIZE[c] ? c : ''; part = view === 'stories' && GROUPS[c] ? c : '';
-  paint(pages[view]());
+  paint(pages[view]()); searchBox(); showTrail();
   for (const a of bar.querySelectorAll('a')) a.toggleAttribute('aria-current', a.hash === '#' + view + (cap && a.closest('.drop') ? '/' + cap : ''));
   const a = bar.querySelector(`a[href="#${view === 'account' ? 'watchlist' : view}"]`), r = a.getBoundingClientRect(), w = bar.getBoundingClientRect(); if (r.left < w.left || r.right > w.right) bar.scrollLeft += r.left - w.left - 40;
   live();
@@ -342,17 +446,20 @@ function draw() {
 }
 const go = (fn, top) => { const f = () => { fn(); if (top) scrollTo(0, 0); }; document.startViewTransition && !still.matches ? document.startViewTransition(f) : f(); };
 function redraw() { const y = scrollY; go(() => { draw(); scrollTo(0, y); }); }
-addEventListener('hashchange', () => { shown = 40; go(draw, view !== 'stories' || !location.hash.startsWith('#stories')); });
+addEventListener('hashchange', () => { shown = 40; seek.on = false; trail = null; go(draw, view !== 'stories' || !location.hash.startsWith('#stories')); });
 
-// The cursor on an item marks it as read after a short moment, so that items only passed over stay unread. On a phone, a tap on the item does it.
+// The cursor on the words of a headline marks the item as read, after a short moment, so that headlines only passed over stay unread.
+// The text under it does not. On a phone, a tap on the headline does it. Opening the story or the filing counts as reading too.
 let rest = 0, over = null;
-main.addEventListener('pointerover', e => { if (e.pointerType !== 'mouse') return; const el = e.target.closest('[data-id]'); if (el === over) return; clearTimeout(rest); over = el; if (el) rest = setTimeout(mark, 350, el.dataset.id, true); });
+const heading = e => e.target.closest('[data-id] h3 :is(a,.name)'), idOf = el => el.closest('[data-id]').dataset.id;
+main.addEventListener('pointerover', e => { if (e.pointerType !== 'mouse') return; const el = heading(e); if (el === over) return; clearTimeout(rest); over = el; if (el) rest = setTimeout(mark, 350, idOf(el), true); });
 main.addEventListener('pointerleave', () => { clearTimeout(rest); over = null; });
+const opens = e => heading(e) || e.target.closest('[data-id] .meta a');
 main.addEventListener('click', e => {
-  const el = e.target.closest('[data-id]'), m = e.target.closest('.mail'); if (!el) return;
-  clearTimeout(rest); if (m) { mark(el.dataset.id, !st.read[el.dataset.id]); el.querySelector('.mail').focus(); } else mark(el.dataset.id, true);
+  const m = e.target.closest('.mail'), el = m || opens(e); if (!el) return; const id = idOf(el), item = el.closest('[data-id]');
+  clearTimeout(rest); if (m) { mark(id, !st.read[id]); item.querySelector('.mail').focus(); } else mark(id, true);
 });
-main.addEventListener('auxclick', e => { const el = e.target.closest('[data-id]'); if (el && e.target.closest('a')) mark(el.dataset.id, true); });
+main.addEventListener('auxclick', e => { const el = opens(e); if (el && e.target.closest('a')) mark(idOf(el), true); });
 main.addEventListener('click', e => {
   const b = e.target.closest('button'); if (!b) return; const d = b.dataset;
   if ('brent' in d) refreshBrent(b);
@@ -438,6 +545,6 @@ function status() {
   try { const o = JSON.parse(localStorage.getItem('sankalan-v1') || 'null'); if (o && !localStorage.getItem(KEY)) { const m = new Map(D.members.map(x => [x[0].replace(/[^A-Za-z0-9]+/g, '-'), x[0]])); st.watch = o.saved.map(i => m.get(i)).filter(Boolean); keep(); } } catch {}
   ACCOUNT.start({get: () => st.watch, set: l => { st.watch = l; keep(); }, name: s => { const m = member.get(s); return m ? nice(m[1]) : s; }, view: () => view, redraw: () => { const y = scrollY; draw(); scrollTo(0, y); }});
   menus(); status(); draw();
-  setInterval(async () => { old(); if (document.hidden) return; try { if (await load()) { status(); if (!/^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement.tagName) && !ACCOUNT.typing()) redraw(); } } catch {} }, 60000);
+  setInterval(async () => { old(); if (document.hidden) return; try { if (await load()) { status(); if (!/^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement.tagName) && !seek.on && !ACCOUNT.typing()) redraw(); } } catch {} }, 60000);
 })();
 }
