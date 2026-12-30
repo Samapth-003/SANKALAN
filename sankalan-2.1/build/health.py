@@ -55,12 +55,13 @@ def look(data, sizes, now, settings=()):
     day = today - timedelta(days=2)
     while day.weekday() > 4 or day.isoformat() in holidays: day -= timedelta(days=1)
     sessions = (data['history'] or {}).get('sessions', {})
-    if 'close' not in sessions.get(day.isoformat(), {}).get('NIFTY', {}): wrong.append(f'The Nifty close of {day:%d %B %Y} is missing. The weekly report and the story history need it.')
+    without = market.get('withoutNse')          # then there are no closing levels and no report
+    if not without and 'close' not in sessions.get(day.isoformat(), {}).get('NIFTY', {}): wrong.append(f'The Nifty close of {day:%d %B %Y} is missing. The weekly report and the story history need it.')
     # Sunday's report
     sunday = today - timedelta(days=(today.weekday() + 1) % 7); first, last = sunday - timedelta(days=7), sunday - timedelta(days=1)
     due = datetime.combine(sunday, datetime.min.time(), IST) + timedelta(hours=6)
     since = (data['week'] or {}).get('since', '')
-    if now >= due and since and since <= first.isoformat() and not any(r['last'] == last.isoformat() for r in data['reports'] or []): wrong.append(f'The weekly report for {first:%d %B} to {last:%d %B %Y} was not written.')
+    if not without and now >= due and since and since <= first.isoformat() and not any(r['last'] == last.isoformat() for r in data['reports'] or []): wrong.append(f'The weekly report for {first:%d %B} to {last:%d %B %Y} was not written.')
     for name, size in sizes.items():
         if size > LARGE: wrong.append(f'{name} has grown to {size / 1e6:.0f} MB. At 20 MB the updates would stop.')
     # what has to be done by hand

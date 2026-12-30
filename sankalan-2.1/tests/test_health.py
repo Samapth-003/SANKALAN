@@ -33,6 +33,8 @@ class Health(unittest.TestCase):
         self.assertIn('01 January 2027 is missing', look(self.sunday, page(self.sunday, history={'sessions': {}}))[0][0])
         self.assertIn('12 MB', look(self.sunday, sizes={'data/news.json': 12_000_000})[0][0])
         self.assertEqual(look(self.sunday, dict.fromkeys(health.FILES))[0], ['The page has no record of its updates.'])
+    def test_without_the_nse_there_is_no_close_and_no_report(self):
+        data = page(self.sunday, reports=[], history=None); data['market']['withoutNse'] = True; self.assertEqual(look(self.sunday, data)[0], [])
     def test_reminders(self):
         day = t('2027-12-15T09:00:00'); self.assertTrue(any('2028' in r for r in look(day, settings=())[1]))
         self.assertEqual(look(t('2027-01-07T09:00:00'))[1], []); self.assertIn('Ask Claude', look(t('2027-01-08T09:00:00'))[1][0])

@@ -40,6 +40,8 @@ jobs:
           node-version: 22
       - name: Find the page's address
         run: echo "PAGE=https://${GITHUB_REPOSITORY_OWNER,,}.github.io/${GITHUB_REPOSITORY#*/}/" >> "$GITHUB_ENV"
+      - name: Read the NSE switch (sankalan-2.1/nse.txt, on or off)
+        run: grep -qix off sankalan-2.1/nse.txt && echo "SANKALAN_NSE=off" >> "$GITHUB_ENV" || echo "SANKALAN_NSE=on" >> "$GITHUB_ENV"
       # The Federal Reserve and the ECB send headlines without a summary. If this fails, the news goes out as before.
       - name: Write the missing summaries of official notices (DRISHTI)
         continue-on-error: true
@@ -134,7 +136,9 @@ jobs:
           cp -r sankalan-2.1/site/. online/
           cp news/state.json online/ # the next run continues from it
       # The page before 26 December 2026. It has the profit and loss calendar and the heatmaps, which SMRITI also reads.
+      # Its heatmaps are NSE prices, so it is left out without the NSE. So are the weekly report and its PDFs.
       - name: Write the earlier page
+        if: env.SANKALAN_NSE != 'off'
         continue-on-error: true
         timeout-minutes: 3
         working-directory: frontend
@@ -171,11 +175,13 @@ jobs:
           key: weekly-report-${{ steps.today.outputs.date }}
           restore-keys: weekly-report-
       - name: Note the news for the weekly report
+        if: env.SANKALAN_NSE != 'off'
         continue-on-error: true
         timeout-minutes: 2
         working-directory: weekly
         run: python reactions.py remember --data ../sankalan-2.1/site/data --site ../online --backup backup --previous "$PAGE"
       - name: Write the weekly report (first update of each Sunday)
+        if: env.SANKALAN_NSE != 'off'
         continue-on-error: true
         timeout-minutes: 5
         working-directory: weekly
