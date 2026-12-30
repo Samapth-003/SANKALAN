@@ -140,19 +140,6 @@ footer{border-top:1px solid var(--line);padding-block:24px;color:var(--mute);fon
 .seen .mail{color:var(--mute)}.read,.day{--under:var(--soft)}
 .item.seen h3,.item.seen h3 a,.note.seen h3 a{color:var(--mute);font-weight:500}
 
-/* the drum over the Brent chart while it loads, see drum.js */
-#tank{position:absolute;inset:0;background:var(--x10);border:1px solid var(--line);border-radius:4px;overflow:hidden;opacity:0;visibility:hidden;transition:opacity .45s,visibility .45s;pointer-events:none}
-#tank.on{opacity:1;visibility:visible;transition:none}
-#tank canvas{display:block;width:100%;height:100%}
-
-.brand img{display:block;flex:none}
-.panel.low{margin:clamp(34px,4vw,52px) calc(50% - 50vw) 0;border-top:1px solid var(--line)}
-/* the prices on the home page: one area, and a box of its own for each */
-.home{margin-bottom:22px}.card{background:var(--soft);border:1px solid var(--line);border-radius:8px;padding:clamp(16px,1.8vw,24px)}
-.front,.front+.three{gap:20px;margin-top:20px}.pile{display:grid;gap:20px;align-content:start;grid-template-rows:auto 1fr}
-.card .quotes tr:last-child>*{border-bottom:0}.card #tv{background:var(--bg)}.front+.three{margin-bottom:clamp(34px,4vw,52px)}
-@media(max-width:680px){.brand{gap:9px;font-size:27px}.brand img{width:38px;height:38px}}
-
 /* the search beside the title of a news page, and the item it leads to */
 .title{display:flex;flex-wrap:wrap;gap:10px 20px;align-items:center}
 .lens-button{display:inline-flex;gap:8px;align-items:center;font-weight:600}.lens-button svg,.seek svg,#steps svg{flex:none}
@@ -170,3 +157,16 @@ footer{border-top:1px solid var(--line);padding-block:24px;color:var(--mute);fon
 #steps{position:fixed;z-index:8;bottom:16px;left:50%;transform:translateX(-50%);width:max-content;max-width:calc(100vw - 24px);display:flex;flex-wrap:wrap;gap:6px 10px;align-items:center;background:var(--bg);border:1px solid var(--ink);border-radius:6px;box-shadow:0 10px 30px #0004;padding:8px 8px 8px 18px}
 #steps .chip{display:inline-flex;gap:8px;align-items:center}#steps svg{width:18px;height:18px}
 @media(max-width:680px){.seek{flex-basis:100%;max-width:none}#steps{width:calc(100vw - 24px);padding-left:14px}#steps b{flex:1 1 40%}#steps .shut{margin-left:auto}#steps [data-again] span{display:none}}
+
+/* the drum over the Brent chart while it loads, see drum.js */
+#tank{position:absolute;inset:0;background:var(--x10);border:1px solid var(--line);border-radius:4px;overflow:hidden;opacity:0;visibility:hidden;transition:opacity .45s,visibility .45s;pointer-events:none}
+#tank.on{opacity:1;visibility:visible;transition:none}
+#tank canvas{display:block;width:100%;height:100%}
+
+.brand img{display:block;flex:none}
+.panel.low{margin:clamp(34px,4vw,52px) calc(50% - 50vw) 0;border-top:1px solid var(--line)}
+/* the prices on the home page: one area, and a box of its own for each */
+.home{margin-bottom:22px}.card{background:var(--soft);border:1px solid var(--line);border-radius:8px;padding:clamp(16px,1.8vw,24px)}
+.front,.front+.three{gap:20px;margin-top:20px}.pile{display:grid;gap:20px;align-content:start;grid-template-rows:auto 1fr}
+.card .quotes tr:last-child>*{border-bottom:0}.card #tv{background:var(--bg)}.front+.three{margin-bottom:clamp(34px,4vw,52px)}
+@media(max-width:680px){.brand{gap:9px;font-size:27px}.brand img{width:38px;height:38px}}
