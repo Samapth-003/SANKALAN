@@ -12,7 +12,8 @@ The page at https://samapth-003.github.io/SANKALAN/. It comes from the [SANKALAN
 - **Checks** under a story: what PRAMAAN found at the other sources and in the company's own NSE announcements, and how TARKA rates its effect on the indices.
 - **Home page** (`#home`): all prices, each in a box of its own. Under them **Before the market opens**: up to five stories since the last close that TARKA rates Matters.
 - **Look**: black on white, with a dark mode. `site/mode.js` sets it before the page is drawn. Do not use `light-dark()` in `site/app.css`.
-- **One tab per day** on the company pages, and an envelope on each story, closed until it is read. Read marks stay in the browser.
+- **One tab per day** on the company pages, and an envelope on each story, closed until it is read. Read marks stay in the browser. Only the cursor on the words of the headline, a tap on it, or opening the story marks it as read, not the text under it (Sam's wish, 30 December 2026).
+- **Search** beside the title of every news page: `find()` and `reach()` in `site/app.js`. It searches every listed company by name, symbol or code, and the headlines, whichever page is open, and goes to the item on its own page and day.
 - **The drum** over the Brent chart while it loads: `site/drum.js`. If TradingView does not answer in 20 seconds, the official daily price is shown.
 - **Registration**: see below.
 - **Extract now** never leaves the page. It loads the newest extraction and says when the next is due. Starting one from the page needs the helper of the 2.1 project.

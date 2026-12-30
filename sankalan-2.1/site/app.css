@@ -140,6 +140,24 @@ footer{border-top:1px solid var(--line);padding-block:24px;color:var(--mute);fon
 .seen .mail{color:var(--mute)}.read,.day{--under:var(--soft)}
 .item.seen h3,.item.seen h3 a,.note.seen h3 a{color:var(--mute);font-weight:500}
 
+/* the search beside the title of a news page, and the item it leads to */
+.title{display:flex;flex-wrap:wrap;gap:10px 20px;align-items:center}
+.lens-button{display:inline-flex;gap:8px;align-items:center;font-weight:600}.lens-button svg,.seek svg,#steps svg{flex:none}
+.seek{position:relative;flex:1 1 320px;max-width:560px}.seek input{width:100%;height:48px;padding:0 48px 0 44px;border-color:var(--ink)}
+.seek input::-webkit-search-cancel-button{display:none}
+.lens{position:absolute;left:13px;top:13px;color:var(--mute);pointer-events:none}.lens svg{display:block}
+.shut{font:inherit;color:inherit;background:none;border:0;width:44px;height:44px;cursor:pointer;flex:none}.seek .shut{position:absolute;right:2px;top:2px}
+#found{position:absolute;z-index:7;top:52px;inset-inline:0;max-height:min(560px,62vh);overflow-y:auto;overscroll-behavior:contain;background:var(--bg);border:1px solid var(--line);border-radius:4px;box-shadow:0 14px 34px #0004;padding:6px 0}
+.firm{padding:10px 0 8px}.firm+.firm{border-top:1px solid var(--line)}.firm h3{padding:0 16px 4px;font-size:19px}.firm h3 small{font:400 15px/1.3 "Source Sans 3",system-ui,sans-serif;color:var(--mute)}
+.firm p,.hint{padding:4px 16px;color:var(--mute);font-size:15px}.firm>.star{margin:6px 16px;min-height:32px;text-align:left}
+.to{display:block;width:100%;text-align:left;font:inherit;font-size:16px;line-height:1.35;color:inherit;background:none;border:0;padding:8px 16px;min-height:44px;cursor:pointer;overflow-wrap:anywhere}
+.to small{display:block;color:var(--mute);font-size:14px;margin-top:2px}.to:hover,.to:focus{background:var(--soft)}.to:focus-visible{outline-offset:-3px}
+.here{background:var(--tag);box-shadow:0 0 0 8px var(--tag);border-radius:2px;outline:0;border-bottom-color:transparent!important;--under:var(--tag);z-index:1}
+.here .meta,.here .mail,.here h3 a,.here h3 .name,.here small{color:var(--ink)!important}
+#steps{position:fixed;z-index:8;bottom:16px;left:50%;transform:translateX(-50%);width:max-content;max-width:calc(100vw - 24px);display:flex;flex-wrap:wrap;gap:6px 10px;align-items:center;background:var(--bg);border:1px solid var(--ink);border-radius:6px;box-shadow:0 10px 30px #0004;padding:8px 8px 8px 18px}
+#steps .chip{display:inline-flex;gap:8px;align-items:center}#steps svg{width:18px;height:18px}
+@media(max-width:680px){.seek{flex-basis:100%;max-width:none}#steps{width:calc(100vw - 24px);padding-left:14px}#steps b{flex:1 1 40%}#steps .shut{margin-left:auto}#steps [data-again] span{display:none}}
+
 /* the drum over the Brent chart while it loads, see drum.js */
 #tank{position:absolute;inset:0;background:var(--x10);border:1px solid var(--line);border-radius:4px;overflow:hidden;opacity:0;visibility:hidden;transition:opacity .45s,visibility .45s;pointer-events:none}
 #tank.on{opacity:1;visibility:visible;transition:none}
