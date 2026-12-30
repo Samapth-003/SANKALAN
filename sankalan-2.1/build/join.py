@@ -132,18 +132,20 @@ def companies():
         if ' ' in n and (symbol := next((m[0] for m in members if m[1].startswith(n + ' ')), None)): names[n] = symbol
     return names | {'Reserve Bank of India': ''}, {m[0]: m[1] for m in members}   # which is not Bank of India
 
+def exchange(a): return 'BSE' if a.get('subject') == 'BSE filing' or a['nse'].isdigit() else 'NSE'
+
 def announcements(items, company):
     """{story id: the announcements of the companies in its headline from the same days}"""
     own = {}
     for a in company:
-        if ('BSE' if a['nse'].isdigit() else 'NSE') in ANNOUNCEMENTS and a.get('time') and len(a['text']) > 40: own.setdefault(a['nse'], []).append(a)
+        if exchange(a) in ANNOUNCEMENTS and a.get('time') and len(a['text']) > 40: own.setdefault(a['nse'], []).append(a)
     if not own: return {}
     names, full = companies(); find, out = finder(sorted(names)), {}
     lower = {n.lower(): s for n, s in names.items()}
     for x in items:
         symbols = dict.fromkeys(names.get(n) or lower.get(n.lower()) for n in find(x['title']))
         near = [a for s in symbols for a in own.get(s, ()) if -AFTER <= collect.at(x) - collect.at(a) <= BEFORE]
-        if near: out[x['id']] = [dict(company=full[a['nse']], exchange='BSE' if a['nse'].isdigit() else 'NSE', text=a['text'], url=a['url'], published=a['time']) for a in near]
+        if near: out[x['id']] = [dict(company=full[a['nse']], exchange=exchange(a), text=a['text'], url=a['url'], published=a['time']) for a in near]
     return out
 
 def for_models(news, view, state, company=()):

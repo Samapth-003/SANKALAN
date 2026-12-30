@@ -11,6 +11,7 @@ import csv
 import gzip
 import io
 import json
+import os
 import re
 import sys
 import time
@@ -160,7 +161,8 @@ def add_sessions(history, heatmap, market, now, get=download):
         for index, value in estimate(heatmap, market).items():
             if session.get(index, value).get("estimate"):
                 session[index] = value
-    for offset in range(0 if resting(heatmap, now) else LOOK_BACK + 1):
+    without = os.environ.get("SANKALAN_NSE", "on").strip().lower() == "off"  # the switch in sankalan-2.1/nse.txt
+    for offset in range(0 if without or resting(heatmap, now) else LOOK_BACK + 1):
         day = first + timedelta(days=offset)
         name = day.isoformat()
         if "close" in sessions.get(name, {}).get("NIFTY", {}) or name in history["closed"]:

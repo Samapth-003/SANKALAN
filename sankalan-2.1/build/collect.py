@@ -102,6 +102,11 @@ REFUSED, PAUSE = re.compile(r'HTTP Error (401|403|418|429)\b'), 60
 # sankalan-2, which says what it is, so this reader now gives the same name there.
 READER = 'Mozilla/5.0 (compatible; SankalanNewsReader/2.0)'
 
+# The switch in ../nse.txt, which the workflow hands on. 'off' means that nothing is read from the NSE and none of its data stays on the page.
+# The BSE's announcements then stand in for companies that trade on both, and TradingView's charts for the prices (site/app.js).
+NSE = os.environ.get('SANKALAN_NSE', 'on').strip().lower() != 'off'
+HOLIDAYS = ROOT.parent / 'tarka/config/settings.json'          # only used without the NSE, whose list names the holidays
+
 # ---------- helpers ----------
 MAX_BYTES = 20_000_000
 
@@ -240,10 +245,11 @@ def read_nse(days):
     except Exception as e: return 'nse', [], f'{type(e).__name__}: {e}'[:160]
 
 def read_bse(wait=5):
-    """Companies that trade only on the BSE. The feed carries about one day, so a rare run can miss some. Others are read from the NSE.
+    """Companies that trade only on the BSE, and without the NSE every company. The feed carries about one day, so a rare run can miss some.
     The BSE sometimes sends a feed without any announcements (13 of 75 runs on 26 and 27 December 2026), so an empty one is asked for again."""
     try:
-        only = {m[0]: m[1] for m in load('members.json', []) if m[0].isdigit()}
+        only = {m[0]: m[0] for m in load('members.json', []) if m[0].isdigit()}               # BSE code: the page's name of the company
+        if not NSE: only |= {m[7]: m[0] for m in load('members.json', []) if len(m) > 7 and m[7]}
         for n in range(3):
             if n: time.sleep(wait * n)
             if rows := list(xml(get('https://www.bseindia.com/data/xml/announcements.xml')).iter('item')): break
@@ -251,7 +257,7 @@ def read_bse(wait=5):
         for i in rows:
             code, text, link = (i.findtext('scripcode') or '').strip(), clean(i.findtext('description')), (i.findtext('link') or '').strip()
             if code not in only or not text or ROUTINE.search(text) or BSE_ROUTINE.search(text) or not belongs(link, 'BSE'): continue
-            x = dict(id=link, nse=code, subject='BSE filing', text=text, url=link)
+            x = dict(id=link, nse=only[code], subject='BSE filing', text=text, url=link)
             d = when(i.findtext('pubDate'))
             if d: x['time'] = d.replace(tzinfo=IST).isoformat(timespec='seconds')
             out.append(x)
@@ -306,6 +312,13 @@ def read_holidays(known, now):
     """The NSE's trading holidays. Its list has the current year only, so in December the next year is asked for as well, until it is known."""
     year = now.year + 1; ask = [''] + ([f'&year={year}'] if now.month == 12 and not any(d.startswith(str(year)) for d in known) else [])
     return [h for more in ask for h in json.loads(get('https://www.nseindia.in/api/holiday-master?type=trading' + more))['CM']]
+
+def other_exchange(x):
+    """Whether an announcement comes from the exchange that is not read for this company now, so that switching never shows one twice."""
+    return (x['subject'] != 'BSE filing') if not NSE else (x['subject'] == 'BSE filing' and not x['nse'].isdigit())
+
+def listed_holidays():
+    return {d: 'Market holiday' for d in json.loads(HOLIDAYS.read_text(encoding='utf-8'))['holidays']}
 
 def pausing(refused, now):
     """The feeds that refused to be read less than an hour ago. refused: {feed: when}."""
@@ -363,9 +376,15 @@ def main():
     errors.update({f: v for f in refused if (v := (runs[0]['errors'] if runs else {}).get(f))})
     rest |= refused.keys()
     holidays, got = market.get('holidays', {}), []
+    comp['items'] = [x for x in comp['items'] if not other_exchange(x)]
+    if not NSE:
+        nse_too, holidays = False, listed_holidays() | holidays
+        errors = {k: v for k, v in errors.items() if k not in REST['nse'][1]}
+        market.pop('nse', None); save('prices.json', {})
+    market['withoutNse'] = not NSE
     news['items'] = [x for x in news['items'] if not BARRED.match(x['url']) and belongs(x['url'], x['source'])]
-    old_quotes = {q['label']: q for q in market.get('quotes', []) if q['source'] != 'Yahoo Finance'}
-    try: sessions = json.loads((HISTORY / 'indices.json').read_text(encoding='utf-8'))['sessions']
+    old_quotes = {q['label']: q for q in market.get('quotes', []) if q['source'] != 'Yahoo Finance' and (NSE or q['source'] != 'NSE')}
+    try: sessions = json.loads((HISTORY / 'indices.json').read_text(encoding='utf-8'))['sessions'] if NSE else {}
     except (OSError, ValueError, KeyError): sessions = {}
     with ThreadPoolExecutor(12) as pool:
         # the NSE
@@ -376,7 +395,7 @@ def main():
         # everything else
         bse = pool.submit(read_bse)
         rbi = pool.submit(rbi_rates)
-        quotes = pool.submit(prices.read, get, state.result if state else dict, sessions, NOW, old_quotes, rest)
+        quotes = pool.submit(prices.read, get, state.result if state else dict, sessions, NOW, old_quotes, rest if NSE else rest | {'NSE index levels'})
         checked = list(pool.map(read_feed, (f for f in CHECKERS if f[0] not in rest)))
         for fid, items, err in pool.map(read_feed, (f for f in FEEDS if f[0] not in rest)):
             got += items

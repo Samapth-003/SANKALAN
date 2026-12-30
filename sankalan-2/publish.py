@@ -6,6 +6,7 @@ The earlier stories come from the page that is already online, so nothing else h
 """
 import argparse
 import json
+import os
 import shutil
 import sys
 import tempfile
@@ -81,6 +82,8 @@ def main():
     parser.add_argument("--summaries", default="", help="file that DRISHTI wrote, see drishti/src/drishti/sankalan.py")
     args = parser.parse_args()
     settings = {**clean_settings(json.loads((HERE / "defaults.json").read_text("utf-8"))), "refresh_minutes": 60}
+    if os.environ.get("SANKALAN_NSE", "on").strip().lower() == "off":  # the switch in sankalan-2.1/nse.txt
+        settings["sources"] = [s for s in settings["sources"] if "nseindia" not in s["url"]]
     state = earlier(args.previous) if args.previous else None
     view = publish(args.out, settings, state, args.edit_url,
                    written_summaries(args.summaries) if args.summaries else None)

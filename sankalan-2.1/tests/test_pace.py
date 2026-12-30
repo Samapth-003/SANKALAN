@@ -59,4 +59,24 @@ class Pace(unittest.TestCase):
             with mock.patch.object(collect, 'get', lambda url: asked.append(url) or b'{"CM": [1]}'): self.assertEqual(len(collect.read_holidays(known, datetime.fromisoformat(day))), years)
             self.assertEqual(any('year=2027' in u for u in asked), years == 2)
 
+    def test_without_the_nse(self):
+        feed = '<rss>' + ''.join(f'<item><scripcode>{c}</scripcode><description>Order received from a large customer</description><link>https://www.bseindia.com/{c}.pdf</link><pubDate>28-Dec-2026 09:00:00</pubDate></item>' for c in ('500325', '512431', '999999')) + '</rss>'
+        members = [['RELIANCE', 'Reliance', 'L', '', '', '', 0, '500325'], ['512431', 'White Hall', '', '', '', '', 6]]
+        with tempfile.TemporaryDirectory() as folder:
+            Path(folder, 'members.json').write_text(json.dumps(members))
+            _, market, _ = self.run_at('10:00', folder); self.assertFalse(market['withoutNse'])
+            stamp = dict(seen='2026-12-28T09:00:00+05:30', time='2026-12-28T09:00:00+05:30', url='https://a.in')
+            Path(folder, 'company.json').write_text(json.dumps({'items': [dict(id='1', nse='RELIANCE', subject='Order', text='x', **stamp)]}))
+            asked, now = [], datetime.fromisoformat('2026-12-28T10:45:00+05:30')
+            def get(url, *_, **__):
+                asked.append(url)
+                if 'announcements.xml' in url: return feed.encode()
+                raise OSError('no answer')
+            with mock.patch.multiple(collect, NSE=False, DATA=Path(folder), HISTORY=Path(folder), NOW=now, STAMP=now.isoformat(), get=get), mock.patch('builtins.print'): collect.main()
+            read = lambda f: json.loads(Path(folder, f).read_text())
+            self.assertFalse([u for u in asked if 'nseindia' in u]); self.assertEqual({x['nse'] for x in read('company.json')['items']}, {'RELIANCE', '512431'}); self.assertEqual({x['subject'] for x in read('company.json')['items']}, {'BSE filing'})
+            market = read('market.json'); self.assertTrue(market['withoutNse']); self.assertNotIn('nse', market); self.assertFalse([q for q in market['quotes'] if q['source'] == 'NSE']); self.assertIn('2027-01-26', market['holidays'])
+            self.assertEqual(read('prices.json'), {}); self.assertFalse([e for e in read('runs.json')[0]['errors'] if 'nse' in e.lower()])
+            self.run_at('11:30', folder); self.assertEqual([x['nse'] for x in read('company.json')['items']], ['512431'])      # and back again
+
 if __name__ == '__main__': unittest.main()

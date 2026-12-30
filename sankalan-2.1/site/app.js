@@ -131,6 +131,11 @@ const news = page => D.news.items.filter(x => x.page === page);
 const tally = (items, f) => { const n = {}; for (const x of items) for (const k of f(x)) n[k] = (n[k] || 0) + 1; return Object.entries(n).sort((a, b) => b[1] - a[1]); };
 // PPAC's monthly averages, the current month last
 const means = m => m.length ? `Average so far in ${esc(m.at(-1)[0])}: $${num(m.at(-1)[1])}${m.length > 1 ? `, in ${esc(m[0][0])}: $${num(m[0][1])}` : ''}. ` : '';
+// Without the NSE (../nse.txt) TradingView's free frames (keep the links to TradingView, the condition for using them) show the Sensex and share prices of the BSE, at the end of the day. NSE prices are not allowed in them.
+const without = () => D.market.withoutNse;
+const frame = (s, name, chart) => `<iframe class="tvq${chart ? ' tall' : ''}" loading="lazy" sandbox="allow-scripts allow-same-origin allow-popups allow-popups-to-escape-sandbox" title="${esc(name)}, BSE price from TradingView" src="${TV}/embed-widget/${chart ? 'mini-symbol-overview' : 'single-quote'}/?locale=en#${esc(encodeURIComponent(JSON.stringify({symbol: 'BSE:' + s, width: '100%', ...(chart ? {height: '100%', autosize: true, dateRange: '12M'} : {}), colorTheme: dark() ? 'dark' : 'light', isTransparent: true})))}"></iframe>`;
+const sensex = () => `<div class="tvbox">${frame('SENSEX', 'Sensex', true)}</div><p class="stamp"><a href="https://www.tradingview.com/symbols/BSE-SENSEX/" target="_blank" rel="noopener">Sensex chart</a> by TradingView, at the end of the last trading day.</p>`;
+const bseName = s => (/^\d{6}$/.test(s) ? official?.[s]?.[0]?.split('/')[1] || '' : s).toUpperCase().replace(/[^A-Z0-9]/g, '_');
 const pages = {
   stories() {
     const k = part || 'published', [name, sorts] = GROUPS[k], hit = D.news.items.filter(x => sorts.includes(sorted(x)));
@@ -155,7 +160,7 @@ const pages = {
       <p class="stamp">Extracted ${both(b.seen)}. Price as of ${both(b.time)}.</p>${svg(b, 'chart', true)}` : '<p class="empty">The Brent price has not been extracted yet.</p>'}</div></section>
       <div class="pile">${basket ? `<section class="card"><h2>Indian basket crude oil</h2><div class="price"><span class="big mid">${show(basket)}</span>${basket.pct == null ? '' : `<b>${move(basket)}</b>`}<span class="mute">a barrel</span></div>
       <p class="stamp">Price of ${both(basket.time)}, checked ${both(basket.seen)}. ${means(basket.months)}This is the mix of Brent, Oman and Dubai crude that Indian refineries import. <a href="${web(basket.url)}" target="_blank" rel="noopener">Source: PPAC, oil ministry</a></p></section>` : ''}<section class="card">${table('Bond yields', bond)}</section></div></div>
-      <div class="three"><section class="card">${table('Currency values', group('fx'))}</section><div class="pile"><section class="card">${table('Share indices', [...group('india'), ...group('world')])}</section><section class="card">${table('Other commodities', oil)}</section></div></div>
+      <div class="three"><section class="card">${table('Currency values', group('fx'))}</section><div class="pile"><section class="card">${without() ? '<h2>Share indices</h2>' + sensex() + '<p class="stamp">The Nifty 50, Bank Nifty and GIFT Nifty belong to the NSE and are not shown. <a href="https://www.nseindia.com/" target="_blank" rel="noopener">See them at the NSE</a>.</p>' : table('Share indices', [...group('india'), ...group('world')])}</section><section class="card">${table('Other commodities', oil)}</section></div></div>
       ${morning()}${panel('', 'low')}`;
   },
   foreign() {
@@ -194,11 +199,12 @@ const pages = {
     const rows = st.watch.map(s => { const m = member.get(s), p = P[s]; return `<tr><th scope="row">${esc(m ? nice(m[1]) : s)}<small>${esc([s, CAP[m?.[2]]].filter(Boolean).join(', '))}</small></th><td>${p ? `<b>₹${num(p[0])}</b>` : '<span class="mute">No price</span>'}</td><td>${p ? move({pct: p[1]}) : ''}</td><td><button class="star" data-watch="${esc(s)}" aria-label="Remove ${esc(s)}">Remove</button></td></tr>`; });
     return ACCOUNT.gate() || `<h1>Watchlist</h1><p class="lead">${ACCOUNT.lead()}</p>${ACCOUNT.trouble()}
       <div class="add"><input id="add" type="search" placeholder="Add a company by name, NSE symbol or BSE code" aria-label="Add a company" autocomplete="off"><div class="pick" id="pick" hidden></div></div>
-      ${rows.length ? `<div class="scroll"><table class="quotes" style="margin-top:26px"><caption>Prices</caption><tbody>${rows.join('')}</tbody></table></div><p class="stamp">Extracted ${D.prices.seen ? both(D.prices.seen) : 'never'}. Change is from the previous close.</p>
-      <h2 class="head">What was extracted about them</h2>${list(hit, companyItem)}` : '<p class="empty">Nothing here yet. Add a company above, or press Watch beside any extracted item.</p>'}`;
+      ${rows.length && without() ? bsePrices() : rows.length ? `<div class="scroll"><table class="quotes" style="margin-top:26px"><caption>Prices</caption><tbody>${rows.join('')}</tbody></table></div><p class="stamp">Extracted ${D.prices.seen ? both(D.prices.seen) : 'never'}. Change is from the previous close.</p>` : '<p class="empty">Nothing here yet. Add a company above, or press Watch beside any extracted item.</p>'}
+      ${rows.length ? `<h2 class="head">What was extracted about them</h2>${list(hit, companyItem)}` : ''}`;
   },
   ...(ACCOUNT.on ? {account: () => ACCOUNT.page()} : {}),
   report() {
+    if (without()) return '<h1>Weekly report</h1><p class="lead">The weekly report is paused. It needs the daily prices of all shares, and we have no source for them that allows automatic reading.</p>';
     const l = D.reports || [], [top, ...rest] = l, span = r => `${date(r.first, {weekday: 'long', day: 'numeric', month: 'long'})} to ${date(r.last, {weekday: 'long', day: 'numeric', month: 'long', year: 'numeric'})}`;
     const now = new Date(Date.now() + 198e5).toISOString().slice(0, 10), next = shift(now, 7 - new Date(now + 'T00:00:00Z').getUTCDay());
     return `<h1>Weekly report</h1><p class="lead">How stocks moved after their news: orders and tenders, problems and penalties, results, deals, government rules, and news from other countries. A new PDF comes every Sunday and covers the week from Sunday to Saturday.</p>
@@ -210,6 +216,13 @@ const pages = {
 
 // ---------- direct links to the official pages of each company ----------
 let official = null;
+const links = page => fetch('data/links.json').then(r => { if (!r.ok) throw 0; return r.json(); }).then(d => { official = d; if (view === page) draw(); });
+function bsePrices() {
+  if (!official) { links('watchlist').catch(() => {}); }          // the BSE's own short names of companies that trade only there
+  return `<h2 class="head">Prices</h2><div class="tvs">${st.watch.map(s => { const m = member.get(s), name = m ? nice(m[1]) : s, at = official?.[s]?.[0], b = bseName(s);
+    return `<div class="card"><div class="again"><b>${esc(name)}</b><button class="star" data-watch="${esc(s)}" aria-label="Remove ${esc(name)}">Remove</button></div>${b && (!official || at) ? frame(b, name) : `<p class="stamp">${official ? 'This company does not trade on the BSE, so its price is not shown.' : 'Loading the price…'}</p>`}</div>`; }).join('')}</div>
+    <p class="stamp">Prices at the BSE at the end of the last trading day, by <a href="https://www.tradingview.com/" target="_blank" rel="noopener">TradingView</a>. They can differ a little from those at the NSE.</p>`;
+}
 function linkList() {
   const q = st.linkFind.trim().toLowerCase(), hit = D.members.filter(m => (st.linkSet === 'all' || /^\d{6}$/.test(m[0])) && ofSize('companies', st.linkSize, m) && (!q || m[1].toLowerCase().includes(q) || m[0].toLowerCase().startsWith(q) || m[7]?.startsWith(q)));
   if (!hit.length) return `<p class="empty">No company matches.${st.linkSet === 'bse' ? ' Try "Every company".' : ''}</p>`;
@@ -251,7 +264,7 @@ function index(page, quote) {
   const days = [...new Set(D.company.items.map(tab))].sort().slice(-7), today = lastRun()?.slice(0, 10) || '';      // seven days at most, so that no weekday and no colour comes twice
   const day = days.includes(st.day) ? st.day : days.filter(d => hit.some(x => tab(x) === d)).at(-1) || days.at(-1) || today;
   const part = (p, name, when) => { const l = hit.filter(x => tab(x) === day && x.part === p); return `<section><h2>${name}</h2><p>${when}</p>${list(l, companyItem, '').replace('in the last 3 days', 'for this day')}</section>`; };
-  return `<div class="level"><div><h1>${title}${cap ? ` <span class="size">${label(page, cap)}</span>` : ''}</h1><p class="lead">${about(page)}</p>${q ? `<div class="price"><span class="big">${num(q.value)}</span><b>${move(q)}</b></div><p class="stamp">Extracted ${both(q.seen)}. Level as of ${both(q.time)}.</p>` : page === 'sensex' ? '<p class="stamp">We have no source for the Sensex level that allows automatic reading. <a href="https://www.bseindia.com/" target="_blank" rel="noopener">See it at the BSE</a>.</p>' : ''}</div>${q ? svg(q, 'spark') : ''}</div>
+  return `<div class="level"><div><h1>${title}${cap ? ` <span class="size">${label(page, cap)}</span>` : ''}</h1><p class="lead">${about(page)}</p>${q ? `<div class="price"><span class="big">${num(q.value)}</span><b>${move(q)}</b></div><p class="stamp">Extracted ${both(q.seen)}. Level as of ${both(q.time)}.</p>` : without() && page === 'sensex' ? sensex() : without() && page !== 'companies' ? '<p class="stamp">The level of this index belongs to the NSE and is not shown. <a href="https://www.nseindia.com/" target="_blank" rel="noopener">See it at the NSE</a>.</p>' : page === 'sensex' ? '<p class="stamp">We have no source for the Sensex level that allows automatic reading. <a href="https://www.bseindia.com/" target="_blank" rel="noopener">See it at the BSE</a>.</p>' : ''}</div>${q ? svg(q, 'spark') : ''}</div>
     <div class="days" role="group" aria-label="Day">${days.map(d => `<button class="d${weekday(d)}" data-set="day" data-val="${esc(d)}" aria-pressed="${d === day}"><b>${date(d, {weekday: 'long'})}</b><span>${date(d)}, ${count(hit.filter(x => tab(x) === d).length, 'item')}${closed(d) ? '<br>Market closed' : ''}</span></button>`).join('')}</div>
     <div class="day d${weekday(day)}"><h2>${date(day, LONG)}</h2>${closed(day) ? before(day, hit.filter(x => tab(x) === day)) : `<div class="parts">${part('pre', 'Pre-market', 'Before 9:15 am')}${part('live', 'Market hours', '9:15 am to 3:30 pm')}${part('post', 'Post-market', 'After 3:30 pm')}</div>`}</div>`;
 }

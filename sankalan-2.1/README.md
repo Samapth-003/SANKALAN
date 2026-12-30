@@ -67,6 +67,17 @@ The news is open to everyone. A watchlist needs a registered person: an email th
 - Index companies and company sizes are lists in `site/data/members.json`, `tarka/models/market.json` and `frontend/web/market-data.mjs`. The official ones change in January, March, June or July, and September. After comparing them, change `LISTS_CHECKED` in `build/health.py`.
 - The owner's page reads the list of registered people less often as it grows (`wait()` in `site/registrations.js`), because Firebase's free readings are shared with every watchlist.
 
+## Without the NSE
+
+`nse.txt` holds one word. With `off` in place of `on`, the next update reads nothing from the NSE and its data leaves the page. It is there in case the NSE refuses its permission.
+
+- Kept: all news, prices of oil, currencies and bonds, PRAMAAN, TARKA, watchlists, registration.
+- Replaced: announcements come from the BSE's feed for every company listed there. TradingView's free frames show the Sensex and BSE share prices at the end of the day (`frame()` in `site/app.js`). TradingView does not allow NSE prices in them.
+- Lost: Nifty 50, Bank Nifty and GIFT Nifty levels, the weekly report, the earlier page with its heatmaps, new index moves in the story history, and announcements of companies listed only on the NSE.
+- What the story history already holds stays there. If the NSE also wants that removed, delete its `sessions` and `after`.
+
+The rest of the program finds the switch in the environment variable `SANKALAN_NSE`. To try it: `SANKALAN_NSE=off python3 build/collect.py`.
+
 ## Safety
 
 - The page has no server of its own and nothing secret in it. The Firebase key in `site/config.js` only names the project and is public by design. Never put any other key into `site/`.
