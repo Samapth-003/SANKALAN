@@ -1,0 +1,14 @@
+[build-system]
+requires = ["hatchling>=1.27"]
+build-backend = "hatchling.build"
+
+[project]
+name = "sankalan-news-judge"
+version = "1.0.0"
+description = "Sorts news stories by fixed rules: published, unsure, likely fake, off topic or repeat, with reasons."
+readme = "README.md"
+requires-python = ">=3.11"
+dependencies = []
+
+[tool.hatch.build.targets.wheel]
+only-include = ["news_judge.py"]

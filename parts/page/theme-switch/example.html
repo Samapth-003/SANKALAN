@@ -1,0 +1,20 @@
+<!DOCTYPE html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Theme switch</title>
+<script src="early.js"></script>
+<!-- Open it through a small local server, because browsers do not load modules from a file: python -m http.server 8000 -->
+<style>
+body{margin:40px auto;max-width:640px;padding:0 16px;font:17px/1.5 system-ui,sans-serif;background:var(--paper);color:var(--ink)}
+:root{--paper:#fff;--ink:#1a1a1a;--grid:#dad9d5;--line:#1f4e82}
+button,input{font:inherit;min-height:44px;padding:0 14px}
+:root[data-mode=dark]{color-scheme:dark;--paper:#171717;--ink:#ededea}
+</style>
+<h1>Theme switch</h1>
+<button id="mode"></button>
+<script type="module">
+import {themeSwitch} from './theme-switch.js';
+themeSwitch(document.querySelector('#mode'));
+</script>
+</html>

@@ -1,0 +1,48 @@
+<!DOCTYPE html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Accounts</title>
+<!-- Open it through a small local server, because browsers do not load modules from a file: python -m http.server 8000 -->
+<style>
+body{margin:40px auto;max-width:640px;padding:0 16px;font:17px/1.5 system-ui,sans-serif;background:var(--paper);color:var(--ink)}
+:root{--paper:#fff;--ink:#1a1a1a;--grid:#dad9d5;--line:#1f4e82}
+button,input{font:inherit;min-height:44px;padding:0 14px}
+form{display:grid;gap:10px;max-width:360px}[hidden]{display:none!important}
+</style>
+<h1>Accounts</h1>
+<form id="door">
+  <input name="email" type="email" placeholder="Email" aria-label="Email" autocomplete="username" required>
+  <input name="password" type="password" placeholder="Password, at least 6 characters" aria-label="Password" autocomplete="current-password" minlength="6" required>
+  <button value="register">Register</button><button value="signin">Sign in</button>
+</form>
+<section id="inside" hidden>
+  <form id="add"><input name="entry" placeholder="Add to your list" aria-label="Add to your list" maxlength="80" required><button>Add</button></form>
+  <ul id="list"></ul><button id="out">Sign out</button>
+</section>
+<p id="note" role="status"></p>
+<script type="module">
+import {accounts} from './accounts.js';
+// From the Firebase console: Project settings, General
+const service = accounts({project: 'YOUR-PROJECT', key: 'YOUR-WEB-KEY', onChange: () => show()});
+const $ = s => document.querySelector(s), say = t => { $('#note').textContent = t; };
+
+async function show() {
+  const me = service.me, inside = !!me?.confirmed; $('#door').hidden = !!me; $('#inside').hidden = !inside;
+  if (!me) return;
+  if (!inside) { say(`We sent a link to ${me.email}. Press it to confirm your email.`); if (await service.check()) { await service.record(); say(''); show(); } else setTimeout(show, 5000); return; }
+  $('#list').replaceChildren(...(await service.list()).map(t => {
+    const li = document.createElement('li'), b = document.createElement('button');
+    b.textContent = 'Remove'; b.onclick = () => run(async () => { await service.change([t], false); await show(); }); li.append(t + ' ', b); return li;
+  }));
+}
+const run = async work => { say(''); try { await work(); } catch (e) { say(e.message); } };
+$('#door').onsubmit = e => { e.preventDefault(); const f = e.target; run(async () => {
+  if (e.submitter?.value === 'signin') await service.signIn(f.email.value, f.password.value); else await service.register(f.email.value, f.password.value);
+  await show();
+}); };
+$('#add').onsubmit = e => { e.preventDefault(); const f = e.target; run(async () => { await service.change([f.entry.value.trim()], true); f.reset(); await show(); }); };
+$('#out').onclick = () => { service.signOut(); show(); };
+run(show);
+</script>
+</html>

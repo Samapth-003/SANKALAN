@@ -1,0 +1,22 @@
+<!DOCTYPE html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Oil drum</title>
+<!-- Open it through a small local server, because browsers do not load modules from a file: python -m http.server 8000 -->
+<style>
+body{margin:40px auto;max-width:640px;padding:0 16px;font:17px/1.5 system-ui,sans-serif;background:var(--paper);color:var(--ink)}
+:root{--paper:#fff;--ink:#1a1a1a;--grid:#dad9d5;--line:#1f4e82}
+button,input{font:inherit;min-height:44px;padding:0 14px}
+canvas{display:block;width:100%;height:270px}
+</style>
+<h1>Oil drum</h1>
+<canvas id="drum"></canvas>
+<button id="again">Play again</button>
+<script type="module">
+import {oilDrum} from './oil-drum.js';
+const canvas = document.querySelector('#drum');
+let stop = oilDrum(canvas);      // call stop() when your data has arrived
+document.querySelector('#again').onclick = () => { stop(); stop = oilDrum(canvas, false); };
+</script>
+</html>

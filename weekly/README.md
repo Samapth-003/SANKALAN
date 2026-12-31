@@ -15,4 +15,6 @@ for splits and bonus shares, so the days named in the NSE's list of corporate ac
 
 Not covered: companies listed only on the BSE, and moves over several days. A move after a story is not proof that the story caused it.
 
+To reuse it: `python example.py` writes a report from made-up companies, news and prices, without internet. `react()` in `reactions.py` measures the moves, `write()` in `report.py` makes the PDF. The name at the top of the pages is in `build()`.
+
 Tests: `python -m unittest` (needs `pip install -r requirements.txt`). Fonts: Newsreader and Source Sans 3, SIL Open Font License, cut down to Latin letters.

@@ -1,0 +1,26 @@
+<!DOCTYPE html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Name search</title>
+<!-- Open it through a small local server, because browsers do not load modules from a file: python -m http.server 8000 -->
+<style>
+body{margin:40px auto;max-width:640px;padding:0 16px;font:17px/1.5 system-ui,sans-serif;background:var(--paper);color:var(--ink)}
+:root{--paper:#fff;--ink:#1a1a1a;--grid:#dad9d5;--line:#1f4e82}
+button,input{font:inherit;min-height:44px;padding:0 14px}
+#found button{display:block;width:100%;text-align:left;margin-top:6px}
+</style>
+<h1>Name search</h1>
+<input id="find" type="search" placeholder="Try TCS, reliance or infosis" aria-label="Find a company" autocomplete="off">
+<div id="found"></div>
+<p id="picked" role="status"></p>
+<script type="module">
+import {searchBox} from './name-search.js';
+const companies = [
+  {name: 'Tata Consultancy Services', codes: ['TCS', '532540']},
+  {name: 'Reliance Industries', codes: ['RELIANCE', '500325']},
+  {name: 'Infosys', codes: ['INFY', '500209']},
+];
+searchBox(document.querySelector('#find'), document.querySelector('#found'), companies, c => { document.querySelector('#picked').textContent = 'You chose ' + c.name; });
+</script>
+</html>

@@ -1,0 +1,22 @@
+{
+  "name": "sankalan-name-search",
+  "version": "1.0.0",
+  "description": "Finds names while someone types, also when they are spelled slightly wrong.",
+  "type": "module",
+  "main": "name-search.js",
+  "exports": {
+    ".": "./name-search.js"
+  },
+  "files": [
+    "name-search.js",
+    "example.html"
+  ],
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/Samapth-003/SANKALAN.git",
+    "directory": "parts/page/name-search"
+  },
+  "scripts": {
+    "test": "node --test"
+  }
+}

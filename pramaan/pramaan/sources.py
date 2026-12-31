@@ -2,12 +2,12 @@
 import json
 import re
 from functools import lru_cache
-from pathlib import Path
 from urllib.parse import urlsplit
 
 from .duplicates import contained
+from .models import ROOT
 
-CONFIG = Path(__file__).resolve().parent.parent / "config" / "sources.json"
+CONFIG = ROOT / "config" / "sources.json"
 _AGENCY = re.compile(r"\b(reuters|press trust of india|pti|associated press|afp|ani|bloomberg|dow jones|ians)\b", re.I)
 _SAME_TEXT = 0.6  # share of three-word runs that marks a copied passage
 

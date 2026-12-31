@@ -1,0 +1,22 @@
+{
+  "name": "sankalan-line-chart",
+  "version": "1.0.0",
+  "description": "A small line chart with a scale, dates and the value under the cursor.",
+  "type": "module",
+  "main": "line-chart.js",
+  "exports": {
+    ".": "./line-chart.js"
+  },
+  "files": [
+    "line-chart.js",
+    "example.html"
+  ],
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/Samapth-003/SANKALAN.git",
+    "directory": "parts/page/line-chart"
+  },
+  "scripts": {
+    "test": "node --test"
+  }
+}

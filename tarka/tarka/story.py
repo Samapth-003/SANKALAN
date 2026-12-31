@@ -5,7 +5,8 @@ import re
 from functools import cache
 from pathlib import Path
 
-ROOT = Path(__file__).resolve().parent.parent
+_INSIDE = Path(__file__).resolve().parent / "files"  # after pip install; in the repository the folders are beside the package
+ROOT = _INSIDE if _INSIDE.is_dir() else _INSIDE.parent.parent
 
 _PLACES = r"\biran|\bisrael|\bhamas\b|\bhezbollah|\bhouthi|\bgaza\b|\bukrain|\blebanon|\btehran\b|\bhormuz\b|\bred sea\b"
 _FIGHTING = r"attack|strikes?\b|struck|troops|sanction|retaliat|escalat|truce|peace|conflict|talks|tension|military|action|hostilit|clash|bomb|fighting|offensive|crisis"

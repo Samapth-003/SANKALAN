@@ -1,0 +1,24 @@
+{
+  "name": "sankalan-accounts",
+  "version": "1.0.0",
+  "description": "Registration by email, a private list for each person and a visitor count, in a free Firebase project.",
+  "type": "module",
+  "main": "accounts.js",
+  "exports": {
+    ".": "./accounts.js",
+    "./firestore.rules": "./firestore.rules"
+  },
+  "files": [
+    "accounts.js",
+    "firestore.rules",
+    "example.html"
+  ],
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/Samapth-003/SANKALAN.git",
+    "directory": "parts/page/accounts"
+  },
+  "scripts": {
+    "test": "node --test"
+  }
+}
