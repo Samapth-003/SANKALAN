@@ -13,6 +13,18 @@ class Judge(unittest.TestCase):
     def test_published(self): self.assertEqual(sort(story('Mint', 'Nifty slips as crude jumps'))[0]['sort'], 'published')
     def test_other_subject(self): self.assertEqual(sort(story('Mint', 'Ten films to watch this weekend'))[0]['sort'], 'off_topic')
     def test_ignored(self): self.assertEqual(sort(story('SEBI', 'SEBI Completion Order for Recovery Certificate No. 4'))[0]['sort'], 'off_topic')
+    def test_sebi_rules_and_orders(self):
+        def notice(section, title): return sort(story('SEBI', title) | dict(url=f'https://www.sebi.gov.in/{section}/dec-2026/x_1.html'))[0]
+        name = 'Securities and Exchange Board of India '
+        for section, t in (('legal/regulations', name + '(Listing Obligations and Disclosure Requirements) (Fourth Amendment) Regulations, 2026'), ('legal/regulations', name + '(Mutual Funds) (Amendment) Regulations, 2026'),
+                           ('legal/circulars', 'Framework for deployment of funds by Clearing Corporations'), ('legal/master-circulars', 'Master Circular for Stock Brokers'),
+                           ('enforcement/orders', 'Settlement Order in the matter of Axis Bank'), ('media-and-notifications/press-releases', 'SEBI Board Meeting')):
+            x = notice(section, t); self.assertEqual(x['sort'], 'published', t)
+            if section.startswith('legal'): self.assertIn('Rules and policy', x['on'], t)
+        for section, t in (('legal/regulations', name + '(Mutual Funds) Regulations, 1996 [Last amended on December 29, 2026]'), ('legal/regulations', name + "(Employees' Service) (Third Amendment) Regulations, 2026"),
+                           ('legal/regulations', name + '(Employees’ Service) (Third Amendment) Regulations, 2026'), ('enforcement/orders', 'Order in Respect of Wealth Factor Proprietor Mr. Snehil Sharma'),
+                           ('enforcement/orders', 'Adjudication Order in the matter of Dealing in Illiquid Stock Options at BSE'), ('enforcement/recovery-proceedings', 'Completion of Recovery Certificate No. RC9331 of 2026')):
+            x = notice(section, t); self.assertEqual((x['sort'], x['why']), ('off_topic', ['A routine notice from SEBI']), t)
     def test_needs_a_second_source(self):
         self.assertEqual(sort(story('Trade Brains', 'RBI holds repo rate at 6% in December review'))[0]['sort'], 'unsure')
         a, b = sort(story('Trade Brains', 'RBI holds repo rate at 6% in December review'), story('Mint', 'RBI holds repo rate steady at 6% in December'))

@@ -90,7 +90,7 @@ The rest of the program finds the switch in the environment variable `SANKALAN_N
 
 ## Change it
 
-- What matters to retail traders, and the trust in each publisher: `build/topics.json`.
+- What matters to retail traders, and the trust in each publisher: `build/topics.json`. Notices from SEBI are sorted by their section on its website (`sebi` in `build/judge.py`): new rules are shown, routine orders, reprints and staff rules are left out.
 - Company announcements for PRAMAAN: `ANNOUNCEMENTS` in `build/join.py`. `('BSE',)` leaves out NSE and `()` turns this check off. The page's own list of announcements is not affected.
 - The feeds: `FEEDS` in `build/collect.py`. The extra websites: `sankalan-2/defaults.json`, and `SOURCES` in `build/join.py`.
 
