@@ -112,7 +112,7 @@ def test_the_page_says_what_the_rating_is_about():
     company, market, no = (on_page(tarka.judge(Story(title=t))) for t in (TITLE, "US and China extend trade truce", "Bakery opens in Pune"))
     assert "not its direction" in company["tarka"] and "modestly" in company["tarka"] and company["tarkaSize"].endswith("NIFTY points")
     assert "not its direction" in market["tarka"] and "not proven" in market["tarka"]
-    assert no["tarkaVerdict"] == "Does not matter" and not no["tarkaSize"] and "proven" not in no["tarka"]
+    assert no["tarkaVerdict"] == "Does not matter" and no["tarka"].startswith("No clear effect on the indices. ") and "not matter" not in no["tarka"] and not no["tarkaSize"] and "proven" not in no["tarka"]
 
 
 def test_status_on_the_page_is_read_in_full():

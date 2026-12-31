@@ -110,6 +110,8 @@ def add_stories(history, view):
         for system, text in (("tarka", item.get("tarkaVerdict")), ("pramaan", (item.get("pramaan") or "").split(".")[0])):
             if text and system not in story:
                 story[system] = {"verdict": text, "at": now}
+                if system == "tarka" and item.get("tarkaSize"):
+                    story[system]["size"] = item["tarkaSize"]  # such as "about 56 NIFTY points"
     history["stories"].sort(key=lambda story: (story["found"], story["url"]))
     return added
 

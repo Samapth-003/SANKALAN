@@ -167,6 +167,12 @@ jobs:
         run: >
           python history.py --news ../joined --site ../online --backup backup
           --previous "$PAGE"
+      # NSE's closing levels are in it, so it is left out without the NSE
+      - name: Compare TARKA's ratings with what the indices did (SMRITI)
+        if: env.SANKALAN_NSE != 'off'
+        continue-on-error: true
+        timeout-minutes: 1
+        run: python3 smriti/record.py --site online
       # The page deletes news after three days. These steps keep one short line per story until Sunday's report has used it.
       # If one fails, the page goes online, and the next update tries again.
       - name: Keep a copy for the weekly report

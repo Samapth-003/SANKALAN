@@ -1,4 +1,4 @@
-# TARKA 0.1.2
+# TARKA 0.1.3
 
 TARKA judges which news stories matter for NIFTY 50, Bank Nifty and SENSEX, and shows why. It runs on your own computer
 without a graphics card, and needs no paid service. It supports decisions; it does not promise profit.
@@ -19,7 +19,7 @@ The .bat files have not been run on Windows yet. On any system: `python -m tarka
 
 | Part | Meaning |
 |---|---|
-| `verdict` | Matters, Watch, Does not matter, or Cannot judge |
+| `verdict` | Matters, Watch, Does not matter (readers see “No clear effect on the indices”), or Cannot judge |
 | `if_true` | the verdict holds only if the report is true, because nobody has confirmed it |
 | `effects` | typical size of the move of each index, in points, percent, and as a share of a normal session |
 | `statements` | each step, marked as fact, assumption, hypothesis or conclusion, and where it comes from |
