@@ -8,6 +8,7 @@ import json, re
 from collections import Counter, defaultdict
 from datetime import datetime, timedelta
 from pathlib import Path
+from urllib.parse import urlsplit
 
 SET = json.loads((Path(__file__).parent / 'topics.json').read_text(encoding='utf-8'))
 START = {'official': 90, 'high': 75, 'medium': 50, 'low': 25}
@@ -66,6 +67,18 @@ TIP = re.compile(r"\b(?:stocks?|shares?|scrips?|funds?) to (?:buy|sell|bet on|ad
                  r"\b(?:bullish|bearish) on\b.{0,30}\bstocks?\b|\b(?:golden|death) cross\w*|\b(?:RSI|VWAP|MACD)\b|\b\d+[- ]?DMAs?\b|\bmarubozu\b|\bcandlesticks?\b|\b(?:positive|bullish|bearish) breakouts?\b|\bbreakout stocks?\b|"
                  r"\b(?:do you )?own any\b\?|\bconcurrent gainers\b|\bMCX \w+ outlook\b", re.I)
 
+# SEBI's feed mixes new rules with routine orders, and few titles say what they are about. Its addresses do: /legal/ has the
+# regulations and circulars, /enforcement/ the orders. Sam's decision, 31 December 2026: show new rules, leave routine orders out.
+SEBI_ROUTINE = re.compile(r"\[\s*last amended|\bemployees.{0,3}\s*service\b", re.I)    # an old rule printed again with its changes, and SEBI's own staff
+def sebi(x, hits):
+    """The topics of a notice from SEBI. A new rule always has one. An order has one only when it names a large company."""
+    path = urlsplit(x['url']).path
+    if path.startswith('/legal/'):
+        if SEBI_ROUTINE.search(x['title']): return []
+        return hits if any(name == 'Rules and policy' for name, _ in hits) else [('Rules and policy', ['new SEBI rule'])] + hits
+    if path.startswith('/enforcement/'): return [(name, found) for name, found in hits if name in ('Index companies', 'Other companies')]
+    return hits
+
 def judge(items, checks, now, at):
     """Adds to every story: sort (published, unsure, fake, off_topic or repeat), why, topics, and also (others with the same story)."""
     trust = {who: level for level, l in SET['trust'].items() for who in l}
@@ -94,12 +107,13 @@ def judge(items, checks, now, at):
         x.pop('check', None)
         if c: score = min(score, 10); why.append(f"{c['source']} disputes a similar claim"); x['check'] = c['url']
         hits = [] if IGNORE(text) else [(name, found) for name, f in TOPICS if (found := f(text))]
+        if x['source'] == 'SEBI' and not IGNORE(text): hits = sebi(x, hits)
         if not hits and not IGNORE(text) and level != 'official' and EVENT.search(x['title']) and (found := COMPANY(x['title'])): hits = [('Listed companies', found)]
         tip = level != 'official' and TIP.search(x['title']); x.pop('tip', None)
         x['on'] = [name for name, _ in hits]
         x['also'] = []
         if hits: why.insert(0, 'About ' + '; '.join(f"{name} ({', '.join(found[:3])})" for name, found in hits[:3]))
-        else: why = ['Touches none of the market topics']
+        else: why = ['A routine notice from SEBI' if x['source'] == 'SEBI' else 'Touches none of the market topics']
         if tip and hits: x['tip'], why, hits = True, ['Tells readers what to buy or sell, and this page leaves out stock tips'], []
         x['why'], x['score'] = why, score
         x['sort'] = 'off_topic' if not hits else 'published' if score >= PUBLISH_AT else 'fake' if score < FAKE_BELOW else 'unsure'
