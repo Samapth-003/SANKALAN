@@ -1,4 +1,4 @@
-"""Writes headlines in six Indian languages with IndicTrans2 (AI4Bharat, IIT Madras), on the processor, without any paid service.
+"""Writes headlines in Hindi, Telugu and Marathi with IndicTrans2 (AI4Bharat, IIT Madras), on the processor, without any paid service.
 
 The model writes several versions of each headline, and the first that passes checks.py is kept. If none passes, there is no translation.
 """
@@ -10,7 +10,7 @@ import checks
 
 SURE = .9      # below this, the page keeps the English headline
 
-LANG = {'hi': 'hin_Deva', 'te': 'tel_Telu', 'ml': 'mal_Mlym', 'kn': 'kan_Knda', 'ta': 'tam_Taml', 'mr': 'mar_Deva'}
+LANG = {'hi': 'hin_Deva', 'te': 'tel_Telu', 'mr': 'mar_Deva'}      # those on the page. The rules below also know ml, kn and ta, which the page had until 1 January 2027
 SCRIPT = {'te': 0xc00, 'ml': 0xd00, 'kn': 0xc80, 'ta': 0xb80}     # where the letters of a language begin. Hindi and Marathi share 0x900
 # Headline language the model takes literally ("tanks 10%", "Fed minutes"), in plain words. Only what was seen to go wrong.
 PLAIN = [(r'\b(\d+(?:\.\d+)?) ?(?:mn|mln)\b', r'\1 million'), (r'\b(\d+(?:\.\d+)?) ?bn\b', r'\1 billion'), (r'\b(\d+(?:\.\d+)?) ?(?:cr|Cr)\b', r'\1 crore'), (r'\bpts\b', 'points'),
@@ -90,13 +90,14 @@ def tidy(text, lang):
     text = re.sub(r"(?<!\S)(['\"]) ([^'\"]+?) ?\1(?=[\s:,.;!?]|$)", r'\1\2\1', text)
     text = re.sub(r':(?=\d\d (?:കാര|ಕ್ಯಾ|காரட்|कैरेट|कॅरेट|క్యా))', ': ', text)
     if lang == 'ta': text = re.sub(r'(?<=\d) - (?=(?:ல்|இல்|வது|ம்|ஆம்|க்கு|ஐ)(?!\S))', '-', text)
+    text = re.sub(r'(?<=\d),(?=20\d\d(?!\d))', ', ', text)
     return re.sub(r'(?<=\d), (?=\d{2,3}(?!\d))', ',', re.sub(r'\s+', ' ', text)).strip()
 
 def back_letters(text, lang):
     """A translation as the model reads it: every language in Devanagari letters, words and signs apart."""
     text = text.replace('\u200c', '')
     if lang in SCRIPT: text = ''.join(chr(ord(c) - SCRIPT[lang] + 0x900) if SCRIPT[lang] <= ord(c) < SCRIPT[lang] + 0x70 else c for c in text)
-    return re.sub(r'\s+', ' ', re.sub(r'(?<!\d)([,.])|([,.])(?!\d)|([;:!?()"\'%₹$€£/])', r' \1\2\3 ', text)).strip()
+    return re.sub(r'\s+', ' ', re.sub(r'(?<!\d)([,.])|([,.])(?!\d)|([;:!?()"\'%₹$€£/-])', r' \1\2\3 ', text)).strip()
 
 class Model:
     def __init__(self, folder, threads):
@@ -116,7 +117,8 @@ class Translator:
 
     def write(self, texts, lang, versions=5):
         clean = [' '.join(self.tokens.tokenize(self.normal.normalize(t), escape=False)) for t in texts]
-        return [[tidy(h, lang) for h in l] for l in self.there(clean, ['eng_Latn', LANG[lang]], versions)]
+        out = [[tidy(h, lang) for h in l] for l in self.there(clean, ['eng_Latn', LANG[lang]], versions)]
+        return [l if re.search(r'\s[-–—/]\s', t) else [re.sub(r'(?<=\S) ([-/]) (?=\S)', r'\1', h) for h in l] for t, l in zip(texts, out)]      # 2022 - 23 is 2022-23
 
     def english(self, texts, lang):
         return [''.join(l[0]).replace('▁', ' ').strip() for l in self.back([back_letters(t, lang) for t in texts], [LANG[lang], 'eng_Latn'], beam=2)]
