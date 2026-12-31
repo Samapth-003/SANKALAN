@@ -45,11 +45,23 @@ class Page(unittest.TestCase):
     def test_once_and_again_when_changed(self):
         rows = [dict(title=t, sort=s) for t, s in (('good', 'published'), ('doubtful', 'unsure'), ('good, hidden', 'off_topic'))]
         page.add(rows, self.Fake(), None, None, 10, 1)
-        self.assertEqual(rows[0]['tr'], {'of': 'good', **{l: l + ' good' for l in ('hi', 'te', 'ml', 'kn', 'ta', 'mr')}}); self.assertEqual(rows[1]['tr']['hi'], ''); self.assertNotIn('tr', rows[2])
+        self.assertEqual(rows[0]['tr'], {'of': 'good', 'v': page.RULES, **{l: l + ' good' for l in ('hi', 'te', 'ml', 'kn', 'ta', 'mr')}}); self.assertEqual(rows[1]['tr']['hi'], ''); self.assertNotIn('tr', rows[2])
         self.assertEqual(page.waiting(rows, ('hi', 'te')), [])
         rows[0]['title'] = 'good, changed'; self.assertEqual(page.waiting(rows, ('hi', 'te')), [rows[0]])
     def test_plain_words(self):
         self.assertEqual(translate.plain('Kaynes tanks 10% on 4 mn shares', [], set()), 'Kaynes falls 10% on 4 million shares')
         self.assertIn('attacks', translate.plain('Houthi strikes on Saudi oil', [], set())); self.assertIn('strike', translate.plain('Bank unions begin strike', [], set()))
+
+    def test_again_when_the_rules_change(self):
+        rows = [dict(title='good', sort='published', tr={'of': 'good', 'hi': 'old', 'te': '', 'ml': '', 'kn': '', 'ta': '', 'mr': ''})]
+        self.assertEqual(page.waiting(rows, translate.LANG), rows); self.assertEqual(rows[0]['tr']['hi'], 'old')            # shown until the new one is there
+        page.add(rows, self.Fake(), None, None, 10, 1); self.assertEqual(rows[0]['tr']['hi'], 'hi good'); self.assertEqual(page.waiting(rows, translate.LANG), [])
+    def test_names_the_exchange_writes_in_capitals(self):
+        find = page.finder_of_names([['ETERNAL', 'ETERNAL LIMITED']], set())
+        self.assertEqual(find('Eternal receives GST demand'), ['Eternal']); self.assertIn('name: Eternal', checks.problems('Eternal receives GST demand', 'शाश्वत को जीएसटी मांग', 'hi', ['Eternal']))
+    def test_live_mistakes(self):
+        for a, b in (("Chang moves SAT against Sebi's ₹20 lakh penalty", 'Chang appeals to the tribunal SAT against the ₹20 lakh penalty imposed by Sebi'), ('S&P 500 eyes longest losing streak', 'S&P 500 is about to record longest losing streak'),
+                     ('Rupee seen at 96.50 by Dec 2027', 'Rupee expected at 96.50 by Dec 2027'), ("Trump won't veto curbs", 'Trump will not reject curbs'), ('Tata Power eyes 3,800 MW', 'Tata Power aims for 3,800 MW')): self.assertEqual(translate.plain(a, [], set()), b)
+        self.assertIn('wrong meaning', checks.problems('Houthis deploy mines in Red Sea', 'हाउती ने लाल सागर में खदानें तैनात कीं', 'hi')); self.assertNotIn('wrong meaning', checks.problems('Hindustan Copper plans mines', 'हिंदुस्तान कॉपर की खदानें', 'hi'))
 
 if __name__ == '__main__': unittest.main()
