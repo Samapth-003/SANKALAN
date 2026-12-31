@@ -1,0 +1,21 @@
+{
+  "name": "sankalan-theme-switch",
+  "version": "1.0.0",
+  "description": "A light and dark mode button that remembers the choice.",
+  "type": "module",
+  "main": "theme-switch.js",
+  "exports": {
+    ".": "./theme-switch.js",
+    "./early.js": "./early.js"
+  },
+  "files": [
+    "theme-switch.js",
+    "early.js",
+    "example.html"
+  ],
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/Samapth-003/SANKALAN.git",
+    "directory": "parts/page/theme-switch"
+  }
+}

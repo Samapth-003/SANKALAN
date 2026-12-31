@@ -1,0 +1,23 @@
+# Only for using PRAMAAN in another project: pip install ./pramaan. SANKALAN's workflow runs it from this folder.
+[build-system]
+requires = ["hatchling>=1.27"]
+build-backend = "hatchling.build"
+
+[project]
+name = "pramaan-ai"
+version = "0.1.1"
+description = "PRAMAAN checks a claim against evidence and shows what supports it, what contradicts it and what is unknown."
+readme = "README.md"
+requires-python = ">=3.12"
+dependencies = ["onnxruntime>=1.24,<2", "tokenizers>=0.22,<0.24", "numpy>=2.1,<3", "pydantic>=2.10,<3", "fastapi>=0.115,<1", "uvicorn>=0.34,<1"]
+
+[project.scripts]
+pramaan = "pramaan.__main__:main"
+
+[tool.hatch.build.targets.wheel]
+packages = ["pramaan"]
+
+[tool.hatch.build.targets.wheel.force-include]
+"config/sources.json" = "pramaan/files/config/sources.json"
+"models/claim_type.json" = "pramaan/files/models/claim_type.json"
+"models/stance.json" = "pramaan/files/models/stance.json"

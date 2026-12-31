@@ -1,0 +1,19 @@
+{
+  "name": "sankalan-oil-drum",
+  "version": "1.0.0",
+  "description": "An animation of a steel oil drum that flips in and fills, for waiting times.",
+  "type": "module",
+  "main": "oil-drum.js",
+  "exports": {
+    ".": "./oil-drum.js"
+  },
+  "files": [
+    "oil-drum.js",
+    "example.html"
+  ],
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/Samapth-003/SANKALAN.git",
+    "directory": "parts/page/oil-drum"
+  }
+}

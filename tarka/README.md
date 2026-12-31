@@ -40,6 +40,18 @@ story in SANKALAN's `view.json`. None of the other systems has to be installed.
 
 See `documentation/ARCHITECTURE.md` for how it works and `documentation/PROGRESS.md` for results, limits and the roadmap.
 
+## Use it in another project
+
+    pip install "git+https://github.com/Samapth-003/SANKALAN#subdirectory=tarka"
+
+```python
+from tarka.judge import Tarka
+from tarka.schemas import Story
+
+answer = Tarka().judge(Story(title="RBI cuts repo rate by 25 bps"))
+print(answer.verdict, answer.reason, answer.effects)
+```
+
 ## Tests and training
 
 ```

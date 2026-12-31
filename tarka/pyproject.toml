@@ -1,0 +1,22 @@
+# Only for using TARKA in another project: pip install ./tarka. SANKALAN's workflow runs it from this folder.
+[build-system]
+requires = ["hatchling>=1.27"]
+build-backend = "hatchling.build"
+
+[project]
+name = "tarka-ai"
+version = "0.1.2"
+description = "TARKA rates how much a news story could move NIFTY 50, Bank Nifty and SENSEX, and shows why. It never says up or down."
+readme = "README.md"
+requires-python = ">=3.12"
+dependencies = ["pydantic>=2.8,<3", "fastapi>=0.115,<1", "uvicorn>=0.30,<1", "tzdata>=2024.1"]
+
+[project.scripts]
+tarka = "tarka.__main__:main"
+
+[tool.hatch.build.targets.wheel]
+packages = ["tarka"]
+
+[tool.hatch.build.targets.wheel.force-include]
+"config" = "tarka/files/config"
+"models" = "tarka/files/models"

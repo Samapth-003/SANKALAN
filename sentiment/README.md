@@ -6,6 +6,18 @@ Says for each story whether it is good news, bad news or neither: for India, or 
 2. `reader.py` lets a small model read what no rule covers. It was trained on SEntFiN, about 7,900 Indian business headlines labelled by people, and then on 1,079 stories and announcements like those of the page, labelled by Claude. Where the model is less than 70% sure, the page says "not sure" instead of guessing.
 3. `page.py` writes the result into the page's files as `tone`. The GitHub workflow runs it in each update.
 
+## Use it in another project
+
+    pip install "git+https://github.com/Samapth-003/SANKALAN#subdirectory=sentiment"
+
+```python
+from india_sentiment import read
+
+# (headline, text, is it a company announcement?)
+for label, reason, words, sure in read([("Oil prices fall 3%", "", False), ("Shares plunge 12% after weak results", "", False)]):
+    print(label, reason, sure)
+```
+
 ## Second test of 26 December 2026
 
 257 new items that were kept aside: 7 stories of the page, 170 headlines of February and March 2026 chosen by the page's own rules, and 80 announcements. The labels were written before any reader's answers were seen, and the test was run once, after everything was settled.

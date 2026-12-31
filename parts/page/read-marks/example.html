@@ -1,0 +1,22 @@
+<!DOCTYPE html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Read marks</title>
+<!-- Open it through a small local server, because browsers do not load modules from a file: python -m http.server 8000 -->
+<style>
+body{margin:40px auto;max-width:640px;padding:0 16px;font:17px/1.5 system-ui,sans-serif;background:var(--paper);color:var(--ink)}
+:root{--paper:#fff;--ink:#1a1a1a;--grid:#dad9d5;--line:#1f4e82}
+button,input{font:inherit;min-height:44px;padding:0 14px}
+article{display:grid;grid-template-columns:44px 1fr;align-items:center}article h2{font-size:20px;margin:0}article p{grid-column:2;margin:0}.mail{background:none;border:0;padding:0;color:inherit;cursor:pointer}.seen h2{font-weight:400;opacity:.7}
+</style>
+<h1>Read marks</h1>
+<main>
+<article data-id="1"><h2><a data-headline href="#one">First story</a></h2><p>The text under the headline does not mark it.</p></article>
+<article data-id="2"><h2><a data-headline href="#two">Second story</a></h2><p>Rest the cursor on the headline, or press the envelope.</p></article>
+</main>
+<script type="module">
+import {readMarks} from './read-marks.js';
+readMarks(document.querySelector('main'));
+</script>
+</html>

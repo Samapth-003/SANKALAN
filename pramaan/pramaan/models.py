@@ -8,7 +8,9 @@ from pathlib import Path
 
 import numpy as np
 
-FOLDER = Path(__file__).resolve().parent.parent / "models"
+_INSIDE = Path(__file__).resolve().parent / "files"  # after pip install; in the repository the folders are beside the package
+ROOT = _INSIDE if _INSIDE.is_dir() else _INSIDE.parent.parent
+FOLDER = ROOT / "models"
 
 
 class ModelMissing(RuntimeError):
@@ -18,10 +20,10 @@ class ModelMissing(RuntimeError):
 def _open(name):
     import onnxruntime
     from tokenizers import Tokenizer
-    folder = FOLDER / name
+    folder = Path(os.environ.get("PRAMAAN_MODELS") or FOLDER) / name  # the two large models may be kept elsewhere
     for file in ("model.onnx", "tokenizer.json"):
         if not (folder / file).is_file():
-            raise ModelMissing(f"The model file {folder / file} is missing. Unzip the whole PRAMAAN package again, "
+            raise ModelMissing(f"The model file {folder / file} is missing. Unzip the whole PRAMAAN package again, set PRAMAAN_MODELS to the folder that has nli and encoder, "
                                "or see documentation/TRAINING.md.")
     tokenizer = Tokenizer.from_file(str(folder / "tokenizer.json"))
     tokenizer.enable_truncation(256)

@@ -1,0 +1,14 @@
+[build-system]
+requires = ["hatchling>=1.27"]
+build-backend = "hatchling.build"
+
+[project]
+name = "sankalan-price-reader"
+version = "1.0.0"
+description = "Reads oil prices, currency values and US bond yields from official free sources."
+readme = "README.md"
+requires-python = ">=3.11"
+dependencies = []
+
+[tool.hatch.build.targets.wheel]
+only-include = ["price_reader.py"]

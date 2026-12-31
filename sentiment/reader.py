@@ -3,7 +3,10 @@ import math
 from functools import lru_cache
 from pathlib import Path
 
-from india import rule
+try:
+    from .india import rule    # installed with pip
+except ImportError:
+    from india import rule     # run from this folder
 
 FOLDER = Path(__file__).resolve().parent / "model"
 LABELS = ("negative", "neutral", "positive")

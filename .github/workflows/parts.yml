@@ -1,0 +1,91 @@
+# The reusable parts, see parts/README.md. Every change is tested. After a change on main the downloads on the
+# Releases page (release "parts") are renewed. The page itself does not depend on this workflow.
+name: Reusable parts
+on:
+  pull_request:
+    paths: ["parts/**", "drishti/**", "pramaan/**", "tarka/**", "sentiment/**", "smriti/**", "weekly/**", ".github/workflows/parts.yml"]
+  push:
+    branches: [main]
+    paths: ["parts/**", "drishti/**", "pramaan/**", "tarka/**", "sentiment/**", "smriti/**", "weekly/**", ".github/workflows/parts.yml"]
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: parts-${{ github.ref }}
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.13"
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6.5.0
+        with:
+          node-version: 22
+      - name: Each Python part works alone
+        run: python parts/test.py
+      - name: The page parts
+        run: |
+          for f in parts/page/*/*.js; do case "$f" in */early.js) ;; *) node --check --experimental-default-type=module "$f";; esac; done
+          for d in name-search line-chart accounts; do (cd "parts/page/$d" && node --test); done
+      - name: The weekly report with made-up data
+        working-directory: weekly
+        run: |
+          pip install --quiet --only-binary :all: --require-hashes -r requirements.lock
+          python example.py
+      - name: Make the downloads
+        run: python parts/build.py
+      # The two large models of PRAMAAN. The publishing workflow keeps them in the same cache.
+      - name: Find the PRAMAAN models
+        id: models
+        if: github.ref == 'refs/heads/main'
+        uses: actions/cache/restore@caa296126883cff596d87d8935842f9db880ef25 # v5.1.0
+        with:
+          path: |
+            pramaan/models/nli
+            pramaan/models/encoder
+          key: pramaan-models-${{ hashFiles('pramaan/training/get_models.py', 'pramaan/requirements-models.txt') }}
+      - name: Prepare the PRAMAAN models if they are not there
+        if: github.ref == 'refs/heads/main' && steps.models.outputs.cache-hit != 'true'
+        working-directory: pramaan
+        run: |
+          python -m venv /tmp/prepare
+          /tmp/prepare/bin/pip install --quiet -r requirements-models.txt --extra-index-url https://download.pytorch.org/whl/cpu
+          /tmp/prepare/bin/python -m training.get_models
+      - name: Pack the PRAMAAN models
+        if: github.ref == 'refs/heads/main'
+        working-directory: pramaan/models
+        run: zip -q -r ../../dist/pramaan-models.zip nli encoder
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: github.ref == 'refs/heads/main'
+        with:
+          name: downloads
+          path: dist
+          retention-days: 1
+  release:
+    needs: test
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write # for the Releases page. This job runs no code of the parts and installs nothing
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: downloads
+          path: dist
+      - name: Renew the downloads
+        run: |
+          notes="Each part of SANKALAN as its own download. What each part does: https://github.com/$GH_REPO/tree/main/parts
+
+          Made from commit $GITHUB_SHA. The files here are renewed after each change."
+          gh release view parts > /dev/null 2>&1 || gh release create parts --target "$GITHUB_SHA" --title "Reusable parts" --notes "$notes"
+          gh release upload parts dist/* --clobber
+          gh release edit parts --notes "$notes"

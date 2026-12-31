@@ -13,7 +13,7 @@ from .claims import sentences
 from .duplicates import content_hash
 from .schemas import Document, Status
 
-DEFAULT = Path(__file__).resolve().parent.parent / "data" / "pramaan.db"
+DEFAULT = (Path.cwd() if models.ROOT.name == "files" else models.ROOT) / "data" / "pramaan.db"
 _MIGRATIONS = ["""
 CREATE TABLE documents(id INTEGER PRIMARY KEY, url TEXT NOT NULL, source TEXT NOT NULL, title TEXT NOT NULL, text TEXT NOT NULL,
   published TEXT, added TEXT NOT NULL, hash TEXT NOT NULL, version INTEGER NOT NULL DEFAULT 1, replaced_by INTEGER REFERENCES documents(id));

@@ -1,0 +1,21 @@
+# Only for using the reader in another project: pip install ./sentiment, then: from india_sentiment import read
+[build-system]
+requires = ["hatchling>=1.27"]
+build-backend = "hatchling.build"
+
+[project]
+name = "sankalan-sentiment"
+version = "2.0.0"
+description = "Says whether a headline is good news, bad news or neither for India or for the company concerned."
+readme = "README.md"
+requires-python = ">=3.11"
+dependencies = ["onnxruntime>=1.24,<2", "tokenizers>=0.22,<0.24", "numpy>=2.1,<3"]
+
+[tool.hatch.build.targets.wheel]
+bypass-selection = true
+
+[tool.hatch.build.targets.wheel.force-include]
+"package.py" = "india_sentiment/__init__.py"
+"india.py" = "india_sentiment/india.py"
+"reader.py" = "india_sentiment/reader.py"
+"model" = "india_sentiment/model"

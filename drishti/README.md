@@ -10,6 +10,8 @@ explore websites on its own. See [ROADMAP.md](ROADMAP.md) for what comes next, a
 
 ## Install
 
+In another project: `pip install "git+https://github.com/Samapth-003/SANKALAN#subdirectory=drishti"`. To work on DRISHTI itself, read on.
+
 You need Python 3.11 or later. For pages built by JavaScript you also need Chrome or Edge, which Windows has. No
 server, database, account or paid service is needed.
 

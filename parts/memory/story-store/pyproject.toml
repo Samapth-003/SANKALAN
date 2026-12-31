@@ -1,0 +1,14 @@
+[build-system]
+requires = ["hatchling>=1.27"]
+build-backend = "hatchling.build"
+
+[project]
+name = "sankalan-story-store"
+version = "1.0.0"
+description = "Keeps stories in one file, marks new and changed ones, and deletes old ones by a rule."
+readme = "README.md"
+requires-python = ">=3.11"
+dependencies = ["tzdata>=2025.1; sys_platform == 'win32'"]
+
+[tool.hatch.build.targets.wheel]
+only-include = ["story_store.py"]

@@ -1,0 +1,19 @@
+{
+  "name": "sankalan-read-marks",
+  "version": "1.0.0",
+  "description": "Read and unread marks for a list of stories, without registration.",
+  "type": "module",
+  "main": "read-marks.js",
+  "exports": {
+    ".": "./read-marks.js"
+  },
+  "files": [
+    "read-marks.js",
+    "example.html"
+  ],
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/Samapth-003/SANKALAN.git",
+    "directory": "parts/page/read-marks"
+  }
+}

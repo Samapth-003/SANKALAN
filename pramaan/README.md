@@ -40,6 +40,22 @@ After the setup, only `load_news.bat` needs the internet.
 
 **Model confidence** says how often the model is right about one passage at that score, measured on Wikipedia claims. It is not the chance that the claim is true.
 
+## Use it in another project
+
+    pip install "git+https://github.com/Samapth-003/SANKALAN#subdirectory=pramaan"
+
+```python
+from pramaan.memory import Memory
+from pramaan.verify import Pramaan
+
+engine = Pramaan(Memory("evidence.db"))
+engine.memory.add([{"text": "The Reserve Bank of India cut the repo rate to 5.25% on Friday.", "source": "RBI", "url": "https://www.rbi.org.in/x"}])
+result = engine.check("RBI cut the repo rate to 5.25%")
+print(result.status.value, result.explanation)
+```
+
+It needs the two large models: unzip [pramaan-models.zip](https://github.com/Samapth-003/SANKALAN/releases/download/parts/pramaan-models.zip) and set the environment variable `PRAMAAN_MODELS` to that folder. `pramaan.numbers` compares amounts and dates without them.
+
 ## More
 
 - [Architecture, database and API](documentation/ARCHITECTURE.md)
