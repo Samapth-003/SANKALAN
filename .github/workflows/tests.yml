@@ -56,6 +56,9 @@ jobs:
         shell: bash
         working-directory: telegram
         run: python -m unittest -v
+      - name: Headline language tests
+        shell: bash
+        run: python languages/tests/test_languages.py
       - name: Weekly report tests
         shell: bash
         working-directory: weekly

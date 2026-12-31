@@ -6,7 +6,7 @@
 [hidden]{display:none!important}
 body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.5 "Source Sans 3",system-ui,sans-serif;overflow-x:clip;min-height:100vh;display:flex;flex-direction:column}
 main{flex:1;padding-block:clamp(22px,3vw,38px) 64px}
-h1,h2,h3{font-family:Newsreader,Georgia,serif;font-weight:600;line-height:1.12;margin:0;text-wrap:balance}
+h1,h2,h3{font-family:Newsreader,"Noto Serif Devanagari","Noto Serif Telugu","Noto Serif Malayalam","Noto Serif Kannada","Noto Serif Tamil",Georgia,serif;font-weight:600;line-height:1.12;margin:0;text-wrap:balance}
 h1{font-size:clamp(32px,4.4vw,46px)}h2{font-size:26px}h3{font-size:20px}
 p{margin:0}a{color:var(--link);text-underline-offset:3px}
 :focus-visible{outline:3px solid var(--link);outline-offset:2px}
@@ -173,3 +173,10 @@ footer{border-top:1px solid var(--line);padding-block:24px;color:var(--mute);fon
 @media(max-width:680px){.brand{gap:9px;font-size:27px}.brand img{width:38px;height:38px}}
 /* TradingView's frames when the NSE is not read (../nse.txt) */
 .tvq{border:0;width:100%;height:72px;display:block;color-scheme:normal}.tvq.tall,.tvbox{height:210px}.tvs{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,320px),1fr));gap:16px;margin-top:14px}.level .tvbox{max-width:520px}
+
+/* the language of the headlines */
+.lang{display:flex;gap:8px;align-items:center;font-size:16px;margin-left:auto}.lang+#mode{margin-left:0}
+.lang select{font:inherit;font-weight:600;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:4px;min-height:44px;padding:0 10px;cursor:pointer}.lang select:hover{border-color:var(--ink)}
+h3 a[lang]{line-height:1.45}.orig{font-size:16px;color:var(--mute);margin:4px 0 0}.orig b{font-weight:600}
+#offer{padding-block:12px;display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center}#offer button{font:inherit;font-weight:600;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:4px;min-height:44px;padding:0 14px;cursor:pointer}#offer button:hover{border-color:var(--ink)}
+@media(max-width:680px){.lang{margin-left:0}}
