@@ -165,7 +165,9 @@ def test_sensitive_text_is_cut_everywhere(space, smriti, tmp_path):
         metadata={"note": "key AKIAABCDEFGHIJKLMNOP"},
     ).memory
     assert m.removed == ["PAN", "access key", "card number", "password"]
-    assert not any(s in m.model_dump_json() for s in ("ABCPK1234F", "hunter22", "4111", "AKIAABC"))
+    # the id, the hash and the times are left out: they can hold 4111 by chance
+    chance = {k for k in type(m).model_fields if k in ("id", "content_sha256") or k.endswith("_at")}
+    assert not any(s in m.model_dump_json(exclude=chance) for s in ("ABCPK1234F", "hunter22", "4111", "AKIAABC"))
     with Smriti(tmp_path / "strict.db", embedder=None, on_sensitive="refuse") as strict, pytest.raises(SensitiveContent):
         strict.space("a").remember("password: hunter22")
     with Smriti(tmp_path / "keep.db", embedder=None, on_sensitive="keep") as keep:
