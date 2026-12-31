@@ -24,6 +24,19 @@ The rest stay in English, because a check failed or was not sure. No figure was 
 
 Examples of the wrong ones: "arms quit" (the subsidiaries of Vedanta) as weapons, "surrenders" of insurance policies as giving oneself up, "as prices correct" as "the price is right", "mandates a warning" as "warns". These phrases were put into plain words afterwards, which corrected most of these headlines. Others like them will come. The changes after the tests were not measured again. Roughly one translation in seven is right but clumsy.
 
+### After the first evening online
+
+Reading the live page showed more mistakes: the company Eternal became the word for "everlasting" (the exchange writes ETERNAL, so its name was not checked), a man appealing against SEBI's penalty read as SEBI being fined, and "eyes its longest losing streak" read as aiming for it. These causes were corrected. Then 60 headlines without a translation yet were translated and read by Claude:
+
+| | Hindi | Telugu | Malayalam | Kannada | Tamil | Marathi |
+|---|---|---|---|---|---|---|
+| Translated, of 60 | 46 | 39 | 38 | 39 | 30 | 40 |
+| Translated with a wrong or garbled meaning | 3 | 4 | 1 | 3 | 4 | 4 |
+
+Examples: sea mines as pits, "fuel fears" as fuel. These were corrected afterwards too, and the whole test was not repeated. Expect that about one translation in twelve is still wrong or garbled when a headline uses a phrase nobody has seen yet.
+
+When the rules change, raise `RULES` in `page.py`: every headline is then translated again, over several updates.
+
 A smaller model (200 million numbers instead of 1 billion) was tested before and made more mistakes.
 
 ## Models and licences
