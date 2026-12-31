@@ -50,10 +50,18 @@ class Plan(unittest.TestCase):
         ledger, b = c.plan(c.pick([story()], NOW), None, NOW); self.assertEqual(b, {'welcome': True, 'stories': []})
         self.assertEqual(c.plan(c.pick([story()], NOW), ledger, NOW)[1], {'welcome': False, 'stories': []})
     def test_each_story_once_and_five_at_a_time(self):
-        stories, ledger, seen = c.pick([story(n) for n in range(12)], NOW), {'welcome': True, 'sent': {}}, []
+        stories, ledger, seen = c.pick([story(n, title=f'Event{n} place{n} person{n} thing{n}') for n in range(12)], NOW), {'welcome': True, 'sent': {}}, []
         for size in (5, 5, 2, 0):
             ledger, b = c.plan(stories, ledger, NOW); self.assertEqual(len(b['stories']), size); seen += [s['id'] for s in b['stories']]
         self.assertEqual(len(set(seen)), 12)
+    def test_one_event_once_a_day(self):
+        a, b = 'RBI raises WMA limit for states and UTs to ₹67,839 crore from ₹61,008 crore', "RBI raises states' WMA limit by 11.2% to ₹67,839 crore from January 1, 2027"
+        one, two, other = (c.pick([story(n, title=t)], NOW) for n, t in ((1, a), (2, b), (3, 'Fiscal deficit stands at ₹10.71 trn in April-November')))
+        ledger, got = c.plan(one, {'welcome': True, 'sent': {}}, NOW); self.assertEqual(got['stories'], one)      # a ledger from before titles were kept
+        ledger, got = c.plan(two + other, ledger, NOW); self.assertEqual(got['stories'], other)
+        self.assertEqual(c.plan(two, ledger, NOW)[1]['stories'], [])
+        ledger['sent'].pop(two[0]['id']); self.assertEqual(c.plan(two, ledger, NOW + timedelta(hours=25))[1]['stories'], two)
+        self.assertEqual(c.plan(one + two, {'welcome': True, 'sent': {}}, NOW)[1]['stories'], one)
     def test_old_notes_are_forgotten(self): self.assertEqual(c.plan([], {'welcome': True, 'sent': {'a': (NOW - timedelta(days=11)).isoformat()}}, NOW)[0]['sent'], {})
 
 class Send(unittest.TestCase):
