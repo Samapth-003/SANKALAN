@@ -22,7 +22,7 @@ const chips = (list, val, key) => list.map(([v, l, off, own]) => `<button class=
 
 // ---------- remembered in this browser ----------
 const KEY = 'sankalan-v2';
-const st = {watch: [], country: '', topic: '', body: '', outlet: '', day: '', choice: {}, linkSize: '', linkSet: 'bse', linkFind: '', read: {}};
+const st = {watch: [], country: '', topic: '', body: '', outlet: '', day: '', choice: {}, linkSize: '', linkSet: 'bse', linkFind: '', lang: '', langAsked: false, read: {}};
 try { for (const [k, v] of Object.entries(JSON.parse(localStorage.getItem(KEY) || '{}'))) if (typeof v === typeof st[k] && v && Array.isArray(v) === Array.isArray(st[k])) st[k] = v; } catch {}
 const keep = () => { try { localStorage.setItem(KEY, JSON.stringify(st)); } catch {} };
 let shown = 40, view = '', cap = '', part = '';
@@ -44,7 +44,10 @@ const times = x => `<span><b>Extracted ${both(x.updated || x.seen)}</b></span><s
 const impact = x => x.tarkaVerdict === 'Matters' ? `TARKA: Matters, ${esc(x.tarkaSize)}, up or down` : x.tarkaVerdict === 'Watch' ? 'TARKA: Watch' : '';
 const checks = x => x.pramaan || x.tarka ? `<details class="checks${x.tarkaVerdict === 'Matters' ? ' lead-story' : ''}"><summary>${impact(x) || 'Checks'}</summary>
   ${x.pramaan ? `<p><b>PRAMAAN, other sources:</b> ${esc(x.pramaan)}${x.pramaanLink ? ` <a href="${web(x.pramaanLink)}" target="_blank" rel="noopener">Read the announcement</a>` : ''}</p>` : ''}${x.tarka ? `<p><b>TARKA's rating:</b> ${esc(x.tarka)}${without() ? '' : ' <a href="#record">How far to trust it</a>'}</p>` : ''}</details>` : '';
-const newsItem = x => `<article class="item${seen(x)}" ${tag(x)}>${mail(x)}<h3><a href="${web(x.url)}" target="_blank" rel="noopener">${esc(x.title)}</a></h3>${x.text || x.summary ? `<p class="t">${esc(x.text || x.summary)}</p>` : ''}
+// The headline in the reader's language (../languages). The English one always stands under it, because a translation can be wrong.
+const told = x => st.lang && x.tr?.of === x.title ? x.tr[st.lang] || '' : '';
+const head = x => { const t = told(x); return `<h3><a href="${web(x.url)}" target="_blank" rel="noopener"${t ? ` lang="${st.lang}"` : ''}>${esc(t || x.title)}</a></h3>${t ? `<p class="orig"><b>Machine translation.</b> Original: ${esc(x.title)}</p>` : ''}`; };
+const newsItem = x => `<article class="item${seen(x)}" ${tag(x)}>${mail(x)}${head(x)}${x.text || x.summary ? `<p class="t">${esc(x.text || x.summary)}</p>` : ''}
   <p class="meta">${flag(x)}<span>${esc(x.source)}</span>${times(x)}</p>${checks(x)}</article>`;
 function companyItem(x) {
   const m = member.get(x.nse), name = m ? nice(m[1]) : x.nse, on = st.watch.includes(x.nse);
@@ -120,7 +123,7 @@ function morning() {
   const support = x => x.pramaanLink ? ', matched by an announcement of the company' : /Supported by /.test(x.pramaan) ? ', also reported by another source' : /No other website/.test(x.pramaan) ? ', not confirmed by another source' : '';
   return `<section class="morning" aria-label="Before the market opens"><h2>Before the market ${opened ? 'opened' : 'opens'} on ${long(w.day)}</h2>
     <p class="stamp">News since the close on ${long(w.last)} that could move the indices, as rated by TARKA, a program of this site. The sizes are typical moves, up or down. TARKA cannot say which way prices will go, and its ratings of market-wide news are not proven yet.${without() ? '' : ' <a href="#record">See its track record</a>.'}</p>
-    ${hit.length ? `<ol>${hit.slice(0, 5).map(x => `<li class="note${seen(x)}" ${tag(x)}>${mail(x)}<h3><a href="${web(x.url)}" target="_blank" rel="noopener">${esc(x.title)}</a></h3><p><b>${esc(x.tarkaSize)}</b>${support(x)}</p><p class="meta"><span>${esc(x.source)}</span><span>${x.time ? 'Published ' + both(x.time) : 'Extracted ' + both(x.seen)}</span></p></li>`).join('')}</ol>`
+    ${hit.length ? `<ol>${hit.slice(0, 5).map(x => `<li class="note${seen(x)}" ${tag(x)}>${mail(x)}${head(x)}<p><b>${esc(x.tarkaSize)}</b>${support(x)}</p><p class="meta"><span>${esc(x.source)}</span><span>${x.time ? 'Published ' + both(x.time) : 'Extracted ' + both(x.seen)}</span></p></li>`).join('')}</ol>`
     : `<p class="empty">${Date.parse(D.news.updated) <= w.from ? 'No news has been read since the close yet.' : opened ? 'No story was rated Matters.' : 'No story is rated Matters so far.'}</p>`}
     ${hit.length > 5 || watch ? `<p class="stamp">${hit.length > 5 ? `${hit.length - 5} more rated Matters. ` : ''}${watch ? `${watch} rated Watch.` : ''}</p>` : ''}</section>`;
 }
@@ -523,7 +526,23 @@ mode.addEventListener('click', () => {
 });
 named();
 
+// ---------- the language of the news headlines, remembered in this browser ----------
+// English until the reader chooses. Someone whose browser asks for one of the six languages is offered it once.
+const lang = $('#lang'), offer = $('#offer'), spoken = [...lang.options].map(o => o.value).filter(Boolean);
+if (!spoken.includes(st.lang)) st.lang = '';
+lang.value = st.lang;
+const speak = l => { st.lang = lang.value = l; st.langAsked = true; offer.hidden = true; keep(); if (D.news) draw(); };
+lang.addEventListener('change', () => speak(lang.value));
+const mine = (navigator.languages || []).map(l => l.slice(0, 2).toLowerCase()).find(l => spoken.includes(l));
+if (mine && !st.lang && !st.langAsked) {
+  const own = lang.querySelector(`[value=${mine}]`).textContent;
+  offer.innerHTML = `<span>Read the news headlines in <span lang="${mine}">${own}</span>?</span><button type="button" lang="${mine}">${own}</button><button type="button">Keep English</button>`;
+  offer.hidden = false;
+  offer.querySelectorAll('button').forEach((b, i) => b.addEventListener('click', () => speak(i ? '' : mine)));
+}
+
 // ---------- the "Extract now" button ----------
+
 const pull = $('#pull');
 pull.hidden = !hosted;
 // Without the helper nothing can start an extraction from the page, so the button gets the newest one and says when the next is due.

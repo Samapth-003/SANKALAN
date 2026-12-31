@@ -1,0 +1,37 @@
+# Headlines in six Indian languages
+
+Writes the page's news headlines in Hindi, Telugu, Malayalam, Kannada, Tamil and Marathi, free, on GitHub's own machine. The page is in English until the reader chooses a language at the top. The English headline always stands under the translation, marked as the original.
+
+## How one headline is translated
+
+1. `translate.py` puts headline language into plain words ("tanks 10%" becomes "falls 10%").
+2. IndicTrans2 writes five versions.
+3. `checks.py` compares each version with the English headline: numbers and units, per cent, money, company names, up against down, "not", words with two meanings, words left in English.
+4. The first three versions that pass are translated back to English by a second model. PRAMAAN's language model says how surely the two English texts say the same. Under 90% (`SURE`), the page keeps the English headline.
+
+`page.py` does this for new headlines only, at most 120 per update and for at most 4 minutes. After the first start it takes several updates until all are done. If anything fails, the page shows English.
+
+## Tests of 31 December 2026
+
+Headlines of the page that were not used while building it, drawn at random. Claude read every translation shown. **No native speaker has checked them yet.** Hindi and Telugu were tested on 100 headlines, the other four on another 80.
+
+| | Hindi | Telugu | Malayalam | Kannada | Tamil | Marathi |
+|---|---|---|---|---|---|---|
+| Translated | 67 of 100 | 68 of 100 | 50 of 80 | 51 of 80 | 45 of 80 | 45 of 80 |
+| Translated with a wrong meaning | 4 | 3 | 2 | 3 | 1 | 1 |
+
+The rest stay in English, because a check failed or was not sure. No figure was changed and no company name was wrong. One Kannada headline got a direction wrong ("caps price gains" read as a further rise), and one Malayalam headline said "10% to 52 weeks" for a 52-week high.
+
+Examples of the wrong ones: "arms quit" (the subsidiaries of Vedanta) as weapons, "surrenders" of insurance policies as giving oneself up, "as prices correct" as "the price is right", "mandates a warning" as "warns". These phrases were put into plain words afterwards, which corrected most of these headlines. Others like them will come. The changes after the tests were not measured again. Roughly one translation in seven is right but clumsy.
+
+A smaller model (200 million numbers instead of 1 billion) was tested before and made more mistakes.
+
+## Models and licences
+
+- IndicTrans2 (AI4Bharat, IIT Madras), MIT licence, in the version with rotary positions, converted by Adalat AI, MIT licence. `get_models.py` downloads fixed versions, checks them and makes them small: 4.2 GB becomes 1.1 GB. GitHub's cache keeps them.
+- PRAMAAN's language model, which the update already uses.
+- Not usable: NLLB (Meta) is non-commercial, Sarvam-Translate is GPL and 8 GB.
+
+## Tests
+
+    python3 languages/tests/test_languages.py
