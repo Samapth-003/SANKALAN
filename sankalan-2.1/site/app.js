@@ -43,7 +43,7 @@ const times = x => `<span><b>Extracted ${both(x.updated || x.seen)}</b></span><s
 // What the models found: PRAMAAN compares the story with the other sources, TARKA rates how much it could move the indices
 const impact = x => x.tarkaVerdict === 'Matters' ? `TARKA: Matters, ${esc(x.tarkaSize)}, up or down` : x.tarkaVerdict === 'Watch' ? 'TARKA: Watch' : '';
 const checks = x => x.pramaan || x.tarka ? `<details class="checks${x.tarkaVerdict === 'Matters' ? ' lead-story' : ''}"><summary>${impact(x) || 'Checks'}</summary>
-  ${x.pramaan ? `<p><b>PRAMAAN, other sources:</b> ${esc(x.pramaan)}${x.pramaanLink ? ` <a href="${web(x.pramaanLink)}" target="_blank" rel="noopener">Read the announcement</a>` : ''}</p>` : ''}${x.tarka ? `<p><b>TARKA, effect on the indices:</b> ${esc(x.tarka)}</p>` : ''}</details>` : '';
+  ${x.pramaan ? `<p><b>PRAMAAN, other sources:</b> ${esc(x.pramaan)}${x.pramaanLink ? ` <a href="${web(x.pramaanLink)}" target="_blank" rel="noopener">Read the announcement</a>` : ''}</p>` : ''}${x.tarka ? `<p><b>TARKA's rating:</b> ${esc(x.tarka)}${without() ? '' : ' <a href="#record">How far to trust it</a>'}</p>` : ''}</details>` : '';
 const newsItem = x => `<article class="item${seen(x)}" ${tag(x)}>${mail(x)}<h3><a href="${web(x.url)}" target="_blank" rel="noopener">${esc(x.title)}</a></h3>${x.text || x.summary ? `<p class="t">${esc(x.text || x.summary)}</p>` : ''}
   <p class="meta">${flag(x)}<span>${esc(x.source)}</span>${times(x)}</p>${checks(x)}</article>`;
 function companyItem(x) {
@@ -119,7 +119,7 @@ function morning() {
   const hit = since.filter(x => x.tarkaVerdict === 'Matters').sort((a, b) => points(b) - points(a)), watch = since.filter(x => x.tarkaVerdict === 'Watch').length;
   const support = x => x.pramaanLink ? ', matched by an announcement of the company' : /Supported by /.test(x.pramaan) ? ', also reported by another source' : /No other website/.test(x.pramaan) ? ', not confirmed by another source' : '';
   return `<section class="morning" aria-label="Before the market opens"><h2>Before the market ${opened ? 'opened' : 'opens'} on ${long(w.day)}</h2>
-    <p class="stamp">News since the close on ${long(w.last)} that could move the indices, as rated by TARKA, a program of this site. The sizes are typical moves, up or down. TARKA cannot say which way prices will go, and its ratings of market-wide news are not proven yet.</p>
+    <p class="stamp">News since the close on ${long(w.last)} that could move the indices, as rated by TARKA, a program of this site. The sizes are typical moves, up or down. TARKA cannot say which way prices will go, and its ratings of market-wide news are not proven yet.${without() ? '' : ' <a href="#record">See its track record</a>.'}</p>
     ${hit.length ? `<ol>${hit.slice(0, 5).map(x => `<li class="note${seen(x)}" ${tag(x)}>${mail(x)}<h3><a href="${web(x.url)}" target="_blank" rel="noopener">${esc(x.title)}</a></h3><p><b>${esc(x.tarkaSize)}</b>${support(x)}</p><p class="meta"><span>${esc(x.source)}</span><span>${x.time ? 'Published ' + both(x.time) : 'Extracted ' + both(x.seen)}</span></p></li>`).join('')}</ol>`
     : `<p class="empty">${Date.parse(D.news.updated) <= w.from ? 'No news has been read since the close yet.' : opened ? 'No story was rated Matters.' : 'No story is rated Matters so far.'}</p>`}
     ${hit.length > 5 || watch ? `<p class="stamp">${hit.length > 5 ? `${hit.length - 5} more rated Matters. ` : ''}${watch ? `${watch} rated Watch.` : ''}</p>` : ''}</section>`;
@@ -212,6 +212,27 @@ const pages = {
       <p class="stamp">The next report comes on ${date(next, {weekday: 'long', day: 'numeric', month: 'long'})}. It looks back and does not predict prices. A move after news is not proof that the news caused it.</p>
       ${rest.length ? `<h2 class="head">Earlier reports</h2><ul class="papers">${rest.map(r => `<li><a href="reports/${esc(r.file)}" target="_blank" rel="noopener">${span(r)}</a></li>`).join('')}</ul>` : ''}`;
   },
+};
+
+// ---------- TARKA's ratings against what the indices did next (../smriti/record.py) ----------
+pages.record = () => {
+  const r = D.record, days = r?.days || [], c = r?.compare, n = days.length, always = days.every(d => d.count.Matters), sized = days.filter(d => 'size' in d).length;
+  const total = d => Object.values(d.count).reduce((a, b) => a + b, 0);
+  const top = `<h1>TARKA's track record</h1><p class="lead">TARKA rates how much a story could move the indices, up or down. It never says which way. Here its ratings from before the market opened stand beside what the indices did that day.</p>`;
+  const tests = `<h2 class="head">What the tests showed before TARKA went online</h2><p class="lead">With Indian headlines from January 2025 to the start of April 2026, which TARKA had not learned from:</p><ul class="rules">
+    <li><b>Company news: works modestly.</b> Of the fifth that TARKA rated highest, 25% were followed by an unusually large move of the share. Of the fifth rated lowest, 11%.</li>
+    <li><b>Market-wide news: not proven.</b> Nifty moved a little more after days with higher ratings, but this can be chance.</li>
+    <li><b>Up or down: no use.</b> Headlines pointed the right way in 50% of cases, the same as tossing a coin. That is why TARKA gives no direction.</li></ul>`;
+  if (without()) return `${top}<p class="empty">The daily comparison is paused. It needs the closing levels of the NSE.</p>${tests}`;
+  if (!n) return `${top}<p class="empty">The comparison is not available at the moment.</p>${tests}`;
+  const verdict = c ? `<h2>${c.larger.move > c.others.move ? 'Nifty moved more on days with larger ratings' : 'Nifty did not move more on days with larger ratings'}</h2><p>On the ${c.larger.days} days for which TARKA gave the largest sizes, Nifty moved ${num(c.larger.move)}% on average, up or down. On the other ${c.others.days} days it moved ${num(c.others.move)}%.${n < 100 ? ' With fewer than 100 days, this can still be chance.' : ''}</p>`
+    : `<h2>Too early to judge</h2><p>${n === 1 ? 'Only 1 trading day has' : `Only ${n} trading days have`} been compared so far.${always ? ` ${n === 1 ? 'It' : 'Each of them'} had stories rated Matters, so there is no quiet day to compare with.` : ''} From now on TARKA's sizes are kept too. The first comparison of days with large and small sizes needs at least ${2 * r.need} days with a size, and there ${sized === 1 ? 'is 1' : `are ${sized}`}. A fair answer needs about 100.</p>`;
+  return `${top}<section class="paper">${verdict}</section>
+    <div class="scroll"><table class="quotes record"><caption>Day by day</caption><thead><tr><th scope="col">Trading day</th><th scope="col">Rated Matters</th><th scope="col">Largest size</th><th scope="col">Nifty</th><th scope="col">Bank Nifty</th></tr></thead><tbody>${days.map(d => `<tr><th scope="row">${date(d.day, LONG)}</th><td>${d.count.Matters || 0} of ${total(d)}</td><td>${'size' in d ? d.size ? num(d.size, 0) + ' points' : 'None' : '<span class="mute">Not kept</span>'}</td><td>${move({pct: d.NIFTY})}</td><td>${move({pct: d.BANKNIFTY})}</td></tr>`).join('')}</tbody></table></div>
+    <p class="stamp">Only stories rated after the last close and before 9:15 am count. The size is what TARKA expects from one story, so the whole day can move far more or less. On average, a day moves Nifty by about ${num(r.usual.NIFTY, 1)}% and Bank Nifty by about ${num(r.usual.BANKNIFTY, 1)}%, up or down. A move after a story is not proof that the story caused it.</p>
+    <h2 class="head">Stories rated Matters</h2><p class="stamp">For the last ${days.filter(d => d.stories).length === 1 ? 'trading day' : `${days.filter(d => d.stories).length} trading days`}.</p>
+    ${days.filter(d => d.stories).map(d => `<details class="checks rated"><summary>Before ${date(d.day, LONG)}: ${count(d.stories.length, 'story', 'stories')}</summary><ul class="papers">${d.stories.map(s => `<li><a href="${web(s.url)}" target="_blank" rel="noopener">${esc(s.title)}</a> <span class="mute">${esc(s.source)}${s.size ? ', ' + esc(s.size) : ''}</span></li>`).join('')}</ul></details>`).join('')}
+    ${tests}`;
 };
 
 // ---------- direct links to the official pages of each company ----------
@@ -538,6 +559,7 @@ async function load() {
   const runs = await read('runs'); if (runs[0]?.time === D.runs?.[0]?.time) return false;       // the small log first, the rest only after a new run
   const got = await Promise.all(FILES.map(f => D[f] && f === 'members' ? D[f] : read(f))), n = {runs, ...Object.fromEntries(FILES.map((f, i) => [f, got[i]]))};
   n.reports = await fetch('reports/index.json' + (hosted ? '?t=' + Date.now() : ''), {cache: 'no-cache'}).then(r => r.ok ? r.json() : []).catch(() => D.reports || []);
+  n.record = await fetch('api/tarka-record.json' + (hosted ? '?t=' + Date.now() : ''), {cache: 'no-cache'}).then(r => r.ok ? r.json() : null).catch(() => D.record);
   D = n; member = new Map(D.members.map(m => [m[0], m])); byQuote = Object.fromEntries(D.market.quotes.map(q => [q.label, q]));
   const here = new Set([...D.news.items, ...D.company.items].map(x => x.id)); for (const id in st.read) if (!here.has(id)) delete st.read[id];      // forget items that are gone
   return true;

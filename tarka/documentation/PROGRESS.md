@@ -17,6 +17,7 @@ Training used nothing from this period. `evaluation/evaluate.py` writes everythi
   test period. The first results are kept in `results_first_run.json` and `reading_first_run.json`.
 - News dates have no time of day, so the tests use the next session. Reactions within minutes are not measured.
 - 64 automated tests pass on Linux with Python 3.13. PRAMAAN 0.1.1 and SMRITI 0.2 were tried with version 0.1.0 for real.
+- 0.1.3: readers see "No clear effect on the indices" instead of "Does not matter". The verdict in the data keeps its name.
 - 0.1.2: the ECB's notice "Monetary policy decisions", which raised rates, was rated "Does not matter", because its title names
   no event. Such plain titles now count when the central bank itself publishes them. Speeches
   and other notices that the ECB publishes are at most "Watch". No training was repeated.

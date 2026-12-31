@@ -29,9 +29,14 @@ def checks_on_page(view: dict) -> dict[str, dict]:
     return out
 
 
+# What readers see. The verdict itself keeps its name, because other systems read it. “Does not matter” was wrong for them:
+# a new SEBI rule can matter to a trader although TARKA sees nothing in it that moves an index.
+_FOR_READERS = {Verdict.NO: "No clear effect on the indices"}
+
+
 def describe(j: Judgement) -> str:
     """One or two plain sentences for a story window."""
-    return f"{j.verdict}. {j.reason}" + ("" if j.leads else " Another story on the page covers the same topic more directly.")
+    return f"{_FOR_READERS.get(j.verdict, j.verdict)}. {j.reason}" + ("" if j.leads else " Another story on the page covers the same topic more directly.")
 
 
 def size(j: Judgement) -> str:

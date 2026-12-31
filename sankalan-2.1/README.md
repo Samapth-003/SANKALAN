@@ -23,6 +23,7 @@ The page at https://samapth-003.github.io/SANKALAN/. It comes from the [SANKALAN
 - The page is for retail traders in India, not for a team (Sam's decision, 26 December 2026). `build/judge.py` also counts news about any listed company, such as results, orders and share moves, and leaves out stock tips, including lists of shares made from chart signals.
 
 - **Weekly report**: a PDF every Sunday on how stocks moved after their news, see `../weekly`. It replaced the sentiment chat (Sam's decision, 29 December 2026). `../sentiment` is no longer used.
+- **TARKA's record** (`#record`): TARKA's ratings from before each opening beside what Nifty and Bank Nifty did that day, see `../smriti/record.py`. The headlines rated Matters stay there for five trading days. Readers see "No clear effect on the indices" where the data says `Does not matter`, because news such as a new SEBI rule can matter to a trader without moving an index.
 
 To take over a newer version of the 2.1 project, compare `build/judge.py`, `build/collect.py`, `site/app.js`, `site/app.css`, `site/index.html`, `site/config.js` and `build/topics.json` by hand.
 
@@ -32,7 +33,7 @@ To take over a newer version of the 2.1 project, compare `build/judge.py`, `buil
 2. `build/collect.py` reads the feeds, the NSE and BSE announcements and the prices.
 3. `build/join.py join` adds the stories from `sankalan-2`, sorts all of them and writes them for the models.
 4. PRAMAAN and TARKA add their results, and `build/join.py finish` puts them into the page's news.
-5. SMRITI remembers the stories in `api/story-history.json`.
+5. SMRITI remembers the stories in `api/story-history.json` and compares TARKA's ratings with the indices in `api/tarka-record.json`.
 6. `../weekly/reactions.py` notes one line per story, and `../weekly/report.py` writes the report on Sundays.
 
 If PRAMAAN, TARKA, SMRITI or the weekly report fails, the page goes online without that part. If the collecting fails, the page that is online stays.

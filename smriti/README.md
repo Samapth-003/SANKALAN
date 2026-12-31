@@ -13,6 +13,7 @@ memory for full articles are a separate package.
 - `stories`: headline, link, website, `published`, `found` (when SANKALAN first saw it) and `status`. Summaries and
   article texts are not kept. Off-topic stories and repeats are left out. Stories stay after the page drops them.
 - `tarka` and `pramaan` in a story: the first verdict, and the time (`at`) it was given. Later verdicts do not replace it.
+  Since 31 December 2026 `tarka.size` holds the size that TARKA gave with “Matters”.
 - `after` in a story, in percent:
   - `session` and `next`: the first session that closed after the story was found, and each index's change in it.
   - `five`: the change over five sessions together, starting with that one. It appears once all five are over.
@@ -23,6 +24,17 @@ memory for full articles are a separate package.
 - `months`: the months that have a file of their own. A story moves there 21 days after it was found, when its five
   sessions are over: `api/story-history-2026-12.json.gz` and so on, packed, with the same fields. For a test of TARKA, read
   those files too.
+
+## TARKA's track record
+
+`record.py` runs after `history.py` and writes `api/tarka-record.json`, which the page "TARKA" (`#record`) shows.
+
+- It counts trading days, not stories, because all stories of a day share one move of the index.
+- It counts only ratings given after the last close and before the market opened. A rating given later could already know a part of the move.
+- For each day: how many stories had each rating, the largest size that TARKA gave (`size`, in Nifty points), and the moves
+  of Nifty and Bank Nifty. The headlines rated Matters are listed for the last five days only.
+- `compare`: the average move, up or down, on the days with a larger `size` than TARKA's middle day, against the other days. It is
+  empty until there are at least 10 days in each group. Days before 31 December 2026 have no size and are not in it.
 
 ## Where the prices come from
 

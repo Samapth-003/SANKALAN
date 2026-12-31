@@ -48,6 +48,12 @@ class Stories(unittest.TestCase):
         self.assertEqual(h.add_stories(history, view(item(), item("https://a.example/2", "off_topic"), item("https://a.example/3", "fake"))), 2)
         self.assertNotIn("Not to be kept", json.dumps(history))
 
+    def test_the_size_is_kept_with_the_rating_it_belongs_to(self):
+        history = empty()
+        h.add_stories(history, view(item(tarkaVerdict="Matters", tarkaSize="about 56 NIFTY points")))
+        h.add_stories(history, view(item(tarkaVerdict="Matters", tarkaSize="about 20 NIFTY points")))
+        self.assertEqual(history["stories"][0]["tarka"]["size"], "about 56 NIFTY points")
+
     def test_the_first_rating_stays(self):
         history = empty()
         h.add_stories(history, view(item()))
