@@ -12,9 +12,13 @@ from datetime import datetime, timedelta, timezone
 from html import escape
 from pathlib import Path
 
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent / 'sankalan-2.1/build'))
+from judge import same_story, words
+
 IST = timezone(timedelta(hours=5, minutes=30))
 FRESH = timedelta(hours=12)        # older news is not sent, for example after a pause
 AT_ONCE = 5                        # messages in one update. The others follow in the next
+ONE_EVENT = timedelta(hours=24)    # within this time a second headline about the same event is not sent
 KEEP = timedelta(days=10)          # how long a sent story is remembered. The page keeps news for less than that
 QUIET = (22, 7)                    # from 10 pm to 7 am messages arrive without a sound
 PAGE = 'https://samapth-003.github.io/SANKALAN/'
@@ -65,9 +69,15 @@ def plan(stories, ledger, now):
     first = ledger is None
     ledger = ledger or {'welcome': False, 'sent': {}}
     sent = {i: day for i, day in ledger['sent'].items() if now - datetime.fromisoformat(day) < KEEP}
-    new = [] if first else [s for s in stories if s['id'] not in sent][:AT_ONCE]
-    for s in stories if first else new: sent[s['id']] = now.isoformat(timespec='seconds')
-    return {'welcome': True, 'sent': sent}, {'welcome': not ledger['welcome'], 'stories': new}
+    titles = {i: t for i, t in ledger.get('titles', {}).items() if i in sent and now - datetime.fromisoformat(sent[i]) < ONE_EVENT}
+    new = []
+    for s in stories:
+        if s['id'] in sent or len(new) == AT_ONCE: continue
+        sent[s['id']] = now.isoformat(timespec='seconds')
+        # A publisher often writes about one event twice, and TARKA then rates the newer headline Matters.
+        if first or any(same_story(words(s['title']), words(t)) for t in titles.values()): continue
+        new.append(s); titles[s['id']] = s['title']
+    return {'welcome': True, 'sent': sent, 'titles': titles}, {'welcome': not ledger['welcome'], 'stories': new}
 
 # ---------- sending ----------
 class Refused(Exception): pass

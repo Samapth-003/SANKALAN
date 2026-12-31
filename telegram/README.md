@@ -19,6 +19,7 @@ To stop, delete the variable `TELEGRAM_CHANNEL`. If the token was ever seen by s
 - Only stories that the page shows, that TARKA rates Matters, and that are less than 12 hours old. Left out: headlines that PRAMAAN finds contradicted, conflicting or outdated, or that another source may put differently, and questions and predictions.
 - The headline with its link, the publisher, the time, whether another source reports it, and TARKA's reason. Not the publisher's text or picture, which belong to the publisher.
 - Not the number of index points: TARKA's sizes for market-wide news are not proven, and the NSE has not yet allowed the use of its data. Never a direction.
+- One event once: a second headline about the same event within 24 hours is not sent. `same_story` in `../sankalan-2.1/build/judge.py` compares the words, as for the page, so a very different headline can still come through.
 - At most five messages in one update; the others follow in the next. From 10 pm to 7 am they arrive without a sound.
 
 ## If something fails
