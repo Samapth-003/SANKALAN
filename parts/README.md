@@ -88,7 +88,7 @@ from story_store import Store
 
 judge = Judge(topics={"Money": ["inflation", "interest rate", "monetary policy"]}, trust={"official": ["ECB"]})
 stories = [dict(s, source="ECB") for s in read("https://www.ecb.europa.eu/rss/press.html")]
-new, updated = Store("stories.json", days=7).add(judge.sort(stories))
+new, updated = Store("stories.json", days=30).add(judge.sort(stories))
 for s in new:
     if s["sort"] == "published":
         print(s["title"], s["url"])
