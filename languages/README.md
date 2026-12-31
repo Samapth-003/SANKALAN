@@ -1,6 +1,6 @@
-# Headlines in six Indian languages
+# News in Hindi, Telugu and Marathi
 
-Writes the page's news headlines in Hindi, Telugu, Malayalam, Kannada, Tamil and Marathi, free, on GitHub's own machine. The page is in English until the reader chooses a language at the top. The English headline always stands under the translation, marked as the original.
+Writes the page's news headlines and company announcements in Hindi, Telugu and Marathi, free, on GitHub's own machine. The page is in English until the reader chooses a language at the top. The English headline always stands under the translation, marked as the original. Under an announcement the English original opens with a click. The menu, titles, buttons, company names and news summaries stay in English. Malayalam, Kannada and Tamil were removed on 1 January 2027 (Sam's wish); the tests below still name them.
 
 ## How one headline is translated
 
@@ -9,7 +9,17 @@ Writes the page's news headlines in Hindi, Telugu, Malayalam, Kannada, Tamil and
 3. `checks.py` compares each version with the English headline: numbers and units, per cent, money, company names, up against down, "not", words with two meanings, words left in English.
 4. The first three versions that pass are translated back to English by a second model. PRAMAAN's language model says how surely the two English texts say the same. Under 90% (`SURE`), the page keeps the English headline.
 
-`page.py` does this for new headlines only, at most 120 per update and for at most 4 minutes. After the first start it takes several updates until all are done. If anything fails, the page shows English.
+`page.py` does this for new headlines only, at most 120 per update. After the first start it takes several updates until all are done. If anything fails, the page shows English.
+
+## Company announcements
+
+An announcement has about three long sentences, so `filings.py` puts each sentence into plain words and has it translated and checked by itself. A sentence that is not safe stays in English between the translated ones.
+
+The translations are in `data/company-hi.json`, `company-te.json` and `company-mr.json`, one file per language, which the page loads only for a reader who chose that language. Each entry carries a number made from the English text (`mark()`, `stamp()` in the page), so a translation never appears with another text. The update takes the files over from the page online and translates only what is new: companies of the Nifty, Sensex and Bank Nifty first. Headlines and announcements together get 4.5 minutes per update (`--minutes`).
+
+Test of 1 January 2027: 34 announcements with 83 sentences that were not used while writing the rules, read by Claude, **not by a native speaker**. In three languages that is 249 sentences: 184 were translated, 65 stayed in English, and 16 of the 184 were wrong or garbled. Examples: a falling rock that "struck" miners as an attack, debt "instruments" as devices, "Please find attached" as an order to search. These causes were corrected and those sentences read again, but no new sample was tested. No figure was changed.
+
+When the rules for announcements change, raise `FILINGS` in `page.py`.
 
 ## Tests of 31 December 2026
 

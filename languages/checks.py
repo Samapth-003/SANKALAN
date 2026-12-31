@@ -18,7 +18,7 @@ SMALL = {w: n for n, l in enumerate(('zero', 'one first single', 'two second twi
 def numbers(text):
     """The values in a text, with their units: 1.5 lakh crore is one value."""
     text = re.sub(r'(?<=\d), (?=\d{2,3}(?!\d))', ',', text.translate(DIGITS)); out = []
-    for m in re.finditer(r'\d[\d,]*(?:\.\d+)?', text):
+    for m in re.finditer(r'\d+(?:,\d{2,3}(?!\d))*(?:\.\d+)?', text):
         v, at = float(m[0].replace(',', '')), m.end()
         while u := UNIT.match(text, at): v *= UNITLIST[int(u.lastgroup[1:])]; at = u.end()
         out.append(float(f'{v:.6g}'))
@@ -136,6 +136,17 @@ SENSE = [(r'\bstrikes?\b', r'സമര|പണിമുടക്ക|ಮುಷ್�
 SENSE += [(r'\bmines?\b', r'खदान|खाण|खनि|గను|గని(?!ం)|ಗಣಿ|ಖನಿ|ഖനി|சுரங்க', r'coal|ore|copper|gold|iron|zinc|chile|mining|miner|shutdown|output|lithium|bauxite|company|mines ministry'), (r'\bfuel(?:s|led)?\b', r'எரிபொருள்|ഇന്ധന|ಇಂಧನ|ఇంధన|ईंधन|इंधन', r'fuel (?:price|crunch|cost|demand|stock|inventor|suppl|cess|tax|export|sale|retail|oil|station|duty|shortage)|(?:jet|aviation|diesel|petrol|clean|fossil|crude|cooking|nuclear|bio)[ -]?(?:\w+ )?fuel|energy|LNG|gas'), (r'\b[Bb]ills\b.*\b[Aa]uction|\b[Tt](?:reasury )?-?[Bb]ills?\b', r'ಮಸೂದೆ|மசோதா|विधेयक|బిల్లుల చట్ట', None), (r'\bGift Nifty\b', r'பரிச|उपहार|भेट|ಉಡುಗೊರೆ|സമ്മാന|బహుమతి', None), (r'\brecord date\b', r'विक्रमी|சாதனை|റെക്കോർഡ് ഉയര', None), (r'\barms\b', r'हथियार|शस्त्र|ఆయుధ|ആയുധ|ಶಸ್ತ್ರ|ஆயுத', r'weapon|military|defen[cs]e|war|army'), (r'\bsurrenders?\b', r'आत्मसमर्पण|లొంగి|കീഴടങ്ങ|ಶರಣಾ|சரணடை|शरण', r'army|militant|police|court')]
 def wrong_sense(en, out): return any(re.search(a, en, re.I) and re.search(b, out) and not (c and re.search(c, en, re.I)) for a, b, c in SENSE)
 
+# ---------- credit ratings: BBB is not BB, and A1+ is not A1 ----------
+GRADE = re.compile(r'(?<![\w&])(AAA|AA|A|BBB|BB|B|C|D)([1-4]?)([+-]?)(?![\w&])')
+SPOKEN = {'A': '(?:ए|अे)', 'B': 'ब[िी]', 'C': 'स[िी]', 'D': 'ड[िी]'}
+def same_grades(en, out):
+    if not re.search(r'\brat(?:ing|ings|ed)\b|crisil|icra|\bcare\b|\bind\b|acuit', en, re.I): return True
+    text = deva(out)
+    for l, n, sign in GRADE.findall(re.sub(r'\bA (?=[a-z])', '', en)):
+        own = '[ .-]?'.join(SPOKEN[c] for c in l); more = {'+': r' ?(?:\+|प्लस्?)', '-': r' ?(?:-|मा[इय]नस|म[ैा]इ?नस)्?', '': r'(?! ?(?:\+|प्लस|मा[इय]नस|मैनस))'}[sign]
+        if not re.search(rf'(?<![A-Za-z]){l}{n}{more}(?![A-Za-z\d])', text) and not re.search(rf'(?<![\u0900-\u097f]){own} ?{n}{more}(?![\u0900-\u097f\d])', text): return False
+    return True
+
 def problems(en, out, lang, names=(), common=()):
     """What is wrong with a translation, in words. An empty list means that it may be shown."""
     bad = []
@@ -149,6 +160,7 @@ def problems(en, out, lang, names=(), common=()):
     bad += ['name: ' + n for n in names if not has_name(n, out)]
     for index, n in re.findall(r'\b(Nifty|BSE|S&P) (50|100|200|500)\b', en):                 # the number belongs to the name of the index
         if not re.search({'Nifty': 'Nifty|निफ्टी|నిఫ్టీ|നിഫ്റ്റി|ನಿಫ್ಟಿ|நிஃப்டி', 'BSE': 'BSE|बीएसई|బీఎస్ఈ|బిఎస్ఇ|బీఎస్ఇ|ബിഎസ്ഇ|ಬಿಎಸ್ಇ|பிஎஸ்இ', 'S&P': 'S ?& ?P|पी|పి|పీ|പി|ಪಿ|பி'}[index].join(('(?:', ')')) + rf'[ -]?{n}(?!\d)', out) or re.search(rf'\d {n}(?!\d)', out): bad.append(f'{index} {n}')
+    if not same_grades(en, out): bad.append('rating')
     if wrong_sense(en, out): bad.append('wrong meaning')
     if re.search(f'[^\u0000-\u024f{own}\u200b-\u206f\u20a0-\u20bf]', out): bad.append('strange letters')
     if leftovers(en, out, common): bad.append('left in English')

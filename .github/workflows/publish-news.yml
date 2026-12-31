@@ -137,8 +137,14 @@ jobs:
           mkdir -p online/api
           cp -r sankalan-2.1/site/. online/
           cp news/state.json online/ # the next run continues from it
-      # Headlines in six Indian languages. If anything in these steps fails, the page goes online with the English headlines, and the
+      # Headlines and company announcements in Hindi, Telugu and Marathi. If anything in these steps fails, the page goes online in English, and the
       # translations of earlier updates stay.
+      - name: Take over the translated announcements of the page online
+        if: env.SANKALAN_NSE != 'off'
+        continue-on-error: true
+        timeout-minutes: 1
+        run: |
+          for l in hi te mr; do curl -sf --max-time 15 -o "/tmp/company-$l.json" "${PAGE}data/company-$l.json" && mv "/tmp/company-$l.json" online/data/ || echo "none yet: $l"; done
       - name: Find the translation models from an earlier run
         id: languages
         continue-on-error: true
@@ -162,7 +168,7 @@ jobs:
         with:
           path: languages/models
           key: ${{ steps.languages.outputs.cache-primary-key }}
-      - name: Write the headlines in six Indian languages
+      - name: Write the headlines and announcements in Hindi, Telugu and Marathi
         continue-on-error: true
         timeout-minutes: 8
         run: |

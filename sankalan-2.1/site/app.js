@@ -47,11 +47,16 @@ const checks = x => x.pramaan || x.tarka ? `<details class="checks${x.tarkaVerdi
 // The headline in the reader's language (../languages). The English one always stands under it, because a translation can be wrong.
 const told = x => st.lang && x.tr?.of === x.title ? x.tr[st.lang] || '' : '';
 const head = x => { const t = told(x); return `<h3><a href="${web(x.url)}" target="_blank" rel="noopener"${t ? ` lang="${st.lang}"` : ''}>${esc(t || x.title)}</a></h3>${t ? `<p class="orig"><b>Machine translation.</b> Original: ${esc(x.title)}</p>` : ''}`; };
+// Announcements: one file per language, loaded only for a reader who chose it. stamp() is mark() in ../languages/filings.py:
+// a translation is shown only with the very text that it was made from.
+const stamp = t => { let h = 0; for (let i = 0; i < t.length; i++) h = (Math.imul(h, 31) + t.charCodeAt(i)) >>> 0; return h; };
+const filed = x => { const t = st.lang && D.filed?.lang === st.lang ? D.filed.items[x.id] : 0; return t && t[1] && t[0] === stamp(x.text) ? t[1] : ''; };
+const said = x => { const t = filed(x); return t ? `<p class="t" lang="${st.lang}">${esc(t)}</p><details class="orig"><summary><b>Machine translation.</b> Show the English original</summary><p>${esc(x.text)}</p></details>` : `<p class="t">${esc(x.text)}</p>`; };
 const newsItem = x => `<article class="item${seen(x)}" ${tag(x)}>${mail(x)}${head(x)}${x.text || x.summary ? `<p class="t">${esc(x.text || x.summary)}</p>` : ''}
   <p class="meta">${flag(x)}<span>${esc(x.source)}</span>${times(x)}</p>${checks(x)}</article>`;
 function companyItem(x) {
   const m = member.get(x.nse), name = m ? nice(m[1]) : x.nse, on = st.watch.includes(x.nse);
-  return `<article class="item${seen(x)}" ${tag(x)}>${mail(x)}<h3><span class="name">${esc(name)}</span>${m?.[2] ? ` <small>${CAP[m[2]]}</small>` : ''}</h3><p class="t">${esc(x.text)}</p><p class="meta">${flag(x)}${times(x)}
+  return `<article class="item${seen(x)}" ${tag(x)}>${mail(x)}<h3><span class="name">${esc(name)}</span>${m?.[2] ? ` <small>${CAP[m[2]]}</small>` : ''}</h3>${said(x)}<p class="meta">${flag(x)}${times(x)}
     <a href="${web(x.url)}" target="_blank" rel="noopener" aria-label="Open the filing from ${esc(name)}">Open filing</a>${m ? `<button class="star" data-watch="${esc(x.nse)}" aria-pressed="${on}">${on ? 'Watching' : 'Watch'}</button>` : ''}</p>${checks(x)}</article>`;
 }
 const list = (items, draw, cls = 'list') => items.length ? `<div class="${cls}">${items.slice(0, shown).map(draw).join('')}</div>${items.length > shown ? `<button class="chip more" data-more>Show ${Math.min(40, items.length - shown)} more</button>` : ''}` : '<p class="empty">Nothing extracted here in the last 3 days.</p>';
@@ -526,17 +531,17 @@ mode.addEventListener('click', () => {
 });
 named();
 
-// ---------- the language of the news headlines, remembered in this browser ----------
-// English until the reader chooses. Someone whose browser asks for one of the six languages is offered it once.
+// ---------- the language of the headlines and announcements, remembered in this browser ----------
+// English until the reader chooses. Someone whose browser asks for Hindi, Telugu or Marathi is offered it once.
 const lang = $('#lang'), offer = $('#offer'), spoken = [...lang.options].map(o => o.value).filter(Boolean);
 if (!spoken.includes(st.lang)) st.lang = '';
 lang.value = st.lang;
-const speak = l => { st.lang = lang.value = l; st.langAsked = true; offer.hidden = true; keep(); if (D.news) draw(); };
+const speak = l => { st.lang = lang.value = l; st.langAsked = true; offer.hidden = true; keep(); if (!D.news) return; draw(); if (l) filings(l).then(f => { if (st.lang !== l) return; D.filed = f; const y = scrollY; draw(); scrollTo(0, y); }); };
 lang.addEventListener('change', () => speak(lang.value));
 const mine = (navigator.languages || []).map(l => l.slice(0, 2).toLowerCase()).find(l => spoken.includes(l));
 if (mine && !st.lang && !st.langAsked) {
   const own = lang.querySelector(`[value=${mine}]`).textContent;
-  offer.innerHTML = `<span>Read the news headlines in <span lang="${mine}">${own}</span>?</span><button type="button" lang="${mine}">${own}</button><button type="button">Keep English</button>`;
+  offer.innerHTML = `<span>Read the news in <span lang="${mine}">${own}</span>?</span><button type="button" lang="${mine}">${own}</button><button type="button">Keep English</button>`;
   offer.hidden = false;
   offer.querySelectorAll('button').forEach((b, i) => b.addEventListener('click', () => speak(i ? '' : mine)));
 }
@@ -573,12 +578,15 @@ pull.addEventListener('click', async () => {
 });
 
 // ---------- data ----------
+// Without the file, or while it loads, the announcements stay in English.
+const filings = l => fetch(`data/company-${l}.json${hosted ? '?t=' + Date.now() : ''}`, {cache: 'no-cache'}).then(r => r.ok ? r.json() : {}).catch(() => ({})).then(f => ({lang: l, items: f.items || {}}));
 async function load() {
   const read = async f => { const r = await fetch(`data/${f}.json${hosted ? '?t=' + Date.now() : ''}`, {cache: 'no-cache'}); if (!r.ok) throw Error(f); return r.json(); };
   const runs = await read('runs'); if (runs[0]?.time === D.runs?.[0]?.time) return false;       // the small log first, the rest only after a new run
   const got = await Promise.all(FILES.map(f => D[f] && f === 'members' ? D[f] : read(f))), n = {runs, ...Object.fromEntries(FILES.map((f, i) => [f, got[i]]))};
   n.reports = await fetch('reports/index.json' + (hosted ? '?t=' + Date.now() : ''), {cache: 'no-cache'}).then(r => r.ok ? r.json() : []).catch(() => D.reports || []);
   n.record = await fetch('api/tarka-record.json' + (hosted ? '?t=' + Date.now() : ''), {cache: 'no-cache'}).then(r => r.ok ? r.json() : null).catch(() => D.record);
+  if (st.lang) n.filed = await filings(st.lang);
   D = n; member = new Map(D.members.map(m => [m[0], m])); byQuote = Object.fromEntries(D.market.quotes.map(q => [q.label, q]));
   const here = new Set([...D.news.items, ...D.company.items].map(x => x.id)); for (const id in st.read) if (!here.has(id)) delete st.read[id];      // forget items that are gone
   return true;
