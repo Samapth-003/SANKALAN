@@ -22,6 +22,10 @@ Training used nothing from this period. `evaluation/evaluate.py` writes everythi
   and other notices that the ECB publishes are at most "Watch". No training was repeated.
 - 0.1.1: a country's name alone no longer counts as war news, because a story about SpaceX drones and Ukraine was rated as
   war news. The models were trained again, and the results above did not change.
+- 0.1.3, central banks: a story that only names a central bank is at most "Watch". It needs a decision on interest rates, liquidity, bank
+  capital or lending to be "Matters". Penalties on banks outside the indices, statistical tables and calls for comments do not
+  matter. On 1,112 headlines of 25 to 31 December 2026 this changed 42, all from "Matters" downwards. The rule was written
+  while looking at these headlines, so this is not a test on new data. No training was repeated.
 
 **What this means.** TARKA leaves out what cannot reach the indices, and it explains itself. Its rating of company news holds up
 on new data. Its rating of market-wide news is not proven. For the size of tomorrow's move, India VIX is the better guide.

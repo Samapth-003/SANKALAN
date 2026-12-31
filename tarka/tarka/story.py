@@ -72,7 +72,14 @@ ROUTINE_FILING = re.compile(
 )
 # Regular notices of central banks, which are published every day or week.
 ROUTINE_OFFICIAL = re.compile(
-    r"statistical supplement|\bauctions?\b|reserve money|money supply|treasury bills?|money market operations|bulletin|enforcement actions?|approval of application|invites? comment|banknotes?|directions under section|penalty on .{0,60}bank ltd|working paper",
+    r"statistical supplement|\bauctions?\b|reserve money|money supply|treasury bills?|money market operations|bulletin|enforcement actions?|approval of application|invites? (?:public )?comment|banknotes?|directions under section|(?:rbi|reserve bank of india) imposes monetary penalt|statistical tables|customer service|working paper",
+    re.I,
+)
+# What a central bank must do, and not only be named with, before its news can reach the whole market.
+CENTRAL_BANK_ACTS = re.compile(
+    r"interest rates?|(?:policy|key|benchmark|bank|deposit|lending|borrowing) (?:rates?|costs?)|\brates?\b.{0,20}\b(?:cut|hike|unchanged|hold)|\b(?:cuts?|hikes?|raises?|holds?|keeps?|lowers?)\b.{0,20}\brates?\b|basis points|\bbps\b"
+    r"|cash reserve|\bcrr\b|\bslr\b|reserve ratio|liquidity|open market operation|\bomo\b|quantitative (?:easing|tightening)"
+    r"|capital (?:adequacy|buffers?|norms?|rules?|requirements?)|risk weights?|provisioning|credit risk|large exposures?|lending (?:norms?|rules?|curbs?|limits?)",
     re.I,
 )
 # RBI's rules for one kind of institution carry a set title. Rules on lending, capital or liquidity can still move the banks.
@@ -165,5 +172,6 @@ def read(title: str, summary: str = "", bank: str | None = None) -> dict:
         "hedged": bool(HEDGED.search(title)),
         "from_summary": from_summary,
         "narrow": bool(RBI_DIRECTIONS.search(title) or (market == ["central_bank_other"] and ONE_FIRM.search(title)) or (market == ["trade_tariff"] and ONE_PRODUCT.search(title) and not INDIA_NAMED.search(title))),
+        "bank_only_named": market == ["central_bank_other"] and not who and not decision and not CENTRAL_BANK_ACTS.search(title),
         "bank_notice": bank == "central_bank_other" and not decision and market == [bank] and not who,
     }

@@ -63,6 +63,7 @@ RULES = [
     Rule("keep-in-view", lambda k: k.get("channel") == "market" and k["form"] == "event" and not k["old"] and not k["from_summary"], "News that reaches the whole market is worth watching, even when past moves after it were small.", floor=Verdict.WATCH),
     Rule("narrow", lambda k: k["narrow"], "It concerns one firm, one product or one kind of institution, not the whole market.", ceiling=Verdict.WATCH),
     Rule("bank-notice", lambda k: k["bank_notice"], "It is a speech or notice of a central bank abroad, not its decision on interest rates.", ceiling=Verdict.WATCH),
+    Rule("bank-only-named", lambda k: k["bank_only_named"], "It names a central bank, but no decision on interest rates, liquidity, bank capital or lending.", ceiling=Verdict.WATCH),
     Rule("not-yet", lambda k: k["hedged"], "The headline tells of something that may happen, or asks a question. Nothing has happened yet.", ceiling=Verdict.WATCH),
     Rule("old-news", lambda k: k["old"], "It is more than three days old, so prices have had time to react.", ceiling=Verdict.WATCH),
     Rule("company-in-summary", lambda k: k["from_summary"] and k.get("channel") == "company", "Only the summary, not the headline, names the company. It is probably not the main point.", ceiling=Verdict.WATCH),

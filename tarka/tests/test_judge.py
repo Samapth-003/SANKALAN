@@ -107,6 +107,28 @@ def test_a_speech_at_a_central_bank_is_only_watched(tarka):
     assert "bank-notice" not in news.rules and news.verdict is Verdict.MATTERS
 
 
+def test_routine_rbi_notices_have_no_effect(tarka):
+    for title in (
+        "RBI imposes monetary penalty on Sree Harihareshwara Urban Co-operative Bank Limited, Harihar, Karnataka",
+        "Reserve Bank of India imposes monetary penalty on UP Money Limited",
+        "RBI releases ‘Statistical Tables Relating to Banks in India: 2025-26’",
+        "Cross-border and FX services – Structured Customer Service interface mechanism with the Reserve Bank of India (RBI)",
+    ):
+        assert tarka.judge(story(title, url="https://rbi.org.in/a"), at=NOW).verdict is Verdict.NO, title
+    # A penalty on a member of the indices is news about that company
+    assert "HDFCBANK" in tarka.judge(story("RBI imposes monetary penalty on HDFC Bank", url="https://rbi.org.in/a"), at=NOW).companies
+    assert tarka.judge(story("RBI imposes monetary penalty on HDFC Bank", url="https://rbi.org.in/a"), at=NOW).verdict is not Verdict.NO
+
+
+def test_naming_a_central_bank_is_only_watched_until_it_acts(tarka):
+    for title in ("Private Banks Shut Over 6,000 ATMs In A Year As Cash Use Shifts: RBI Data", "RBI releases the Financial Stability Report, December 2026",
+                  "Reserve Bank of India (Commercial Banks – Digital Banking Channels Authorisation) Amendment Directions, 2026"):
+        assert tarka.judge(story(title), at=NOW).verdict is Verdict.WATCH, title
+    for title in ("RBI cuts cash reserve ratio by 50 bps", "RBI raises risk weights on unsecured loans", "Bank of Japan raises interest rates", "RBI announces Rs 1 lakh crore open market operation",
+                  "Reserve Bank of India (Commercial Banks – Capital Adequacy) Directions, 2026"):
+        assert tarka.judge(story(title), at=NOW).verdict is Verdict.MATTERS, title
+
+
 def test_points_can_be_recalculated(tarka):
     now = Market(levels={"NIFTY": 20000}, vix=16)
     e = tarka.judge(story(RESULTS), now, NOW).effects["NIFTY"]
