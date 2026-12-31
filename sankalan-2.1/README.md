@@ -34,6 +34,7 @@ To take over a newer version of the 2.1 project, compare `build/judge.py`, `buil
 4. PRAMAAN and TARKA add their results, and `build/join.py finish` puts them into the page's news.
 5. SMRITI remembers the stories in `api/story-history.json`.
 6. `../weekly/reactions.py` notes one line per story, and `../weekly/report.py` writes the report on Sundays.
+7. Once the page is online, `../telegram/channel.py` sends the new stories that TARKA rates Matters to the Telegram channel, see `../telegram`.
 
 If PRAMAAN, TARKA, SMRITI or the weekly report fails, the page goes online without that part. If the collecting fails, the page that is online stays.
 

@@ -1,7 +1,8 @@
 # Reads the news websites whenever GitHub starts the schedule and puts the page online with GitHub Pages.
 # sankalan-2.1 is the page and collects most of its information. sankalan-2 reads more news websites,
 # drishti reads official notices that come without a summary, pramaan compares each story with the other sources,
-# tarka rates its effect on the indices, smriti remembers it, weekly writes Sunday's report. frontend is the earlier page, kept at earlier/.
+# tarka rates its effect on the indices, smriti remembers it, weekly writes Sunday's report. telegram sends the
+# most important stories to a Telegram channel once the page is online. frontend is the earlier page, kept at earlier/.
 name: Publish SANKALAN 2.0 news
 on:
   schedule:
@@ -12,7 +13,7 @@ on:
         description: Leave this empty. The news timer writes here how often it starts an update
   push:
     branches: [main]
-    paths: ["sankalan-2.1/**", "sankalan-2/**", "drishti/**", "pramaan/**", "tarka/**", "smriti/**", "weekly/**", "frontend/**", ".github/workflows/publish-news.yml"]
+    paths: ["sankalan-2.1/**", "sankalan-2/**", "drishti/**", "pramaan/**", "tarka/**", "smriti/**", "weekly/**", "telegram/**", "frontend/**", ".github/workflows/publish-news.yml"]
 # The job that reads other websites and runs downloaded packages may only read this repository. Putting the page
 # online is a job of its own. The actions are fixed to exact versions, and the packages to exact files
 # (requirements.lock), so that a tampered release cannot get in. To renew a lock file, for example after a change of requirements.txt:
@@ -28,6 +29,7 @@ jobs:
     timeout-minutes: 30 # the first run also prepares the PRAMAAN models
     outputs:
       page: ${{ steps.name.outputs.page }}
+      stories: ${{ steps.stories.outputs.stories }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -192,6 +194,13 @@ jobs:
         continue-on-error: true
         timeout-minutes: 1
         run: python3 sankalan-2.1/build/health.py --site online
+      - name: Choose the stories for the Telegram channel
+        id: stories
+        continue-on-error: true
+        timeout-minutes: 1
+        run: |
+          stories=$(python3 telegram/channel.py pick --news sankalan-2.1/site/data/news.json)
+          echo "stories=$stories" >> "$GITHUB_OUTPUT"
       - id: name
         run: echo "page=page-$GITHUB_RUN_ATTEMPT" >> "$GITHUB_OUTPUT" # so that a failed run can be started again
       - uses: actions/upload-pages-artifact@184611a949513b20f61dfa428290541c8711cfdf # v5.0.1
@@ -219,3 +228,50 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: gh api -X PUT "repos/$GITHUB_REPOSITORY/actions/workflows/publish-news.yml/enable"
+  # Runs after the page is online. Does nothing until the token and the channel are set (telegram/README.md). The bot's token is given to
+  # one step only, and this job runs no downloaded packages.
+  telegram:
+    needs: [collect, publish]
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    env:
+      READY: ${{ secrets.TELEGRAM_BOT_TOKEN != '' && vars.TELEGRAM_CHANNEL != '' }}
+      LEDGER: telegram/kept/ledger.json
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        if: env.READY == 'true'
+        with:
+          persist-credentials: false
+      - name: Find the list of what was already sent
+        if: env.READY == 'true'
+        uses: actions/cache/restore@caa296126883cff596d87d8935842f9db880ef25 # v5.1.0
+        with:
+          path: telegram/kept
+          key: telegram-sent-${{ github.run_id }}-${{ github.run_attempt }}
+          restore-keys: telegram-sent-
+      - name: Choose what is new
+        id: plan
+        if: env.READY == 'true'
+        env:
+          STORIES: ${{ needs.collect.outputs.stories }}
+        run: python3 telegram/channel.py plan --ledger "$LEDGER" --box box.json >> "$GITHUB_OUTPUT"
+      # Before sending. If the list cannot be kept, nothing is sent, so no story comes twice.
+      - name: Keep the list
+        if: steps.plan.outputs.send == 'true'
+        uses: actions/cache/save@caa296126883cff596d87d8935842f9db880ef25 # v5.1.0
+        with:
+          path: telegram/kept
+          key: telegram-sent-${{ github.run_id }}-${{ github.run_attempt }}
+      - name: Send the new stories
+        id: send
+        if: steps.plan.outputs.send == 'true'
+        env:
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_CHANNEL: ${{ vars.TELEGRAM_CHANNEL }}
+        run: python3 telegram/channel.py send --ledger "$LEDGER" --box box.json
+      - name: Take back what Telegram refused, for the next update
+        if: failure() && steps.send.outcome == 'failure'
+        uses: actions/cache/save@caa296126883cff596d87d8935842f9db880ef25 # v5.1.0
+        with:
+          path: telegram/kept
+          key: telegram-sent-${{ github.run_id }}-${{ github.run_attempt }}-refused
